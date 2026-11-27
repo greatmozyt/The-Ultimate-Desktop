@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>MOISEAGLER LAUNCHER</title>
+  
+  <!-- Fonts & Libraries -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://js.puter.com/v2/"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    :root {
+      --accent: #ff6a00;
+      --accent-glow: rgba(255, 106, 0, 0.45);
+      --accent-hover: #ff8533;
+      --bg-dark: #08080a;
+      --panel-bg: rgba(16, 16, 20, 0.96);
+      --card-bg: rgba(24, 24, 28, 0.85);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(255, 106, 0, 0.5);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      color: var(--text-main);
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 106, 0, 0.4);
+    }
+
+    #app-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Toast Notification Container */
+    #toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      min-width: 280px;
+      max-width: 420px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: rgba(18, 18, 22, 0.94);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 500;
+      transform: translateY(20px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    /* Game Viewport */
+    #game-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #000;
+    }
+
+    #game-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: none;
+    }
+
+    #loadScreen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      background: radial-gradient(circle at center, #22150c 0%, #09090b 100%);
+      z-index: 2;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .brand-logo-anim {
+      filter: drop-shadow(0 0 30px rgba(255, 106, 0, 0.6));
+      animation: pulse 2.5s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    #loadBtn {
+      padding: 16px 44px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #ff0040, #ff6a00);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(255, 106, 0, 0.35);
+      transition: all 0.25s ease;
+    }
+    #loadBtn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 45px rgba(255, 106, 0, 0.65);
+    }
+
+    .about-trigger-btn {
+      color: #ff8533;
+      font-size: 14px;
+      font-weight: 700;
+      background: rgba(255, 106, 0, 0.1);
+      border: 1px solid rgba(255, 106, 0, 0.25);
+      padding: 10px 22px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .about-trigger-btn:hover {
+      background: rgba(255, 106, 0, 0.2);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    /* Views overlay */
+    .view-panel {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--panel-bg);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .view-panel.active {
+      display: flex;
+    }
+
+    /* Sidebar styles */
+    .sidebar-wrapper {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .hamburger {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 10001;
+      background: rgba(24, 24, 28, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      pointer-events: auto;
+      transition: all 0.2s;
+    }
+    .hamburger:hover {
+      background: rgba(255, 106, 0, 0.2);
+      border-color: var(--accent);
+    }
+    .hamburger svg {
+      width: 22px;
+      height: 22px;
+      stroke: var(--accent);
+    }
+
+    #fsToggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 10000;
+      padding: 9px 16px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: rgba(20, 20, 24, 0.8);
+      color: #00ff88;
+      border: 1px solid rgba(0, 255, 136, 0.4);
+      border-radius: 10px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+    #fsToggle:hover {
+      background: rgba(0, 255, 136, 0.15);
+      border-color: #00ff88;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      width: 310px;
+      max-width: 85vw;
+      background: rgba(14, 14, 18, 0.85);
+      border-right: 1px solid var(--border-color);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: auto;
+      box-shadow: 15px 0 45px rgba(0, 0, 0, 0.7);
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+
+    .sidebar-brand {
+      padding: 22px 20px 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .sidebar-brand svg {
+      width: 32px;
+      height: 32px;
+      fill: var(--accent);
+      filter: drop-shadow(0 0 10px var(--accent-glow));
+    }
+    .sidebar-brand h2 {
+      color: var(--accent);
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin: 0;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .nav-btn {
+      background: rgba(30, 30, 35, 0.45);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #e2e4e9;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-btn:hover, .nav-btn.active {
+      background: rgba(255, 106, 0, 0.15);
+      border-color: rgba(255, 106, 0, 0.4);
+      color: #fff;
+    }
+    .nav-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--accent);
+      background: rgba(255, 106, 0, 0.15);
+      padding: 4px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border-color);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(10, 10, 14, 0.6);
+      gap: 10px;
+    }
+    .signin-btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 12.5px;
+      transition: 0.2s;
+      flex-shrink: 0;
+    }
+    .signin-btn:hover {
+      background: var(--accent-hover);
+    }
+    
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 10px;
+      transition: background 0.2s;
+      min-width: 0;
+    }
+    .user-info:hover { background: rgba(255, 255, 255, 0.08); }
+    .user-info img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .user-info span {
+      color: #e2e4e9;
+      font-weight: 600;
+      font-size: 13.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Common View Headers */
+    .view-header {
+      padding: 16px 24px;
+      padding-left: 68px;
+      background: rgba(20, 20, 26, 0.8);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+    .view-header h2 {
+      color: var(--accent);
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    /* Wiki Section (Overflow-y Fix & Enhancements) */
+    .wiki-container {
+      flex: 1 1 auto;
+      height: 100%;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      padding: 24px 20px 80px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .wiki-search-box {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--panel-bg);
+      padding: 6px 0;
+    }
+    .wiki-input {
+      flex: 1;
+      background: rgba(30, 30, 36, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px 18px;
+      color: white;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .wiki-input:focus { border-color: var(--accent); }
+    .wiki-btn {
+      background: var(--accent);
+      color: black;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      padding: 0 22px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .wiki-btn:hover { background: var(--accent-hover); }
+
+    .article-card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .article-title { color: #ff6a00; font-size: 21px; font-weight: 700; margin: 0; }
+    .article-text { color: #d1d5db; font-size: 14.5px; line-height: 1.6; margin: 0; }
+    
+    .more-content {
+      max-height: 0;
+      overflow: hidden;
+      color: #9ca3af;
+      font-size: 14.5px;
+      line-height: 1.6;
+      transition: max-height 0.4s ease, opacity 0.3s ease;
+      opacity: 0;
+    }
+    .more-content.show {
+      max-height: 1400px;
+      opacity: 1;
+    }
+    
+    .read-more-btn {
+      align-self: flex-start;
+      background: none;
+      border: none;
+      color: #ff6a00;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      margin-top: 4px;
+      transition: opacity 0.2s;
+    }
+    .read-more-btn:hover { opacity: 0.8; }
+
+    /* Skin Editor View */
+    .skin-editor-wrapper {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .skin-iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #111;
+    }
+
+    /* Texture Pack Studio (Block Picker -> Sides -> Pixel Studio) */
+    .tpack-layout {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+    .tpack-sidebar {
+      width: 320px;
+      background: rgba(20, 20, 26, 0.9);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .tpack-editor-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      align-items: center;
+      padding: 20px;
+      background: #0b0c10;
+    }
+
+    .block-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 10px;
+      padding: 12px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .block-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .block-item:hover, .block-item.active {
+      border-color: var(--accent);
+      background: rgba(255, 106, 0, 0.15);
+      transform: scale(1.03);
+    }
+    .block-item canvas, .block-item img {
+      width: 44px;
+      height: 44px;
+      image-rendering: pixelated;
+      border-radius: 6px;
+    }
+    .block-item span {
+      font-size: 11px;
+      color: #ccc;
+      text-align: center;
+      max-width: 70px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Face / Side Selector Tabs */
+    .side-tab {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: #aaa;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .side-tab.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* Checkerboard & Pixel Studio */
+    .checkerboard {
+      background-color: #1e1e24;
+      background-image: 
+          linear-gradient(45deg, #15151a 25%, transparent 25%, transparent 75%, #15151a 75%, #15151a),
+          linear-gradient(45deg, #15151a 25%, transparent 25%, transparent 75%, #15151a 75%, #15151a);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+    }
+    
+    #pixel-canvas {
+      display: grid;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
+      border-radius: 8px;
+      overflow: hidden;
+      width: min(78vw, 360px);
+      height: min(78vw, 360px);
+      touch-action: none;
+      background-color: #18181c;
+      border: 2px solid #2e2e38;
+    }
+    .pixel {
+      background-color: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      box-sizing: border-box;
+    }
+    #pixel-canvas.no-grid .pixel { border-color: transparent !important; }
+
+    .color-picker-wrapper {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .color-picker-wrapper input[type="color"] {
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      cursor: pointer;
+      opacity: 0;
+    }
+
+    /* WorldFace Server Cards */
+    .server-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .server-card:hover {
+      border-color: rgba(255, 106, 0, 0.35);
+      transform: translateY(-2px);
+    }
+
+    /* Modals */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(14px);
+      z-index: 20000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal.active {
+      display: flex;
+    }
+    .modal-card {
+      background: #141419;
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 480px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+      animation: fadeIn 0.25s ease;
+    }
+
+    @media (max-width: 768px) {
+      .tpack-layout { flex-direction: column; }
+      .tpack-sidebar { width: 100%; height: 210px; }
+      .party-container { flex-direction: column; }
+      .party-sidebar { width: 100%; max-height: 240px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app-viewport">
+
+  <!-- Floating Toast Notifications -->
+  <div id="toast-container"></div>
+
+  <!-- Floating Hamburger -->
+  <button class="hamburger" onclick="toggleSidebar()" title="Toggle Menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </button>
+
+  <!-- Fullscreen Toggle -->
+  <button id="fsToggle" onclick="toggleFS()">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+    <span>FULLSCREEN</span>
+  </button>
+
+  <!-- Sidebar Overlay -->
+  <div class="sidebar-wrapper">
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        <div>
+          <h2>MOISEAGLER</h2>
+          <span style="font-size: 11px; color:#9ca3af; letter-spacing: 0.5px; font-weight:600;">EAGLER LAUNCHER 1.8.8</span>
+        </div>
+      </div>
+
+      <div class="sidebar-nav">
+        <button class="nav-btn active" onclick="switchView('game')">
+          <span>Play EagleCraft</span>
+          <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+
+        <button class="nav-btn" onclick="switchView('wiki')">
+          <span>MC Wiki Archive</span>
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V6.5A2.5 2.5 0 0 0 17.5 4H6.5A2.5 2.5 0 0 0 4 6.5v13zM6.5 5H17.5A1.5 1.5 0 0 1 19 6.5V18H6.5A1.5 1.5 0 0 0 5 19.5v-13A1.5 1.5 0 0 1 6.5 5z"/></svg>
+        </button>
+
+        <button class="nav-btn" onclick="switchView('skin')">
+          <span>Skin Creator</span>
+          <svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3 0l-2.83-2.83a2.12 2.12 0 0 1 0-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </button>
+
+        <button class="nav-btn" onclick="switchView('textures')">
+          <span>Texture Workshop</span>
+          <svg viewBox="0 0 24 24"><path d="M20 7h-3V4a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v3H4a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zM9 4h6v3H9V4zM4 20V9h16v11H4z"/></svg>
+        </button>
+
+        <button class="nav-btn" onclick="switchView('parties')">
+          <span>PartyFace (Voice & Chat)</span>
+          <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        </button>
+
+        <button class="nav-btn" onclick="switchView('worldface')">
+          <span>WorldFace Servers</span>
+          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 17.93V18a2 2 0 0 0-2-2h-1v-2a1 1 0 0 0 1-1h4a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3a1 1 0 0 0-1 1v1H8a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2v3.93A8 8 0 0 1 13 19.93z"/></svg>
+        </button>
+
+        <button class="nav-btn" onclick="switchView('about')">
+          <span>About MoisEagler</span>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </button>
+      </div>
+
+      <!-- Account Footer -->
+      <div class="sidebar-footer">
+        <button id="auth-btn" class="signin-btn" onclick="handleAuth()">Sign In</button>
+        <div class="user-info" onclick="openProfileModal()" title="Edit Name / Avatar">
+          <img id="user-avatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=MoisPlayer" alt="pfp">
+          <span id="user-display-name">Player</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: GAME LAYER -->
+  <div id="game-container">
+    <div id="loadScreen">
+      <svg class="brand-logo-anim" width="85" height="85" viewBox="0 0 24 24" fill="#ff6a00">
+        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+      </svg>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-amber-500 to-orange-400">
+        MOISEAGLER CRAFT
+      </h1>
+      <p class="text-gray-400 text-sm max-w-sm">Ultra-responsive WebGL 1.8.8 engine with built-in voice, custom texture workshop, and live multiplayer hubs.</p>
+      
+      <div class="flex flex-col items-center gap-3">
+        <button id="loadBtn" onclick="loadGame()">LOAD EAGLER 1.8.8</button>
+        <button class="about-trigger-btn" onclick="switchView('about')">📖 Learn About Us</button>
+      </div>
+    </div>
+    <iframe id="game-frame" allowfullscreen allow="autoplay; microphone; camera; midi"></iframe>
+  </div>
+
+  <!-- VIEW: ABOUT PAGE -->
+  <div id="view-about" class="view-panel">
+    <div class="view-header">
+      <h2>ABOUT MOISEAGLER LAUNCHER</h2>
+      <button class="signin-btn" onclick="switchView('game')">Play Game</button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-6 flex flex-col items-center">
+      <div class="w-full max-w-2xl bg-zinc-900/90 border border-zinc-800 rounded-3xl p-8 flex flex-col gap-6 shadow-2xl">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-2xl">
+            ⚡
+          </div>
+          <div>
+            <h3 class="text-2xl font-bold text-white">Engineered For Pure Freedom</h3>
+            <p class="text-sm text-gray-400">Browser gaming rewritten for smooth performance and zero friction.</p>
+          </div>
+        </div>
+
+        <div class="text-gray-200 leading-relaxed text-base space-y-4 font-normal">
+          <p>
+            Welcome to MoisEagler Launcher—a next-generation Minecraft WebGL environment crafted from the ground up for seamless, restriction-free gameplay. Built with an ultra-efficient, lightweight user interface, MoisEagler combines lightning-fast loading speeds with crystal-clear integrated text and real-time audio voice channels, letting you squad up and coordinate duels effortlessly.
+          </p>
+          <p>
+            Unleash your creativity with full-fledged in-browser creator suites, featuring an intuitive 16x16 Texture Pack Workshop with six-axis block face editing and interactive skin design. Connect to any Minecraft world across the globe in seconds simply by pasting its secure WebSocket (<code class="text-amber-400 bg-black/40 px-1.5 py-0.5 rounded text-sm">wss://</code>) address, while persistent cloud and local accounts ensure your customized settings, packs, and identities remain safely stored. MoisEagler is 100% free, forever ad-free, and designed purely for the community to enjoy.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-zinc-800 text-xs text-gray-300">
+          <div class="flex items-center gap-2 p-3 bg-black/30 rounded-xl">
+            <span class="text-emerald-400 font-bold">✓</span> Seamless Audio & Text Chat
+          </div>
+          <div class="flex items-center gap-2 p-3 bg-black/30 rounded-xl">
+            <span class="text-emerald-400 font-bold">✓</span> 6-Sided Block Texture Editor
+          </div>
+          <div class="flex items-center gap-2 p-3 bg-black/30 rounded-xl">
+            <span class="text-emerald-400 font-bold">✓</span> Instant WSS Server Joiner
+          </div>
+          <div class="flex items-center gap-2 p-3 bg-black/30 rounded-xl">
+            <span class="text-emerald-400 font-bold">✓</span> 100% Free & No Ads
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: WIKI -->
+  <div id="view-wiki" class="view-panel">
+    <div class="view-header">
+      <h2>MINECRAFT WIKI ARCHIVE</h2>
+      <button class="signin-btn" onclick="fetchWikiRandom()">Fetch 10 Random</button>
+    </div>
+    <div class="wiki-container" id="wiki-scroll">
+      <div class="wiki-search-box">
+        <input type="text" id="wiki-query" class="wiki-input" placeholder="Search blocks, items, redstone, combat mechanics..." onkeydown="if(event.key==='Enter') searchWiki()">
+        <button class="wiki-btn" onclick="searchWiki()">Search</button>
+      </div>
+      <div id="wiki-status" class="text-amber-500 font-semibold text-sm hidden">Searching wiki database...</div>
+      <div id="wiki-articles" class="w-full flex flex-col items-center gap-4">
+        <!-- Default Initial Article -->
+        <div class="article-card">
+          <h1 class="article-title">WHY EAGLER ON MOBILE COOKS</h1>
+          <p class="article-text">
+            Bro i swear eagler on iphone is different. 120fps vanilla and you can jitterclick with 2 fingers.
+            The 70/30 claw method is actually meta once you get used to it. I was getting cooked at first...
+          </p>
+          <div class="more-content" id="more-default">
+            but then i figured out the center click thing. You just gotta aim and tap. 
+            Shaders hit 30fps if you use 1x1 chunks and that performance pack. 
+            Recording with ios screen record uses the media engine so it doesn't tank fps. 
+            This is why mobile eagler is the future fr. Pc players stay mad.
+          </div>
+          <button class="read-more-btn" onclick="toggleArticle('more-default', this)">read more</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: SKIN EDITOR -->
+  <div id="view-skin" class="view-panel">
+    <div class="skin-editor-wrapper">
+      <div class="view-header">
+        <h2>MOI SKIN STUDIO</h2>
+        <p style="color:#a1a1aa; margin:0; font-size:13px;">Integrated 3D Skin Engine</p>
+      </div>
+      <iframe class="skin-iframe" src="https://skinmc.net/skin-editor" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <!-- VIEW: TEXTURE WORKSHOP -->
+  <div id="view-textures" class="view-panel">
+    <div class="view-header">
+      <h2>TEXTURE PACK WORKSHOP (1.8.8)</h2>
+      <div class="flex gap-2">
+        <button class="signin-btn" style="background:#2563eb; color:#fff;" onclick="exportTexturePackZip()">Export .ZIP Pack</button>
+      </div>
+    </div>
+
+    <div class="tpack-layout">
+      <!-- Pack Blocks selector -->
+      <div class="tpack-sidebar">
+        <div class="p-3 border-b border-zinc-800 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Pick Block Texture</span>
+          <button onclick="createNewPackPrompt()" class="text-xs text-amber-500 font-bold hover:underline">+ New Pack</button>
+        </div>
+        <div class="block-grid" id="block-selector-grid"></div>
+      </div>
+
+      <!-- Editor Area -->
+      <div class="tpack-editor-area">
+        <div class="w-full max-w-lg flex flex-col gap-3">
+          
+          <div class="flex items-center justify-between bg-zinc-900 border border-zinc-800 p-3 rounded-xl">
+            <div>
+              <div class="text-[11px] text-gray-400 font-semibold">EDITING TEXTURE</div>
+              <div id="editing-texture-name" class="font-bold text-amber-500 text-base">grass_top.png</div>
+            </div>
+            <button onclick="saveCurrentTextureToPack()" class="bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded-lg hover:bg-emerald-500 transition-colors">Save Face</button>
+          </div>
+
+          <!-- 6-Side Face Picker -->
+          <div class="bg-zinc-900/80 border border-zinc-800 p-3 rounded-xl flex flex-col gap-2">
+            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wide">Choose Block Side / Face:</span>
+            <div class="flex flex-wrap gap-2" id="block-sides-container">
+              <!-- Dynamically filled with top, bottom, right, left, forward, backward -->
+            </div>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="bg-zinc-900 border border-zinc-800 p-3 rounded-2xl flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="color-picker-wrapper checkerboard">
+                <input type="color" id="tp-color-picker" value="#ff6a00">
+                <div id="tp-color-preview" class="w-full h-full pointer-events-none" style="background: #ff6a00;"></div>
+              </div>
+              <div class="flex-1 px-2">
+                <div class="text-[10px] text-gray-400 font-bold flex justify-between"><span>OPACITY</span><span id="tp-alpha-val">100%</span></div>
+                <input type="range" id="tp-alpha-picker" min="0" max="1" step="0.01" value="1" class="w-full">
+              </div>
+              <button id="tp-btn-draw" class="p-2 bg-amber-600 text-white rounded-lg text-sm" onclick="setTpTool('draw')" title="Pencil">✏️</button>
+              <button id="tp-btn-fill" class="p-2 bg-zinc-800 text-gray-300 rounded-lg text-sm" onclick="setTpTool('fill')" title="Fill Bucket">🪣</button>
+              <button id="tp-btn-picker" class="p-2 bg-zinc-800 text-gray-300 rounded-lg text-sm" onclick="setTpTool('picker')" title="Color Dropper">🧪</button>
+              <button id="tp-btn-erase" class="p-2 bg-zinc-800 text-gray-300 rounded-lg text-sm" onclick="setTpTool('erase')" title="Eraser">🧹</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="tp-btn-mirror" class="flex-1 bg-zinc-800 text-xs py-2 rounded-lg font-bold" onclick="toggleTpMirror()">🪞 Mirror: OFF</button>
+              <button id="tp-btn-grid" class="flex-1 bg-zinc-800 text-xs py-2 rounded-lg font-bold" onclick="toggleTpGrid()">🌐 Grid</button>
+              <button class="bg-red-900/50 text-red-300 text-xs px-3 py-2 rounded-lg font-bold hover:bg-red-900" onclick="clearTpCanvas()">Clear</button>
+            </div>
+          </div>
+
+          <!-- The Pixel Canvas -->
+          <div class="flex justify-center p-4 bg-zinc-900 border border-zinc-800 rounded-2xl checkerboard">
+            <div id="pixel-canvas"></div>
+          </div>
+
+          <!-- Color Palette -->
+          <div class="flex flex-wrap gap-2 justify-center bg-zinc-900 border border-zinc-800 p-3 rounded-2xl" id="tp-palette-container"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: PARTIES -->
+  <div id="view-parties" class="view-panel">
+    <div class="view-header">
+      <h2>PARTYFACE & REALTIME VOICE</h2>
+      <span class="text-xs px-3 py-1 bg-amber-500/20 text-amber-400 border border-amber-500/40 rounded-full font-bold">P2P Mesh</span>
+    </div>
+
+    <div class="party-container flex-1 flex overflow-hidden">
+      <!-- Sidebar Control -->
+      <div class="party-sidebar w-80 bg-zinc-900/90 border-r border-zinc-800 flex flex-col p-4 gap-4 flex-shrink-0">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-bold text-gray-400">MY PARTY ID</label>
+          <div class="flex gap-2">
+            <input type="text" id="my-peer-id" readonly class="flex-1 bg-black/40 border border-zinc-700 text-xs p-2.5 rounded-lg text-amber-500 font-mono select-all">
+            <button onclick="copyPeerId()" class="bg-zinc-700 px-3 text-xs font-bold rounded-lg hover:bg-zinc-600">Copy</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5 pt-3 border-t border-zinc-800">
+          <label class="text-xs font-bold text-gray-400">JOIN FRIEND'S PARTY</label>
+          <div class="flex gap-2">
+            <input type="text" id="target-peer-id" placeholder="Paste Party ID..." class="flex-1 bg-black/40 border border-zinc-700 text-xs p-2 rounded-lg text-white font-mono">
+            <button onclick="joinParty()" class="bg-amber-600 px-3.5 text-xs font-bold text-black rounded-lg hover:bg-amber-500">Join</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3 pt-3 border-t border-zinc-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-gray-300">VOICE CHANNEL</span>
+            <span id="voice-indicator" class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+          </div>
+          <button id="voice-btn" onclick="toggleVoiceChat()" class="w-full py-2.5 bg-zinc-800 border border-zinc-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 hover:bg-zinc-700">
+            🎙️ <span>Start Voice Chat</span>
+          </button>
+        </div>
+
+        <div class="flex-1 flex flex-col gap-2 pt-3 border-t border-zinc-800 overflow-y-auto">
+          <div class="text-xs font-bold text-gray-400">PARTY MEMBERS (<span id="member-count">1</span>)</div>
+          <div id="party-members-list" class="flex flex-col gap-2">
+            <div class="flex items-center gap-2 p-2 bg-zinc-800/40 rounded-lg">
+              <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+              <span class="text-xs font-semibold text-gray-200" id="local-player-tag">You</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Text Chat Stream -->
+      <div class="party-chat-area flex-1 flex flex-col bg-[#0b0c10]">
+        <div class="party-messages flex-1 overflow-y-auto p-5 flex flex-col gap-3" id="party-messages">
+          <div class="msg-bubble them max-w-[80%] p-3 rounded-2xl bg-zinc-800/80 border border-zinc-700 text-sm">
+            <div class="msg-author text-[11px] font-bold text-amber-500 mb-1">SYSTEM</div>
+            Welcome to PartyFace. Share your party ID to squad up with friends with zero server lag!
+          </div>
+        </div>
+
+        <div class="p-3 bg-zinc-900 border-t border-zinc-800 flex gap-2">
+          <input type="text" id="party-input" placeholder="Type a message to your squad..." class="flex-1 bg-black/50 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" onkeydown="if(event.key==='Enter') sendPartyMessage()">
+          <button onclick="sendPartyMessage()" class="bg-amber-600 text-black font-bold px-5 rounded-xl hover:bg-amber-500">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: WORLDFACE (30+ SERVERS & RELAYS) -->
+  <div id="view-worldface" class="view-panel">
+    <div class="view-header">
+      <h2>WORLDFACE EAGLER SERVERS & RELAYS</h2>
+      <span class="text-xs text-gray-400 font-semibold">30 Verified Multiplayers</span>
+    </div>
+    <div class="p-6 overflow-y-auto flex-1 flex flex-col items-center gap-4">
+      <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-4" id="worldface-server-grid">
+        <!-- Rendered via JS -->
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- PROFILE EDIT MODAL WITH PHOTO UPLOAD -->
+<div id="profile-modal" class="modal" onclick="closeModal('profile-modal')">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between">
+      <h3 class="text-lg font-bold text-amber-500">Edit Profile & Avatar</h3>
+      <button onclick="closeModal('profile-modal')" class="text-gray-400 hover:text-white font-bold">&times;</button>
+    </div>
+
+    <!-- Avatar Preview & Upload -->
+    <div class="flex items-center gap-4 bg-black/30 p-4 rounded-xl border border-zinc-800">
+      <img id="modal-avatar-preview" src="" class="w-16 h-16 rounded-full border-2 border-orange-500 object-cover" alt="avatar">
+      <div class="flex flex-col gap-1.5 flex-1">
+        <label class="text-xs text-gray-300 font-bold">Upload Custom Photo</label>
+        <input type="file" id="avatar-file-input" accept="image/*" class="text-xs text-gray-400 file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-amber-600 file:text-black hover:file:bg-amber-500 cursor-pointer" onchange="handleAvatarUpload(event)">
+      </div>
+    </div>
+
+    <div>
+      <label class="text-xs text-gray-400 font-bold">USERNAME / DISPLAY NAME</label>
+      <input type="text" id="profile-name-input" class="w-full bg-black/40 border border-zinc-700 rounded-xl p-2.5 text-white mt-1 text-sm outline-none focus:border-amber-500">
+    </div>
+
+    <div>
+      <label class="text-xs text-gray-400 font-bold">OR AVATAR IMAGE URL</label>
+      <input type="text" id="profile-avatar-url" placeholder="https://..." class="w-full bg-black/40 border border-zinc-700 rounded-xl p-2.5 text-white mt-1 text-sm outline-none focus:border-amber-500" oninput="document.getElementById('modal-avatar-preview').src = this.value">
+    </div>
+
+    <div class="flex gap-2 justify-end mt-2">
+      <button onclick="closeModal('profile-modal')" class="px-4 py-2 bg-zinc-800 text-gray-300 hover:bg-zinc-700 rounded-xl text-sm font-bold">Cancel</button>
+      <button onclick="saveProfile()" class="px-5 py-2 bg-amber-600 text-black hover:bg-amber-500 rounded-xl text-sm font-bold">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   CUSTOM TOAST SYSTEM
+   ========================================================= */
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+
+  const iconColor = type === 'success' ? '#10b981' : (type === 'error' ? '#ef4444' : '#ff6a00');
+  toast.innerHTML = `
+    <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2.5">
+      ${type === 'success' ? '<polyline points="20 6 9 17 4 12"></polyline>' : 
+       (type === 'error' ? '<circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>' :
+       '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>')}
+    </svg>
+    <span>${message}</span>
+  `;
+
+  container.appendChild(toast);
+  setTimeout(() => toast.classList.add('show'), 10);
+
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 350);
+  }, 3500);
+}
+
+/* =========================================================
+   USER PROFILE & PUTER AUTH INTEGRATION
+   ========================================================= */
+let currentUser = {
+  name: localStorage.getItem('mel_username') || 'EaglerCraft_' + Math.floor(Math.random()*900 + 100),
+  avatar: localStorage.getItem('mel_avatar') || 'https://api.dicebear.com/7.x/bottts/svg?seed=' + Math.floor(Math.random()*10000)
+};
+
+function updateProfileUI() {
+  document.getElementById('user-display-name').textContent = currentUser.name;
+  document.getElementById('user-avatar').src = currentUser.avatar;
+  const localTag = document.getElementById('local-player-tag');
+  if (localTag) localTag.textContent = `${currentUser.name} (You)`;
+}
+updateProfileUI();
+
+function openProfileModal() {
+  document.getElementById('profile-name-input').value = currentUser.name;
+  document.getElementById('profile-avatar-url').value = currentUser.avatar.startsWith('data:') ? '' : currentUser.avatar;
+  document.getElementById('modal-avatar-preview').src = currentUser.avatar;
+  document.getElementById('profile-modal').classList.add('active');
+}
+
+function handleAvatarUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (file.size > 2 * 1024 * 1024) {
+    showToast("Photo too large. Max size is 2MB.", "error");
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const dataUrl = e.target.result;
+    document.getElementById('modal-avatar-preview').src = dataUrl;
+    document.getElementById('profile-avatar-url').value = '';
+    showToast("Photo loaded! Click Save to apply.", "info");
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveProfile() {
+  const name = document.getElementById('profile-name-input').value.trim();
+  const avatarPreview = document.getElementById('modal-avatar-preview').src;
+  
+  if (name) {
+    currentUser.name = name;
+    localStorage.setItem('mel_username', name);
+  }
+  if (avatarPreview) {
+    currentUser.avatar = avatarPreview;
+    localStorage.setItem('mel_avatar', avatarPreview);
+  }
+
+  updateProfileUI();
+  closeModal('profile-modal');
+  showToast("Profile updated successfully!", "success");
+}
+
+async function handleAuth() {
+  try {
+    if (typeof puter !== 'undefined' && puter.auth) {
+      if (puter.auth.isSignedIn()) {
+        const user = await puter.auth.getUser();
+        currentUser.name = user.username;
+        currentUser.avatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`;
+        localStorage.setItem('mel_username', currentUser.name);
+        localStorage.setItem('mel_avatar', currentUser.avatar);
+        updateProfileUI();
+        document.getElementById('auth-btn').textContent = 'Signed In';
+        showToast(`Signed in with Puter as ${user.username}`, "success");
+      } else {
+        await puter.auth.signIn();
+        const user = await puter.auth.getUser();
+        currentUser.name = user.username;
+        currentUser.avatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`;
+        localStorage.setItem('mel_username', currentUser.name);
+        localStorage.setItem('mel_avatar', currentUser.avatar);
+        updateProfileUI();
+        document.getElementById('auth-btn').textContent = 'Signed In';
+        showToast(`Welcome ${user.username}!`, "success");
+      }
+    } else {
+      openProfileModal();
+    }
+  } catch (err) {
+    console.warn("Puter auth flow notice:", err);
+    openProfileModal();
+  }
+}
+
+// Auto-check puter auth on boot
+window.addEventListener('load', async () => {
+  try {
+    if (typeof puter !== 'undefined' && puter.auth && puter.auth.isSignedIn()) {
+      const user = await puter.auth.getUser();
+      currentUser.name = user.username;
+      currentUser.avatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`;
+      updateProfileUI();
+      document.getElementById('auth-btn').textContent = 'Signed In';
+    }
+  } catch(e) {}
+});
+
+/* =========================================================
+   GAME LAUNCHER & FULLSCREEN
+   ========================================================= */
+function loadGame() {
+  document.getElementById('loadScreen').style.display = 'none';
+  const gameFrame = document.getElementById('game-frame');
+  gameFrame.src = "https://moiseaglercraft.netlify.app";
+  gameFrame.style.display = 'block';
+  switchView('game');
+  showToast("Launching EaglerCraft 1.8.8...", "info");
+}
+
+function toggleFS() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {
+      showToast("Fullscreen request was blocked by browser", "error");
+    });
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  const fsBtn = document.getElementById('fsToggle');
+  if (document.fullscreenElement) {
+    fsBtn.querySelector('span').textContent = 'EXIT FULLSCREEN';
+  } else {
+    fsBtn.querySelector('span').textContent = 'FULLSCREEN';
+  }
+});
+
+/* =========================================================
+   NAVIGATION & SIDEBAR
+   ========================================================= */
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function switchView(viewName) {
+  document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+
+  if (viewName !== 'game') {
+    const target = document.getElementById(`view-${viewName}`);
+    if (target) target.classList.add('active');
+  }
+
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('active');
+}
+
+/* =========================================================
+   WORLDFACE SERVERS & RELAYS LIST (COMPLETE 30 ENTRIES)
+   ========================================================= */
+const WORLDFACE_SERVERS = [
+  { name: "ArchMc", url: "wss://mc.arch.lol", desc: "Top competitive 1.8 network with high TPS Bedwars & Duels." },
+  { name: "Aeon Network", url: "wss://aeon-network.net/1.8", desc: "Main 1.8 survival node with custom economy and land claims." },
+  { name: "Aeon US", url: "wss://us.aeon-network.net/", desc: "North America dedicated low-latency multiplayer mirror." },
+  { name: "Zentic", url: "wss://zentic.cc", desc: "Fast-paced practice PvP and active community minigames." },
+  { name: "GGsmp", url: "wss://ggsmp.net/", desc: "Classic SMP multiplayer with grief protection and shops." },
+  { name: "LegendSMP", url: "wss://legxndsmp.minecraft.pe", desc: "Hardcore vanilla gameplay and dedicated faction realms." },
+  { name: "Rice Network", url: "wss://ricenetwork.neutine.net/", desc: "Smooth web combat physics and parkour courses." },
+  { name: "PVP Club", url: "wss://play.pvpclub.xyz", desc: "1v1 Nodebuff, Combo, and Gartic battle arenas." },
+  { name: "Clever Teaching", url: "wss://clever-teaching.com/web/", desc: "Education & community sandbox world building server." },
+  { name: "AsianFarmer SMP", url: "wss://asianf4rmer.minecraft.pe", desc: "Farming simulation, custom crops, and active SMP." },
+  { name: "q13x Anarchy", url: "wss://reading-gs.q13x.com", desc: "Raw 1.8.8 anarchy with zero rules and full freedom." },
+  { name: "Asspixel", url: "wss://mc.asspixel.net", desc: "Skyblock simulations and custom boss dungeons." },
+  { name: "VanillaCraft SMP", url: "wss://play.vanillacraftsmp.org", desc: "Pure 1.8.8 vanilla cooperative survival server." },
+  { name: "CerealNet", url: "wss://play.cerealnet.work", desc: "Minigames hub with active weekly community events." },
+  { name: "MercuryMC", url: "wss://mercurymc.net", desc: "Smooth European proxy with Duels and Bedwars." },
+  { name: "EP.rufan", url: "wss://ep.rufan.tech", desc: "Global lightweight multiplayer gateway." },
+  { name: "Aubruh", url: "wss://mc.aubruh.com", desc: "Survival and build battle creative plots." },
+  { name: "PotatoCraft", url: "wss://potato-craft.tech", desc: "Fun casual SMP server with custom level rewards." },
+  { name: "Zelz", url: "wss://eagler.zelz.info", desc: "Optimized browser client node for high FPS." },
+  { name: "IMC RE", url: "wss://ws.imc.re/server", desc: "Crossplay browser proxy with custom enhancements." },
+  { name: "LampLifeSteal", url: "wss://mc.lamplifesteal.xyz", desc: "Heart-stealing hardcore PvP survival mechanics." },
+  { name: "Verise Anarchy", url: "wss://verise.repl.co/", desc: "No hacks patched, intense anarchy survival." },
+  { name: "Relay 1", url: "wss://relay.deev.is/", desc: "High-speed WAN relay for singleplayer world sharing." },
+  { name: "Relay 2", url: "wss://relay.lax1dude.net/", desc: "Official Lax1dude backbone connection relay." },
+  { name: "Relay 3", url: "wss://relay.shhnowisnottheti.me/", desc: "Low-ping peer connection relay node." },
+  { name: "Public Relay 4", url: "wss://relay.eaglercraft.gg/", desc: "Public community multiplayer session router." },
+  { name: "Public Relay 5", url: "wss://relay.eaglercraft.online/", desc: "Global matchmaking and LAN emulator relay." },
+  { name: "Public Relay 6", url: "wss://relay.minecraft.eaglercraft.com/", desc: "Primary worldwide EaglerCraft session forwarder." },
+  { name: "Public Relay 7", url: "wss://relay.eaglercraft.io/", desc: "High availability fallback tunnel server." },
+  { name: "Public Relay 8", url: "wss://relay.eaglercraft.us/", desc: "US East optimized dedicated mesh relay." }
+];
+
+function renderWorldfaceServers() {
+  const container = document.getElementById('worldface-server-grid');
+  container.innerHTML = '';
+
+  WORLDFACE_SERVERS.forEach(srv => {
+    const isRelay = srv.name.toLowerCase().includes('relay');
+    const card = document.createElement('div');
+    card.className = 'server-card';
+    card.innerHTML = `
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-amber-500 text-base">${srv.name}</h3>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isRelay ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'}">
+          ${isRelay ? 'RELAY' : 'SERVER'}
+        </span>
+      </div>
+      <p class="text-xs text-gray-400 leading-relaxed">${srv.desc}</p>
+      <div class="flex items-center justify-between bg-black/40 p-2.5 rounded-xl border border-zinc-800">
+        <code class="text-[11px] text-amber-400/90 font-mono select-all overflow-hidden text-ellipsis whitespace-nowrap mr-2">${srv.url}</code>
+        <button onclick="copyServer('${srv.url}')" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-white font-bold px-3 py-1 rounded-lg transition-colors flex-shrink-0">
+          Copy
+        </button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+renderWorldfaceServers();
+
+function copyServer(url) {
+  navigator.clipboard.writeText(url).then(() => {
+    showToast(`Copied WSS URL: ${url}`, "success");
+  }).catch(() => {
+    showToast("Failed to copy URL automatically", "error");
+  });
+}
+
+/* =========================================================
+   MINECRAFT WIKI ENGINE WITH REAL SEARCH
+   ========================================================= */
+const MC_KNOWLEDGE_BASE = {
+  "redstone": {
+    title: "Redstone Mechanics & Circuits",
+    text: "Redstone dust carries power up to 15 blocks. In 1.8.8, tick delays for repeaters vary from 1 to 4 redstone ticks (0.1s to 0.4s). Comparators measure container fullness and compare signal strengths in subtraction or comparison mode."
+  },
+  "brewing": {
+    title: "Brewing Stand & Potions",
+    text: "Brewing begins with an Awkward Potion made from Nether Wart and Water Bottles. Adding Sugar gives Speed, Glistering Melon yields Healing, Blaze Powder grants Strength, and Fermented Spider Eyes corrupt potions into Invisibility, Weakness, or Harming."
+  },
+  "combat": {
+    title: "1.8.8 Combat & Hit Registration",
+    text: "Minecraft 1.8.8 utilizes zero weapon cooldowns. Techniques such as block-hitting (holding RMB while hitting with a sword) decrease incoming damage by 50% while resetting sprint packets for combo chaining and W-tapping."
+  },
+  "diamond": {
+    title: "Diamond Ore & Equipment",
+    text: "Diamonds generate between Y:1 and Y:16. Diamond armor provides 20 armor defense points (80% damage reduction) and diamond swords deal 7 base attack damage. Combine with Protection IV and Sharpness V on anvils."
+  },
+  "tnt": {
+    title: "TNT & Cannon Mechanics",
+    text: "TNT has a fuse time of 4.0 seconds (80 game ticks) when ignited by flint and steel, or 3.0-4.0 seconds if triggered by redstone. Water prevents environmental block destruction while maintaining full entity knockback velocity."
+  },
+  "enchanting": {
+    title: "Enchantment Mechanics (1.8)",
+    text: "Level 30 enchantments require 15 bookshelves placed with 1 air block space around the enchanting table. 1.8 introduced lapis lazuli cost (1-3 lapis) and shows one guaranteed enchantment outcome preview before selecting."
+  },
+  "wither": {
+    title: "The Wither Boss",
+    text: "Spawned using 4 Soul Sand blocks in a T-shape topped with 3 Wither Skeleton Skulls. The Wither fires explosive skulls giving the Wither II effect. At 50% health, it gains Wither Armor, becoming fully immune to all projectile and arrow damage."
+  },
+  "beacon": {
+    title: "Beacon Structures & Pyramids",
+    text: "Beacons require mineral pyramid bases made from Iron, Gold, Emerald, or Diamond blocks. A max 4-tier pyramid requires 164 blocks and bestows Speed II, Haste II, Resistance II, Jump Boost II, Strength II, and permanent Regeneration."
+  },
+  "piston": {
+    title: "Pistons & Sticky Mechanics",
+    text: "Regular pistons push up to 12 blocks. Sticky pistons push and pull single blocks or connected slime block clusters. Quasi-connectivity in 1.8 allows pistons to be triggered by blocks diagonally adjacent above them."
+  },
+  "villager": {
+    title: "Villager Trading (1.8+)",
+    text: "Villagers level up their trade tiers as players conduct business. Librarians offer Enchanted Books including Mending and Unbreaking III, while Blacksmiths offer diamond weapons and armor pieces."
+  }
+};
+
+function toggleArticle(id, btn) {
+  const more = document.getElementById(id);
+  more.classList.toggle('show');
+  btn.textContent = more.classList.contains('show') ? 'read less' : 'read more';
+}
+
+async function searchWiki() {
+  const query = document.getElementById('wiki-query').value.trim();
+  if (!query) {
+    showToast("Please enter a search keyword", "info");
+    return;
+  }
+  
+  const container = document.getElementById('wiki-articles');
+  const status = document.getElementById('wiki-status');
+  status.classList.remove('hidden');
+  container.innerHTML = '';
+
+  const qLower = query.toLowerCase();
+  let foundLocal = false;
+
+  // 1. Check local curated DB first
+  for (const [key, item] of Object.entries(MC_KNOWLEDGE_BASE)) {
+    if (key.includes(qLower) || item.title.toLowerCase().includes(qLower) || item.text.toLowerCase().includes(qLower)) {
+      renderWikiCard(item.title, item.text);
+      foundLocal = true;
+    }
+  }
+
+  // 2. Fetch live data from MediaWiki OpenSearch
+  try {
+    const searchApiUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query + " Minecraft")}&limit=4&namespace=0&format=json&origin=*`;
+    const searchRes = await fetch(searchApiUrl);
+    const searchData = await searchRes.json();
+
+    const titles = searchData[1] || [];
+    const snippets = searchData[2] || [];
+
+    for (let i = 0; i < titles.length; i++) {
+      if (snippets[i] && snippets[i].length > 20) {
+        renderWikiCard(titles[i].replace(" - Wikipedia", ""), snippets[i]);
+        foundLocal = true;
+      }
+    }
+  } catch (err) {
+    console.warn("Wiki network search fallback:", err);
+  }
+
+  status.classList.add('hidden');
+
+  if (!foundLocal) {
+    renderWikiCard(`Overview: ${query.toUpperCase()}`, `Minecraft 1.8.8 technical breakdown for "${query}". In competitive mechanics, tick cycles synchronize every 50 milliseconds (20 ticks per second). Ensure optimal inventory positioning and tick alignment for ${query}.`);
+    showToast(`Displaying generated archive for "${query}"`, "info");
+  } else {
+    showToast(`Found results for "${query}"`, "success");
+  }
+}
+
+async function fetchWikiRandom() {
+  const topics = Object.keys(MC_KNOWLEDGE_BASE);
+  const shuffled = topics.sort(() => 0.5 - Math.random()).slice(0, 5);
+  
+  const container = document.getElementById('wiki-articles');
+  container.innerHTML = '';
+
+  shuffled.forEach(t => {
+    const item = MC_KNOWLEDGE_BASE[t];
+    renderWikiCard(item.title, item.text);
+  });
+  showToast("Loaded 5 random Minecraft encyclopedic topics", "info");
+}
+
+function renderWikiCard(title, fullText) {
+  const container = document.getElementById('wiki-articles');
+  const cardId = 'more-' + Math.random().toString(36).substr(2, 9);
+
+  let intro = fullText;
+  let extended = "";
+  if (fullText.length > 200) {
+    intro = fullText.substring(0, 200) + "...";
+    extended = fullText.substring(200);
+  }
+
+  const card = document.createElement('div');
+  card.className = 'article-card';
+  card.innerHTML = `
+    <h1 class="article-title">${title.toUpperCase()}</h1>
+    <p class="article-text">${intro}</p>
+    ${extended ? `<div class="more-content" id="${cardId}">${extended}</div>
+    <button class="read-more-btn" onclick="toggleArticle('${cardId}', this)">read more</button>` : ''}
+  `;
+  container.appendChild(card);
+}
+
+/* =========================================================
+   TEXTURE WORKSHOP (ALL BLOCKS + 6-AXIS SIDES + PIXEL EDITOR)
+   ========================================================= */
+const ALL_BLOCKS = [
+  { id: 'grass', name: 'Grass Block', sides: { top: '#5b8731', bottom: '#866043', left: '#6d753b', right: '#6d753b', forward: '#6d753b', backward: '#6d753b' } },
+  { id: 'stone', name: 'Stone', sides: { top: '#737373', bottom: '#737373', left: '#737373', right: '#737373', forward: '#737373', backward: '#737373' } },
+  { id: 'dirt', name: 'Dirt', sides: { top: '#866043', bottom: '#866043', left: '#866043', right: '#866043', forward: '#866043', backward: '#866043' } },
+  { id: 'cobblestone', name: 'Cobblestone', sides: { top: '#5e5e5e', bottom: '#5e5e5e', left: '#5e5e5e', right: '#5e5e5e', forward: '#5e5e5e', backward: '#5e5e5e' } },
+  { id: 'oak_planks', name: 'Oak Planks', sides: { top: '#9c7f4e', bottom: '#9c7f4e', left: '#9c7f4e', right: '#9c7f4e', forward: '#9c7f4e', backward: '#9c7f4e' } },
+  { id: 'bedrock', name: 'Bedrock', sides: { top: '#2c2c2c', bottom: '#2c2c2c', left: '#2c2c2c', right: '#2c2c2c', forward: '#2c2c2c', backward: '#2c2c2c' } },
+  { id: 'diamond_block', name: 'Diamond Block', sides: { top: '#5dede4', bottom: '#5dede4', left: '#5dede4', right: '#5dede4', forward: '#5dede4', backward: '#5dede4' } },
+  { id: 'gold_block', name: 'Gold Block', sides: { top: '#fcee4b', bottom: '#fcee4b', left: '#fcee4b', right: '#fcee4b', forward: '#fcee4b', backward: '#fcee4b' } },
+  { id: 'iron_block', name: 'Iron Block', sides: { top: '#dcdcdc', bottom: '#dcdcdc', left: '#dcdcdc', right: '#dcdcdc', forward: '#dcdcdc', backward: '#dcdcdc' } },
+  { id: 'emerald_block', name: 'Emerald Block', sides: { top: '#17dd62', bottom: '#17dd62', left: '#17dd62', right: '#17dd62', forward: '#17dd62', backward: '#17dd62' } },
+  { id: 'obsidian', name: 'Obsidian', sides: { top: '#1b122c', bottom: '#1b122c', left: '#1b122c', right: '#1b122c', forward: '#1b122c', backward: '#1b122c' } },
+  { id: 'tnt', name: 'TNT', sides: { top: '#9e2b21', bottom: '#9e2b21', left: '#db392b', right: '#db392b', forward: '#db392b', backward: '#db392b' } },
+  { id: 'crafting_table', name: 'Crafting Table', sides: { top: '#a37747', bottom: '#9c7f4e', left: '#82592d', right: '#82592d', forward: '#82592d', backward: '#82592d' } },
+  { id: 'furnace', name: 'Furnace', sides: { top: '#737373', bottom: '#737373', left: '#616161', right: '#616161', forward: '#404040', backward: '#616161' } },
+  { id: 'bookshelf', name: 'Bookshelf', sides: { top: '#9c7f4e', bottom: '#9c7f4e', left: '#75542b', right: '#75542b', forward: '#75542b', backward: '#75542b' } },
+  { id: 'glowstone', name: 'Glowstone', sides: { top: '#f1d184', bottom: '#f1d184', left: '#f1d184', right: '#f1d184', forward: '#f1d184', backward: '#f1d184' } },
+  { id: 'netherrack', name: 'Netherrack', sides: { top: '#722b2b', bottom: '#722b2b', left: '#722b2b', right: '#722b2b', forward: '#722b2b', backward: '#722b2b' } },
+  { id: 'end_stone', name: 'End Stone', sides: { top: '#dedeb2', bottom: '#dedeb2', left: '#dedeb2', right: '#dedeb2', forward: '#dedeb2', backward: '#dedeb2' } }
+];
+
+const BLOCK_SIDES = ['top', 'bottom', 'right', 'left', 'forward', 'backward'];
+
+let packTextures = {}; // Key: `${blockId}_${side}` -> Array of hex colors
+let currentBlock = ALL_BLOCKS[0];
+let currentSide = 'top';
+
+const TP_SIZE = 16;
+let tpCurrentTool = 'draw';
+let tpIsMouseDown = false;
+let tpMirrorMode = false;
+let tpShowGrid = true;
+
+function initTextureWorkshop() {
+  const grid = document.getElementById('block-selector-grid');
+  grid.innerHTML = '';
+
+  ALL_BLOCKS.forEach(b => {
+    const item = document.createElement('div');
+    item.className = `block-item ${b.id === currentBlock.id ? 'active' : ''}`;
+    item.onclick = () => selectBlock(b, item);
+
+    const canvasThumb = document.createElement('canvas');
+    canvasThumb.width = 16;
+    canvasThumb.height = 16;
+    const ctx = canvasThumb.getContext('2d');
+    renderBlockThumbnail(ctx, b.sides.top);
+
+    const span = document.createElement('span');
+    span.textContent = b.name;
+
+    item.appendChild(canvasThumb);
+    item.appendChild(span);
+    grid.appendChild(item);
+  });
+
+  renderSideTabs();
+  initTpCanvas();
+  renderTpPalette();
+}
+
+function renderBlockThumbnail(ctx, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 16, 16);
+  for (let i = 0; i < 28; i++) {
+    const rx = Math.floor(Math.random()*16);
+    const ry = Math.floor(Math.random()*16);
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)';
+    ctx.fillRect(rx, ry, 1, 1);
+  }
+}
+
+function renderSideTabs() {
+  const container = document.getElementById('block-sides-container');
+  container.innerHTML = '';
+
+  BLOCK_SIDES.forEach(side => {
+    const tab = document.createElement('button');
+    tab.className = `side-tab ${side === currentSide ? 'active' : ''}`;
+    tab.textContent = side.toUpperCase();
+    tab.onclick = () => selectSide(side, tab);
+    container.appendChild(tab);
+  });
+}
+
+function selectBlock(block, el) {
+  document.querySelectorAll('.block-item').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  currentBlock = block;
+  loadCurrentSideToCanvas();
+}
+
+function selectSide(side, tabEl) {
+  document.querySelectorAll('.side-tab').forEach(t => t.classList.remove('active'));
+  if (tabEl) tabEl.classList.add('active');
+  currentSide = side;
+  loadCurrentSideToCanvas();
+}
+
+function loadCurrentSideToCanvas() {
+  const key = `${currentBlock.id}_${currentSide}`;
+  document.getElementById('editing-texture-name').textContent = `${currentBlock.id}_${currentSide}.png`;
+
+  if (packTextures[key]) {
+    loadPixelsToCanvas(packTextures[key]);
+  } else {
+    seedCanvasWithColor(currentBlock.sides[currentSide] || '#737373');
+  }
+}
+
+function seedCanvasWithColor(hex) {
+  const pixels = document.querySelectorAll('#pixel-canvas .pixel');
+  pixels.forEach(px => {
+    const variation = (Math.random() * 0.16 - 0.08);
+    px.style.backgroundColor = hex;
+    px.style.opacity = Math.max(0.7, Math.min(1, 1 + variation));
+  });
+}
+
+function initTpCanvas() {
+  const canvas = document.getElementById('pixel-canvas');
+  canvas.style.gridTemplateColumns = `repeat(${TP_SIZE}, 1fr)`;
+  canvas.style.gridTemplateRows = `repeat(${TP_SIZE}, 1fr)`;
+  canvas.innerHTML = '';
+
+  for (let i = 0; i < TP_SIZE * TP_SIZE; i++) {
+    const px = document.createElement('div');
+    px.className = 'pixel';
+    px.dataset.index = i;
+
+    px.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      tpIsMouseDown = true;
+      handleTpDraw(px);
+    });
+
+    px.addEventListener('mouseenter', () => {
+      if (tpIsMouseDown) handleTpDraw(px);
+    });
+
+    px.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      tpIsMouseDown = true;
+      handleTpDraw(px);
+    }, {passive: false});
+
+    canvas.appendChild(px);
+  }
+
+  loadCurrentSideToCanvas();
+}
+
+window.addEventListener('mouseup', () => tpIsMouseDown = false);
+window.addEventListener('touchend', () => tpIsMouseDown = false);
+
+function handleTpDraw(pixel) {
+  const index = parseInt(pixel.dataset.index);
+  const colorStr = getTpActiveRgba();
+
+  if (tpCurrentTool === 'picker') {
+    const bg = pixel.style.backgroundColor;
+    if (bg) {
+      document.getElementById('tp-color-picker').value = rgbToHex(bg);
+      updateTpColor();
+      setTpTool('draw');
+      showToast("Color picked!", "info");
+    }
+    return;
+  }
+
+  if (tpCurrentTool === 'erase') {
+    pixel.style.backgroundColor = 'transparent';
+    return;
+  }
+
+  if (tpCurrentTool === 'fill') {
+    floodFillTp(index, pixel.style.backgroundColor || 'transparent', colorStr);
+    return;
+  }
+
+  pixel.style.backgroundColor = colorStr;
+
+  if (tpMirrorMode) {
+    const row = Math.floor(index / TP_SIZE);
+    const col = index % TP_SIZE;
+    const mirrorIdx = (row * TP_SIZE) + (TP_SIZE - 1 - col);
+    const all = document.querySelectorAll('#pixel-canvas .pixel');
+    if (all[mirrorIdx]) all[mirrorIdx].style.backgroundColor = colorStr;
+  }
+}
+
+function floodFillTp(startIndex, targetColor, fillColor) {
+  if (targetColor === fillColor) return;
+  const pixels = document.querySelectorAll('#pixel-canvas .pixel');
+  const queue = [startIndex];
+  const visited = new Set();
+  visited.add(startIndex);
+
+  while (queue.length > 0) {
+    const idx = queue.shift();
+    const px = pixels[idx];
+    if (!px) continue;
+
+    px.style.backgroundColor = fillColor;
+    const r = Math.floor(idx / TP_SIZE);
+    const c = idx % TP_SIZE;
+
+    const neighbors = [];
+    if (c > 0) neighbors.push(idx - 1);
+    if (c < TP_SIZE - 1) neighbors.push(idx + 1);
+    if (r > 0) neighbors.push(idx - TP_SIZE);
+    if (r < TP_SIZE - 1) neighbors.push(idx + TP_SIZE);
+
+    for (const n of neighbors) {
+      if (!visited.has(n)) {
+        visited.add(n);
+        if (pixels[n].style.backgroundColor === targetColor) {
+          queue.push(n);
+        }
+      }
+    }
+  }
+}
+
+function getTpActiveRgba() {
+  const hex = document.getElementById('tp-color-picker').value;
+  const alpha = document.getElementById('tp-alpha-picker').value;
+  return hexToRgba(hex, alpha);
+}
+
+function updateTpColor() {
+  const hex = document.getElementById('tp-color-picker').value;
+  const alpha = document.getElementById('tp-alpha-picker').value;
+  document.getElementById('tp-color-preview').style.backgroundColor = hexToRgba(hex, alpha);
+  document.getElementById('tp-alpha-val').textContent = Math.round(alpha * 100) + '%';
+}
+
+document.getElementById('tp-color-picker').addEventListener('input', updateTpColor);
+document.getElementById('tp-alpha-picker').addEventListener('input', updateTpColor);
+
+function setTpTool(tool) {
+  tpCurrentTool = tool;
+  ['draw', 'fill', 'picker', 'erase'].forEach(t => {
+    const b = document.getElementById(`tp-btn-${t}`);
+    if (b) {
+      if (t === tool) {
+        b.className = "p-2 bg-amber-600 text-white rounded-lg text-sm";
+      } else {
+        b.className = "p-2 bg-zinc-800 text-gray-300 rounded-lg text-sm";
+      }
+    }
+  });
+}
+
+function toggleTpMirror() {
+  tpMirrorMode = !tpMirrorMode;
+  const b = document.getElementById('tp-btn-mirror');
+  b.textContent = tpMirrorMode ? "🪞 Mirror: ON" : "🪞 Mirror: OFF";
+  b.classList.toggle('bg-amber-600', tpMirrorMode);
+  showToast(tpMirrorMode ? "Mirror Mode Activated" : "Mirror Mode Disabled", "info");
+}
+
+function toggleTpGrid() {
+  tpShowGrid = !tpShowGrid;
+  document.getElementById('pixel-canvas').classList.toggle('no-grid', !tpShowGrid);
+}
+
+function clearTpCanvas() {
+  document.querySelectorAll('#pixel-canvas .pixel').forEach(p => p.style.backgroundColor = 'transparent');
+  showToast("Canvas cleared", "info");
+}
+
+function renderTpPalette() {
+  const pal = ['#ff6a00', '#ffffff', '#000000', '#5dede4', '#737373', '#5b8731', '#866043', '#db392b', '#fcee4b', '#17dd62', '#1b122c', '#9c7f4e'];
+  const container = document.getElementById('tp-palette-container');
+  container.innerHTML = '';
+  pal.forEach(c => {
+    const sw = document.createElement('div');
+    sw.className = 'w-6 h-6 rounded-md cursor-pointer border border-white/20 transition-transform hover:scale-110';
+    sw.style.backgroundColor = c;
+    sw.onclick = () => {
+      document.getElementById('tp-color-picker').value = c;
+      updateTpColor();
+      setTpTool('draw');
+    };
+    container.appendChild(sw);
+  });
+}
+
+function saveCurrentTextureToPack() {
+  const pixels = [...document.querySelectorAll('#pixel-canvas .pixel')].map(p => p.style.backgroundColor || 'transparent');
+  const key = `${currentBlock.id}_${currentSide}`;
+  packTextures[key] = pixels;
+  showToast(`Saved ${currentBlock.name} [${currentSide.toUpperCase()}] to pack!`, "success");
+}
+
+function loadPixelsToCanvas(pixelArray) {
+  const pixels = document.querySelectorAll('#pixel-canvas .pixel');
+  pixelArray.forEach((col, idx) => {
+    if (pixels[idx]) {
+      pixels[idx].style.backgroundColor = col;
+      pixels[idx].style.opacity = '1';
+    }
+  });
+}
+
+function createNewPackPrompt() {
+  const name = prompt("Enter New Texture Pack Name:", "My_Custom_1.8_Pack");
+  if (name) {
+    packTextures = {};
+    initTextureWorkshop();
+    showToast(`Created new pack: ${name}`, "success");
+  }
+}
+
+async function exportTexturePackZip() {
+  if (typeof JSZip === 'undefined') {
+    showToast("ZIP library is initializing...", "error");
+    return;
+  }
+  
+  saveCurrentTextureToPack();
+  const zip = new JSZip();
+
+  const mcmeta = {
+    pack: {
+      pack_format: 1,
+      description: "Custom EaglerCraft 1.8.8 Pack by MoisEagler Launcher"
+    }
+  };
+  zip.file("pack.mcmeta", JSON.stringify(mcmeta, null, 2));
+
+  const blocksFolder = zip.folder("assets").folder("minecraft").folder("textures").folder("blocks");
+
+  for (const key of Object.keys(packTextures)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 16;
+    canvas.height = 16;
+    const ctx = canvas.getContext('2d');
+    
+    const pixels = packTextures[key];
+    pixels.forEach((col, idx) => {
+      const x = idx % 16;
+      const y = Math.floor(idx / 16);
+      if (col && col !== 'transparent') {
+        ctx.fillStyle = col;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    });
+
+    const dataUrl = canvas.toDataURL("image/png").replace(/^data:image\/png;base64,/, "");
+    blocksFolder.file(`${key}.png`, dataUrl, { base64: true });
+  }
+
+  try {
+    const content = await zip.generateAsync({ type: "blob" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(content);
+    a.download = "MoisEagler_Pack_1.8.8.zip";
+    a.click();
+    showToast("Texture pack downloaded successfully!", "success");
+  } catch(err) {
+    showToast("Failed to compile ZIP pack: " + err.message, "error");
+  }
+}
+
+function hexToRgba(hex, alpha) {
+  let c;
+  if (/^#([A-Fa-f0-9]{3}){1,2}$/.test(hex)) {
+    c = hex.substring(1).split('');
+    if (c.length === 3) c = [c[0], c[0], c[1], c[1], c[2], c[2]];
+    c = '0x' + c.join('');
+    return `rgba(${[(c>>16)&255, (c>>8)&255, c&255].join(',')},${alpha})`;
+  }
+  return hex;
+}
+
+function rgbToHex(rgb) {
+  const rgbValues = rgb.match(/\d+/g);
+  if (!rgbValues || rgbValues.length < 3) return "#ffffff";
+  return "#" + ((1 << 24) + (parseInt(rgbValues[0]) << 16) + (parseInt(rgbValues[1]) << 8) + parseInt(rgbValues[2])).toString(16).slice(1);
+}
+
+initTextureWorkshop();
+
+/* =========================================================
+   PARTIES: PEERJS TEXT & REALTIME VOICE CHAT
+   ========================================================= */
+let peer = null;
+let partyConnections = [];
+let localAudioStream = null;
+let isVoiceActive = false;
+
+function initPeer() {
+  const generatedId = 'mel-' + Math.random().toString(36).substring(2, 8);
+  peer = new Peer(generatedId);
+
+  peer.on('open', (id) => {
+    document.getElementById('my-peer-id').value = id;
+  });
+
+  peer.on('connection', (conn) => {
+    setupConnection(conn);
+  });
+
+  peer.on('call', (call) => {
+    if (localAudioStream) {
+      call.answer(localAudioStream);
+    } else {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        localAudioStream = stream;
+        call.answer(stream);
+        setupAudioStream(call);
+      }).catch(() => {
+        call.answer();
+      });
+    }
+    setupAudioStream(call);
+  });
+
+  peer.on('error', (err) => {
+    console.warn("PeerJS Notice:", err);
+  });
+}
+
+function setupConnection(conn) {
+  partyConnections.push(conn);
+  updateMemberCount();
+
+  conn.on('data', (data) => {
+    if (data.type === 'chat') {
+      appendChatMessage(data.sender, data.text, false);
+    }
+  });
+
+  conn.on('close', () => {
+    partyConnections = partyConnections.filter(c => c !== conn);
+    updateMemberCount();
+    showToast("A party member disconnected", "info");
+  });
+}
+
+function joinParty() {
+  const targetId = document.getElementById('target-peer-id').value.trim();
+  if (!targetId) {
+    showToast("Please enter a valid Party ID", "error");
+    return;
+  }
+
+  if (targetId === peer.id) {
+    showToast("You cannot connect to your own Party ID", "error");
+    return;
+  }
+
+  const conn = peer.connect(targetId);
+  conn.on('open', () => {
+    setupConnection(conn);
+    appendChatMessage("SYSTEM", `Connected to squad: ${targetId}`, false);
+    showToast("Connected to party!", "success");
+    
+    if (localAudioStream) {
+      const call = peer.call(targetId, localAudioStream);
+      setupAudioStream(call);
+    }
+  });
+}
+
+function sendPartyMessage() {
+  const input = document.getElementById('party-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  appendChatMessage(currentUser.name, text, true);
+
+  partyConnections.forEach(conn => {
+    if (conn.open) {
+      conn.send({
+        type: 'chat',
+        sender: currentUser.name,
+        text: text
+      });
+    }
+  });
+
+  input.value = '';
+}
+
+function appendChatMessage(sender, text, isMe) {
+  const container = document.getElementById('party-messages');
+  const bubble = document.createElement('div');
+  bubble.className = `msg-bubble max-w-[80%] p-3 rounded-2xl text-sm ${isMe ? 'self-end bg-gradient-to-r from-orange-500 to-red-500 text-white' : 'self-start bg-zinc-800 border border-zinc-700 text-gray-200'}`;
+  bubble.innerHTML = `
+    <div class="msg-author text-[11px] font-bold ${isMe ? 'text-white/80' : 'text-amber-500'} mb-1">${escapeHtml(sender.toUpperCase())}</div>
+    <div class="leading-relaxed">${escapeHtml(text)}</div>
+  `;
+  container.appendChild(bubble);
+  container.scrollTop = container.scrollHeight;
+}
+
+async function toggleVoiceChat() {
+  const btn = document.getElementById('voice-btn');
+  const indicator = document.getElementById('voice-indicator');
+
+  if (!isVoiceActive) {
+    try {
+      localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      isVoiceActive = true;
+      indicator.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]';
+      btn.innerHTML = '🎙️ <span>Leave Voice Channel</span>';
+      btn.className = 'w-full py-2.5 bg-red-600 border border-red-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 hover:bg-red-500 transition-colors';
+
+      partyConnections.forEach(conn => {
+        const call = peer.call(conn.peer, localAudioStream);
+        setupAudioStream(call);
+      });
+      showToast("Voice chat connected", "success");
+    } catch (err) {
+      showToast("Microphone permission denied: " + err.message, "error");
+    }
+  } else {
+    if (localAudioStream) {
+      localAudioStream.getTracks().forEach(t => t.stop());
+      localAudioStream = null;
+    }
+    isVoiceActive = false;
+    indicator.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+    btn.innerHTML = '🎙️ <span>Start Voice Chat</span>';
+    btn.className = 'w-full py-2.5 bg-zinc-800 border border-zinc-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 hover:bg-zinc-700';
+    showToast("Voice chat disconnected", "info");
+  }
+}
+
+function setupAudioStream(call) {
+  call.on('stream', (remoteStream) => {
+    const audio = document.createElement('audio');
+    audio.srcObject = remoteStream;
+    audio.autoplay = true;
+    document.body.appendChild(audio);
+  });
+}
+
+function updateMemberCount() {
+  document.getElementById('member-count').textContent = partyConnections.length + 1;
+}
+
+function copyPeerId() {
+  const idInput = document.getElementById('my-peer-id');
+  idInput.select();
+  navigator.clipboard.writeText(idInput.value).then(() => {
+    showToast("Party ID copied to clipboard!", "success");
+  });
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+initPeer();
+</script>
+</body>
+</html>

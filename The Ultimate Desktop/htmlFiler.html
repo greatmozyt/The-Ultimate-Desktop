@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en" class="dark h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HtmlMaker - Universal Web Synthesizer</title>
+    <style>
+        :root {
+            --bg-base: #090d16;
+            --bg-surface: #111827;
+            --bg-card: #1f2937;
+            --border: #374151;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --accent: #10b981;
+            --text: #f9fafb;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text);
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Preloader Screen */
+        #preloader {
+            position: fixed;
+            inset: 0;
+            background: #030712;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        #preloader.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-logo {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #818cf8 0%, #c084fc 50%, #f472b6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            letter-spacing: -0.025em;
+        }
+
+        .progress-container {
+            width: 320px;
+            max-width: 90vw;
+            background: #1f2937;
+            border-radius: 9999px;
+            height: 8px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899);
+            transition: width 0.3s ease;
+        }
+
+        .status-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            width: 320px;
+            max-width: 90vw;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.35rem 0.75rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .status-item.done {
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #10b981;
+        }
+
+        .status-item.failed {
+            border-color: rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+
+        /* Toast Notifications */
+        #toast-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            left: 1rem;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            pointer-events: none;
+        }
+
+        @media (min-width: 640px) {
+            #toast-container {
+                left: auto;
+                max-width: 420px;
+            }
+        }
+
+        .toast {
+            pointer-events: auto;
+            background: #1f2937;
+            color: #fff;
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            border-left: 4px solid var(--primary);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.65rem;
+            animation: slideIn 0.3s ease-out;
+            backdrop-filter: blur(8px);
+        }
+
+        .toast.warning { border-left-color: #f59e0b; }
+        .toast.error { border-left-color: #ef4444; }
+        .toast.success { border-left-color: #10b981; }
+
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+
+        /* Ace Editor Container Styling */
+        #editor-container {
+            width: 100%;
+            height: 100%;
+            font-size: 13px;
+        }
+
+        /* Touch friendly active tab styling */
+        .tab-btn.active {
+            background-color: #4f46e5;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        /* Ace theme customization override for dark mode consistency */
+        .ace_editor {
+            background-color: #030712 !important;
+            color: #f3f4f6 !important;
+        }
+        .ace_gutter {
+            background-color: #0b0f19 !important;
+            color: #4b5563 !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PRELOADER SCREEN -->
+    <div id="preloader">
+        <div class="loader-logo">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+            HtmlMaker
+        </div>
+        <p style="color: #9ca3af; font-size: 0.85rem; text-align: center;">Loading runtime engines & modules...</p>
+        <div class="progress-container">
+            <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <div class="status-list" id="status-list"></div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"></div>
+
+    <!-- MAIN APP STRUCTURE -->
+    <div id="app" class="flex flex-col h-screen w-screen overflow-hidden bg-gray-950 text-gray-100 opacity-0 transition-opacity duration-300">
+        
+        <!-- HEADER TOOLBAR -->
+        <header class="h-14 bg-gray-900 border-b border-gray-800 px-3 md:px-4 flex items-center justify-between z-20 shrink-0 gap-2">
+            <!-- App Branding -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center gap-1.5 font-bold text-base md:text-lg text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">
+                    <i data-lucide="layers" class="w-5 h-5 text-indigo-400 shrink-0"></i>
+                    <span>HtmlMaker</span>
+                </div>
+                <span class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-medium">v2.5 Staff</span>
+            </div>
+
+            <!-- Global Action Buttons (Compact & Responsive) -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <label class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs md:text-sm font-medium cursor-pointer transition flex items-center gap-1.5 shadow-md shadow-indigo-600/20 active:scale-95 whitespace-nowrap">
+                    <i data-lucide="folder-plus" class="w-4 h-4 shrink-0"></i>
+                    <span class="hidden sm:inline">Upload Folder</span>
+                    <span class="sm:hidden">Folder</span>
+                    <input type="file" id="file-input" class="hidden" webkitdirectory directory multiple accept="*" />
+                </label>
+
+                <button id="btn-upload-zip-trigger" onclick="document.getElementById('zip-input').click()" class="px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 rounded-lg text-xs md:text-sm font-medium transition flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
+                    <i data-lucide="archive" class="w-4 h-4 text-purple-400 shrink-0"></i>
+                    <span class="hidden sm:inline">Upload .ZIP</span>
+                    <span class="sm:hidden">ZIP</span>
+                    <input type="file" id="zip-input" class="hidden" accept=".zip" />
+                </button>
+
+                <button id="btn-export-html" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs md:text-sm font-medium transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap" disabled>
+                    <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+                    <span class="hidden md:inline">Export HTML</span>
+                    <span class="md:hidden">Export</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- VIEW / TAB SELECTOR FOR MOBILE & DESKTOP -->
+        <div class="bg-gray-900/90 border-b border-gray-800 px-2 py-1.5 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
+            <!-- View Mode Switcher -->
+            <div class="flex items-center gap-1 bg-gray-950 p-0.5 rounded-lg border border-gray-800/80 shrink-0">
+                <button id="tab-files" class="tab-btn px-2.5 py-1 rounded-md text-xs font-medium text-gray-400 hover:text-white flex items-center gap-1.5 transition whitespace-nowrap md:hidden">
+                    <i data-lucide="folder" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Files</span>
+                </button>
+                <button id="tab-editor" class="tab-btn px-2.5 py-1 rounded-md text-xs font-medium text-gray-400 hover:text-white flex items-center gap-1.5 transition whitespace-nowrap">
+                    <i data-lucide="code" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Editor</span>
+                </button>
+                <button id="tab-preview" class="tab-btn active px-2.5 py-1 rounded-md text-xs font-medium text-gray-400 hover:text-white flex items-center gap-1.5 transition whitespace-nowrap">
+                    <i data-lucide="play" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Preview</span>
+                </button>
+                <button id="tab-console" class="tab-btn px-2.5 py-1 rounded-md text-xs font-medium text-gray-400 hover:text-white flex items-center gap-1.5 transition whitespace-nowrap md:hidden">
+                    <i data-lucide="terminal" class="w-3.5 h-3.5 shrink-0 text-emerald-400"></i>
+                    <span>Console</span>
+                </button>
+            </div>
+
+            <!-- Current File Indicator -->
+            <div class="active-file-indicator text-xs font-mono text-gray-400 truncate max-w-[150px] sm:max-w-xs shrink min-w-0 text-right">
+                No bundle loaded
+            </div>
+
+            <!-- Quick Action Icons -->
+            <div class="flex items-center gap-1 shrink-0">
+                <button id="btn-refresh" class="p-1.5 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition" title="Reload Preview">
+                    <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="btn-toggle-console-desktop" class="hidden md:flex px-2 py-1 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg text-xs items-center gap-1.5">
+                    <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Console</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- MAIN WORKSPACE -->
+        <
+div class="flex-1 flex overflow-hidden relative">
+            
+            <!-- SIDEBAR: FILE EXPLORER & ENGINE STATUS (Responsive Drawer/Sidebar) -->
+            <aside id="sidebar-panel" class="w-full md:w-64 bg-gray-900 border-r border-gray-800 flex flex-col shrink-0 absolute md:relative inset-0 z-30 transform -translate-x-full md:translate-x-0 transition-transform duration-200">
+                <div class="p-3 border-b border-gray-800 flex items-center justify-between text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                    <span>Project Files</span>
+                    <span id="file-count" class="text-indigo-400 font-mono">0 items</span>
+                </div>
+
+                <!-- File Tree -->
+                <div id="file-tree" class="flex-1 overflow-y-auto p-2 space-y-1 text-sm font-mono text-gray-300">
+                    <div class="text-center py-12 text-gray-500 font-sans text-xs flex flex-col items-center gap-2">
+                        <i data-lucide="folder-open" class="w-8 h-8 stroke-1 text-gray-600"></i>
+                        <span>Upload a ZIP or Folder to begin</span>
+                    </div>
+                </div>
+
+                <!-- Runtime Engines Badge Bar -->
+                <div class="p-3 border-t border-gray-800 bg-gray-950/60 text-xs space-y-2">
+                    <div class="text-gray-400 font-semibold mb-1 flex items-center justify-between">
+                        <span>Dynamic Runtimes</span>
+                        <i data-lucide="cpu" class="w-3.5 h-3.5 text-gray-500"></i>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 text-center font-mono text-[11px]">
+                        <div id="badge-py" class="px-1 py-1 rounded bg-gray-800 border border-gray-700/50 text-gray-500 opacity-40">Python</div>
+                        <div id="badge-lua" class="px-1 py-1 rounded bg-gray-800 border border-gray-700/50 text-gray-500 opacity-40">Lua</div>
+                        <div id="badge-cpp" class="px-1 py-1 rounded bg-gray-800 border border-gray-700/50 text-gray-500 opacity-40">C++</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- WORKSPACE CONTENT AREA -->
+            <main class="flex-1 flex flex-col bg-gray-950 overflow-hidden relative w-full h-full">
+                
+                <!-- VIEW CONTAINERS -->
+                <div class="flex-1 relative overflow-hidden flex flex-col">
+                    
+                    <!-- 1. PREVIEW CONTAINER (IFRAME) -->
+                    <div id="preview-container" class="w-full h-full absolute inset-0 bg-white">
+                        <iframe id="preview-iframe" class="w-full h-full border-0" sandbox="allow-scripts allow-same-origin allow-modals allow-forms allow-downloads"></iframe>
+                    </div>
+
+                    <!-- 2. EDITOR CONTAINER (ACE ENGINE) -->
+                    <div id="editor-wrapper" class="w-full h-full absolute inset-0 bg-gray-950 hidden">
+                        <div id="editor-container"></div>
+                    </div>
+
+                    <!-- DROPTARGET OVERLAY -->
+                    <div id="drop-overlay" class="absolute inset-0 bg-indigo-950/85 backdrop-blur-sm border-2 border-dashed border-indigo-400 flex flex-col items-center justify-center gap-3 z-50 opacity-0 pointer-events-none transition-opacity duration-200 p-4 text-center">
+                        <div class="p-3 bg-indigo-600/20 rounded-full text-indigo-400 animate-bounce">
+                            <i data-lucide="upload-cloud" class="w-10 h-10"></i>
+                        </div>
+                        <p class="text-lg font-bold text-white">Drop Folder or .ZIP File Here</p>
+                        <p class="text-xs text-indigo-200 max-w-sm">HtmlMaker automatically structures project files and links runtimes.</p>
+                    </div>
+
+                </div>
+
+                <!-- TERMINAL / CONSOLE PANEL -->
+                <div id="terminal-panel" class="h-32 md:h-36 bg-gray-950 border-t border-gray-800 flex flex-col shrink-0 font-mono text-xs">
+                    <div class="h-7 bg-gray-900 border-b border-gray-800 px-3 flex items-center justify-between text-gray-400 shrink-0">
+                        <span class="flex items-center gap-1.5">
+                            <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            Runtime Log Console
+                        </span>
+                        <button id="btn-clear-console" class="hover:text-white text-[11px] px-1.5 py-0.5 rounded bg-gray-800">Clear</button>
+                    </div>
+                    <div id="console-logs" class="flex-1 p-2 overflow-y-auto space-y-1 text-gray-300">
+                        <div class="text-gray-500 italic">[System] HtmlMaker Engine initialized.</div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- DEPENDENCY LOAD SCRIPT -->
+    <script>
+        const REQUIRED_CDNS = [
+            { name: "Tailwind CSS", url: "https://cdn.tailwindcss.com" },
+            { name: "Lucide Icons", url: "https://unpkg.com/lucide@latest" },
+            { name: "JSZip Library", url: "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" },
+            { name: "Ace Editor Engine", url: "https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/ace.js" },
+            { name: "Fengari Lua VM", url: "https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.min.js" },
+            { name: "Pyodide Python Runtime", url: "https://cdn.jsdelivr.net/pyodide/v0.26.1/full/pyodide.js" }
+        ];
+
+        let loadedCount = 0;
+        const statusListEl = document.getElementById('status-list');
+        const progressBarEl = document.getElementById('progress-bar');
+
+        REQUIRED_CDNS.forEach((cdn, index) => {
+            const item = document.createElement('div');
+            item.className = 'status-item';
+            item.id = `cdn-status-${index}`;
+            item.innerHTML = `<span>${cdn.name}</span><span class="font-mono text-xs">Loading...</span>`;
+            statusListEl.appendChild(item);
+        });
+
+        function updateProgress(index, status, errorMsg = '') {
+            const item = document.getElementById(`cdn-status-${index}`);
+            if (item) {
+                if (status === 'done') {
+                    item.classList.add('done');
+                    item.querySelector('span:last-child').innerText = 'Ready';
+                } else {
+                    item.classList.add('failed');
+                    item.querySelector('span:last-child').innerText = errorMsg || 'Failed';
+                }
+            }
+            loadedCount++;
+            const pct = Math.round((loadedCount / REQUIRED_CDNS.length) * 100);
+            progressBarEl.style.width = `${pct}%`;
+
+            if (loadedCount === REQUIRED_CDNS.length) {
+                setTimeout(initApplication, 400);
+            }
+        }
+
+        REQUIRED_CDNS.forEach((cdn, index) => {
+            const script = document.createElement('script');
+            script.src = cdn.url;
+            script.async = true;
+            script.onload = () => updateProgress(index, 'done');
+            script.onerror = () => updateProgress(index, 'failed', 'Error');
+            document.head.appendChild(script);
+        });
+
+        // TOAST NOTIFICATIONS
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            let icon = 'info';
+            if (type === 'warning') icon = 'alert-triangle';
+            if (type === 'error') icon = 'alert-circle';
+            if (type === 'success') icon = 'check-circle';
+
+            toast.innerHTML = `
+                <i data-lucide="${icon}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <div class="text-xs md:text-sm font-medium leading-snug break-words">${message}</div>
+            `;
+            container.appendChild(toast);
+            if (window.lucide) lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // APP STATE
+        const AppState = {
+            files: {},
+            rootHtmlPath: null,
+            aceEditor: null,
+            activeFilePath: null,
+            activeTab: 'preview',
+            consoleExpanded: true
+        };
+
+        // INITIALIZE APP
+        function initApplication() {
+            document.getElementById('preloader').classList.add('hidden');
+            document.getElementById('app').classList.remove('opacity-0');
+
+            if (window.lucide) lucide.createIcons();
+
+            // Setup Ace Editor
+            if (window.ace) {
+                AppState.aceEditor = ace.edit("editor-container");
+                AppState.aceEditor.setTheme("ace/theme/one_dark");
+                AppState.aceEditor.session.setMode("ace/mode/html");
+                AppState.aceEditor.setOptions({
+                    fontSize: "13px",
+                    showPrintMargin: false,
+                    wrap: true,
+                    tabSize: 2,
+                    useWorker: false
+                });
+
+                AppState.aceEditor.on("change", () => {
+                    if (AppState.activeFilePath && AppState.files[AppState.activeFilePath]) {
+                        const val = AppState.aceEditor.getValue();
+                        AppState.files[AppState.activeFilePath].content = val;
+                        const mime = AppState.files[AppState.activeFilePath].mime;
+                        AppState.files[AppState.activeFilePath].base64 = 'data:' + mime + ';base64,' + btoa(unescape(encodeURIComponent(val)));
+                    }
+                });
+            }
+
+            setupEventListeners();
+            logConsole("HtmlMaker system ready. Ace Engine active.", "system");
+        }
+
+        function logConsole(msg, type = "info") {
+            const logsEl = document.getElementById('console-logs');
+            if (!logsEl) return;
+            const item = document.createElement('div');
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            
+            let color = 'text-gray-300';
+            if (type === 'error') color = 'text-red-400';
+            if (type === 'warn') color = 'text-amber-400';
+            if (type === 'system') color = 'text-indigo-400';
+            if (type === 'lua') color = 'text-blue-400';
+            if (type === 'python') color = 'text-yellow-400';
+
+            item.className = `${color} font-mono text-[11px] leading-tight flex gap-2 break-all`;
+            item.innerHTML = `<span class="text-gray-600 shrink-0">[${time}]</span> <span>${escapeHtml(msg)}</span>`;
+            logsEl.appendChild(item);
+            logsEl.scrollTop = logsEl.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function getMimeType(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const map = {
+                'html': 'text/html', 'htm': 'text/html', 'css': 'text/css', 'js': 'text/javascript',
+                'json': 'application/json', 'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg',
+                'gif': 'image/gif', 'svg': 'image/svg+xml', 'webp': 'image/webp', 'ico': 'image/x-icon',
+                'py': 'text/x-python', 'lua': 'text/x-lua', 'cpp': 'text/x-c++', 'c': 'text/x-c'
+            };
+            return map[ext] || 'application/octet-stream';
+        }
+
+        function isBinaryFile(filename) {
+            const mime = getMimeType(filename);
+            return mime.startsWith('image/') || mime.includes('wasm') || mime === 'application/octet-stream';
+        }
+
+        function setupEventListeners() {
+            document.getElementById('file-input').addEventListener('change', (e) => handleFileSelection(e.target.files));
+            document.getElementById('zip-input').addEventListener('change', (e) => {
+                if (e.target.files.length > 0) handleZipFile(e.target.files[0]);
+            });
+
+            // Tabs Logic
+            const tabFiles = document.getElementById('tab-files');
+            const tabEditor = document.getElementById('tab-editor');
+            const tabPreview = document.getElementById('tab-preview');
+            const tabConsole = document.getElementById('tab-console');
+
+            const sidebar = document.getElementById('sidebar-panel');
+            const previewContainer = document.getElementById('preview-container');
+            const editorWrapper = document.getElementById('editor-wrapper');
+            const terminalPanel = document.getElementById('terminal-panel');
+
+            function switchTab(target) {
+                AppState.activeTab = target;
+
+                [tabFiles, tabEditor, tabPreview, tabConsole].forEach(btn => {
+                    if (btn) btn.classList.remove('active');
+                });
+
+                sidebar.classList.add('-translate-x-full');
+                previewContainer.classList.add('hidden');
+                editorWrapper.classList.add('hidden');
+
+                if (target === 'files') {
+                    if (tabFiles) tabFiles.classList.add('active');
+                    sidebar.classList.remove('-translate-x-full');
+                } else if (target === 'editor') {
+                    if (tabEditor) tabEditor.classList.add('active');
+                    editorWrapper.classList.remove('hidden');
+                    if (AppState.aceEditor) AppState.aceEditor.resize();
+                } else if (target === 'preview') {
+                    if (tabPreview) tabPreview.classList.add('active');
+                    previewContainer.classList.remove('hidden');
+                    renderPreview();
+                } else if (target === 'console') {
+                    if (tabConsole) tabConsole.classList.add('active');
+                    terminalPanel.style.display = 'flex';
+                }
+            }
+
+            if (tabFiles) tabFiles.addEventListener('click', () => switchTab('files'));
+            if (tabEditor) tabEditor.addEventListener('click', () => switchTab('editor'));
+            if (tabPreview) tabPreview.addEventListener('click', () => switchTab('preview'));
+            if (tabConsole) tabConsole.addEventListener('click', () => switchTab('console'));
+
+            // Drag and drop overlay
+            const dropOverlay = document.getElementById('drop-overlay');
+            window.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            });
+
+            dropOverlay.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                dropOverlay.classList.add('opacity-0', 'pointer-events-none');
+            });
+
+            dropOverlay.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropOverlay.classList.add('opacity-0', 'pointer-events-none');
+                if (e.dataTransfer.files.length > 0) {
+                    const firstFile = e.dataTransfer.files[0];
+                    if (firstFile.name.endsWith('.zip')) {
+                        handleZipFile(firstFile);
+                    } else {
+                        handleFileSelection(e.dataTransfer.files);
+                    }
+                }
+            });
+
+            document.getElementById('btn-refresh').addEventListener('click', () => renderPreview());
+            document.getElementById('btn-clear-console').addEventListener('click', () => {
+                document.getElementById('console-logs').innerHTML = '';
+            });
+
+            const desktopConsoleBtn = document.getElementById('btn-toggle-console-desktop');
+            if (desktopConsoleBtn) {
+                desktopConsoleBtn.addEventListener('click', () => {
+                    AppState.consoleExpanded = !AppState.consoleExpanded;
+                    terminalPanel.style.display = AppState.consoleExpanded ? 'flex' : 'none';
+                });
+            }
+
+            document.getElementById('btn-export-html').addEventListener('click', exportStandaloneHtml);
+        }
+
+        async function handleFileSelection(fileList) {
+            AppState.files = {};
+            logConsole(`Loading ${fileList.length} items from folder...`, 'system');
+
+            for (let file of fileList) {
+                const relativePath = file.webkitRelativePath || file.name;
+                const pathParts = relativePath.split('/');
+                if (pathParts.length > 1) pathParts.shift();
+                const cleanPath = pathParts.join('/');
+
+                if (!cleanPath) continue;
+
+                const mime = getMimeType(cleanPath);
+                const binary = isBinaryFile(cleanPath);
+
+                if (binary) {
+                    const buffer = await file.arrayBuffer();
+                    const base64 = await bufferToBase64(buffer, mime);
+                    AppState.files[cleanPath] = { content: new Uint8Array(buffer), isBinary: true, mime, base64 };
+                } else {
+                    const text = await file.text();
+                    const base64 = 'data:' + mime + ';base64,' + btoa(unescape(encodeURIComponent(text)));
+                    AppState.files[cleanPath] = { content: text, isBinary: false, mime, base64 };
+                }
+            }
+
+            finalizeProjectBundle();
+        }
+
+        async function handleZipFile(zipBlob) {
+            AppState.files = {};
+            logConsole(`Extracting ZIP: ${zipBlob.name}...`, 'system');
+
+            try {
+                const zip = await JSZip.loadAsync(zipBlob);
+                const filePromises = [];
+
+                zip.forEach((relativePath, zipEntry) => {
+                    if (zipEntry.dir) return;
+
+                    const cleanPath = relativePath.replace(/^[^/]+\//, '');
+                    const finalPath = cleanPath || relativePath;
+                    const mime = getMimeType(finalPath);
+                    const binary = isBinaryFile(finalPath);
+
+                    const p = (async () => {
+                        if (binary) {
+                            const buffer = await zipEntry.async("arraybuffer");
+                            const base64 = await bufferToBase64(buffer, mime);
+                            AppState.files[finalPath] = { content: new Uint8Array(buffer), isBinary: true, mime, base64 };
+                        } else {
+                            const text = await zipEntry.async("string");
+                            const base64 = 'data:' + mime + ';base64,' + btoa(unescape(encodeURIComponent(text)));
+                            AppState.files[finalPath] = { content: text, isBinary: false, mime, base64 };
+                        }
+                    })();
+                    filePromises.push(p);
+                });
+
+                await Promise.all(filePromises);
+                finalizeProjectBundle();
+            } catch (err) {
+                showToast("ZIP Processing Error: " + err.message, "error");
+                logConsole("ZIP Error: " + err.message, "error");
+            }
+        }
+
+        function bufferToBase64(buffer, mime) {
+            return new Promise((resolve) => {
+                const blob = new Blob([buffer], { type: mime });
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function finalizeProjectBundle() {
+            const allPaths = Object.keys(AppState.files);
+            if (allPaths.length === 0) {
+                showToast("No files detected in bundle.", "error");
+                return;
+            }
+
+            document.getElementById('badge-py').style.opacity = allPaths.some(p => p.endsWith('.py')) ? '1' : '0.4';
+            document.getElementById('badge-lua').style.opacity = allPaths.some(p => p.endsWith('.lua')) ? '1' : '0.4';
+            document.getElementById('badge-cpp').style.opacity = allPaths.some(p => p.endsWith('.cpp') || p.endsWith('.c')) ? '1' : '0.4';
+
+            let indexMatch = allPaths.find(p => p.toLowerCase() === 'index.html' || p.toLowerCase().endsWith('/index.html'));
+
+            if (indexMatch) {
+                AppState.rootHtmlPath = indexMatch;
+            } else {
+                const htmlFiles = allPaths.filter(p => p.toLowerCase().endsWith('.html') || p.toLowerCase().endsWith('.htm'));
+                if (htmlFiles.length > 0) {
+                    htmlFiles.sort((a, b) => a.split('/').length - b.split('/').length);
+                    const closestHtmlFound = htmlFiles[0];
+                    AppState.rootHtmlPath = closestHtmlFound;
+
+                    showToast(`index.html file not found, changed ${closestHtmlFound} to index.html`, "warning");
+                    logConsole(`index.html file not found, changed ${closestHtmlFound} to index.html`, "warn");
+                } else {
+                    showToast("No HTML files found in uploaded project!", "error");
+                    logConsole("Bundle Error: Zero HTML files present.", "error");
+                    return;
+                }
+            }
+
+            renderFileTree();
+            document.getElementById('btn-export-html').disabled = false;
+            
+            openFileInEditor(AppState.rootHtmlPath);
+            renderPreview();
+        }
+
+        function renderFileTree() {
+            const treeEl = document.getElementById('file-tree');
+            treeEl.innerHTML = '';
+            const paths = Object.keys(AppState.files).sort();
+
+            document.getElementById('file-count').innerText = `${paths.length} items`;
+
+            paths.forEach(path => {
+                const item = document.createElement('div');
+                const isRoot = path === AppState.rootHtmlPath;
+                item.className = `px-2 py-1.5 rounded flex items-center justify-between cursor-pointer text-xs font-mono transition ${
+                    isRoot ? 'bg-indigo-900/40 text-indigo-300 font-bold border border-indigo-500/30' : 'hover:bg-gray-800 text-gray-300'
+                }`;
+
+                let icon = 'file-code';
+                if (path.endsWith('.py')) icon = 'terminal';
+                else if (path.endsWith('.lua')) icon = 'file-text';
+                else if (path.endsWith('.cpp') || path.endsWith('.c')) icon = 'cpu';
+                else if (isBinaryFile(path)) icon = 'file';
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-2 truncate min-w-0">
+                        <i data-lucide="${icon}" class="w-3.5 h-3.5 shrink-0 text-gray-400"></i>
+                        <span class="truncate">${path}</span>
+                    </div>
+                    ${isRoot ? '<span class="text-[9px] bg-indigo-500/20 text-indigo-300 px-1 py-0.2 rounded shrink-0">INDEX</span>' : ''}
+                `;
+
+                item.addEventListener('click', () => {
+                    openFileInEditor(path);
+                    if (window.innerWidth < 768) {
+                        const tabEditor = document.getElementById('tab-editor');
+                        if (tabEditor) tabEditor.click();
+                    }
+                });
+                treeEl.appendChild(item);
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openFileInEditor(path) {
+            AppState.activeFilePath = path;
+            const file = AppState.files[path];
+            if (!file) return;
+
+            document.querySelectorAll('.active-file-indicator').forEach(el => el.innerText = path);
+
+            if (!AppState.aceEditor) return;
+
+            if (file.isBinary) {
+                AppState.aceEditor.setValue(`/* [Binary Asset: ${file.mime}] */\n/* Direct editing unavailable */`);
+                return;
+            }
+
+            const ext = path.split('.').pop().toLowerCase();
+            let mode = 'ace/mode/text';
+            if (ext === 'html' || ext === 'htm') mode = 'ace/mode/html';
+            else if (ext === 'css') mode = 'ace/mode/css';
+            else if (ext === 'js') mode = 'ace/mode/javascript';
+            else if (ext === 'json') mode = 'ace/mode/json';
+            else if (ext === 'py') mode = 'ace/mode/python';
+            else if (ext === 'lua') mode = 'ace/mode/lua';
+            else if (ext === 'cpp' || ext === 'c') mode = 'ace/mode/c_cpp';
+
+            AppState.aceEditor.session.setMode(mode);
+            AppState.aceEditor.setValue(file.content, -1);
+        }
+
+        function generateRuntimeInjections() {
+            return `
+            <!-- AUTOMATIC HYBRID RUNTIME INJECTION BY HTMLMAKER -->
+            <script src="https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.min.js"><\/script>
+            <script src="https://cdn.jsdelivr.net/pyodide/v0.26.1/full/pyodide.js"><\/script>
+            <script>
+                (function() {
+                    const originalLog = console.log;
+                    const originalError = console.error;
+                    const originalWarn = console.warn;
+
+                    function sendToHost(type, args) {
+                        try {
+                            const msg = Array.from(args).map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+                            window.parent.postMessage({ type: 'HTMLMAKER_CONSOLE', logType: type, message: msg }, '*');
+                        } catch(e) {}
+                    }
+
+                    console.log = function(...args) { sendToHost('info', args); originalLog.apply(console, args); };
+                    console.error = function(...args) { sendToHost('error', args); originalError.apply(console, args); };
+                    console.warn = function(...args) { sendToHost('warn', args); originalWarn.apply(console, args); };
+                })();
+
+                async function __initPythonEngine() {
+                    const pyScripts = document.querySelectorAll('script[type="text/python"]');
+                    if (pyScripts.length === 0) return;
+                    
+                    console.log('[Pyodide] Booting Python WASM Runtime...');
+                    try {
+                        window.pyodide = await loadPyodide({
+                            stdout: (text) => console.log('[Python]', text),
+                            stderr: (text) => console.error('[Python Error]', text)
+                        });
+                        console.log('[Pyodide] Engine Ready.');
+                        for (let script of pyScripts) {
+                            await window.pyodide.runPythonAsync(script.textContent);
+                        }
+                    } catch (err) {
+                        console.error('[Pyodide Error]', err);
+                    }
+                }
+
+                document.addEventListener('DOMContentLoaded', () => {
+                    __initPythonEngine();
+                });
+            <\/script>
+            `;
+        }
+
+        function synthesizeBundle() {
+            if (!AppState.rootHtmlPath || !AppState.files[AppState.rootHtmlPath]) {
+                return '<html><body style="background:#090d16;color:#9ca3af;font-family:sans-serif;padding:2rem;text-align:center;"><h3>No index.html loaded. Upload project files to start.</h3></body></html>';
+            }
+
+            let html = AppState.files[AppState.rootHtmlPath].content;
+
+            Object.keys(AppState.files).forEach(path => {
+                const file = AppState.files[path];
+                if (path === AppState.rootHtmlPath) return;
+
+                const safePath = path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = new RegExp(`(["'\\(])(./)?(${safePath})(["'\\)])`, 'g');
+                html = html.replace(regex, `$1${file.base64}$4`);
+
+                if (path.endsWith('.py')) {
+                    const pyTagRegex = new RegExp(`<script[^>]*src=["'](./)?${safePath}["'][^>]*><\/script>`, 'gi');
+                    html = html.replace(pyTagRegex, `<script type="text/python">\n${file.content}\n<\/script>`);
+                }
+
+                if (path.endsWith('.lua')) {
+                    const luaTagRegex = new RegExp(`<script[^>]*src=["'](./)?${safePath}["'][^>]*><\/script>`, 'gi');
+                    html = html.replace(luaTagRegex, `<script type="text/lua">\n${file.content}\n<\/script>`);
+                }
+            });
+
+            const injections = generateRuntimeInjections();
+            if (html.includes('</head>')) {
+                html = html.replace('</head>', `${injections}</head>`);
+            } else {
+                html = `${injections}${html}`;
+            }
+
+            return html;
+        }
+
+        function renderPreview() {
+            const iframe = document.getElementById('preview-iframe');
+            if (!iframe) return;
+            
+            const synthesizedHtml = synthesizeBundle();
+
+            window.removeEventListener('message', handleIframeConsole);
+            window.addEventListener('message', handleIframeConsole);
+
+            iframe.srcdoc = synthesizedHtml;
+            logConsole(`Preview updated [${AppState.rootHtmlPath || 'none'}]`, 'system');
+        }
+
+        function handleIframeConsole(event) {
+            if (event.data && event.data.type === 'HTMLMAKER_CONSOLE') {
+                logConsole(event.data.message, event.data.logType || 'info');
+            }
+        }
+
+        function exportStandaloneHtml() {
+            const synthesizedHtml = synthesizeBundle();
+            const blob = new Blob([synthesizedHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'HtmlMaker_Standalone_Bundle.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast("Standalone bundle exported successfully!", "success");
+            logConsole("Exported: HtmlMaker_Standalone_Bundle.html", "system");
+        }
+    </script>
+</body>
+</html>

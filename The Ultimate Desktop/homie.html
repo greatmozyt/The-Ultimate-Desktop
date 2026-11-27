@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <title>homie (: V2.0 (Groq & Gemini Supercharged)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+  <style>
+    :root {
+      --primary-color: #00d2ff;
+      --secondary-color: #9d00ff;
+      --groq-color: #f55036;
+      --bg-color: #070710;
+      --card-bg: rgba(15, 15, 30, 0.78);
+      --card-border: rgba(0, 210, 255, 0.22);
+      --card-border-groq: rgba(245, 80, 54, 0.3);
+      --text-main: #f0f4f8;
+      --text-muted: #8a99ad;
+      --user-msg-bg: rgba(0, 210, 255, 0.14);
+      --ai-msg-bg: rgba(14, 14, 30, 0.92);
+      --glow-primary: rgba(0, 210, 255, 0.35);
+      --glow-groq: rgba(245, 80, 54, 0.35);
+      --glow-secondary: rgba(157, 0, 255, 0.35);
+      --danger-color: #ff3b30;
+      --success-color: #34c759;
+      --warning-color: #ff9500;
+      --header-h: clamp(56px, 7vh, 72px);
+      --footer-min-h: clamp(64px, 8vh, 84px);
+      --font-body: clamp(0.88rem, 0.82rem + 0.3vw, 1.05rem);
+      --font-code: clamp(0.82rem, 0.76rem + 0.25vw, 0.96rem);
+      --sidebar-w: clamp(240px, 22vw, 360px);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg-color);
+      color: var(--text-main);
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      background-image: 
+        radial-gradient(circle at 12% 18%, rgba(0, 210, 255, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 88% 82%, rgba(157, 0, 255, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(245, 80, 54, 0.05) 0%, transparent 60%);
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    .app-container {
+      width: 100vw;
+      max-width: 1800px;
+      height: 100vh;
+      height: 100dvh;
+      background: rgba(10, 10, 20, 0.94);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.8), 0 0 30px var(--glow-primary);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(24px);
+    }
+
+    @media (min-width: 900px) {
+      .app-container {
+        height: 96vh;
+        height: 96dvh;
+        border-radius: var(--radius-lg);
+      }
+    }
+
+    @media (min-width: 2000px) {
+      .app-container {
+        max-width: 2200px;
+        height: 92vh;
+        border-radius: 28px;
+      }
+      :root {
+        --font-body: 1.15rem;
+        --font-code: 1.05rem;
+      }
+    }
+
+    header {
+      height: var(--header-h);
+      min-height: 56px;
+      background: rgba(12, 12, 26, 0.92);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(12px, 2vw, 28px);
+      z-index: 20;
+      flex-shrink: 0;
+      gap: 10px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 1.2vw, 16px);
+      min-width: 0;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: clamp(1.1rem, 1rem + 0.6vw, 1.6rem);
+      letter-spacing: 1.5px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-shadow: 0 0 12px rgba(0, 210, 255, 0.5);
+      white-space: nowrap;
+    }
+
+    .provider-pill {
+      font-size: clamp(0.7rem, 0.65rem + 0.2vw, 0.82rem);
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.3s ease;
+    }
+    .provider-pill.groq {
+      background: rgba(245, 80, 54, 0.15);
+      border: 1px solid rgba(245, 80, 54, 0.5);
+      color: #ff7056;
+      box-shadow: 0 0 10px var(--glow-groq);
+    }
+    .provider-pill.gemini {
+      background: rgba(0, 210, 255, 0.15);
+      border: 1px solid rgba(0, 210, 255, 0.5);
+      color: var(--primary-color);
+      box-shadow: 0 0 10px var(--glow-primary);
+    }
+
+    .status-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge-tag {
+      font-size: clamp(0.68rem, 0.62rem + 0.15vw, 0.78rem);
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .badge-count {
+      color: var(--primary-color);
+      background: rgba(0, 210, 255, 0.12);
+      border: 1px solid rgba(0, 210, 255, 0.25);
+    }
+    .badge-save {
+      color: var(--success-color);
+      background: rgba(52, 199, 89, 0.12);
+      border: 1px solid rgba(52, 199, 89, 0.3);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 0.8vw, 12px);
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      cursor: pointer;
+      width: clamp(38px, 3.5vw, 44px);
+      height: clamp(38px, 3.5vw, 44px);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      flex-shrink: 0;
+    }
+    .icon-btn:hover {
+      background: rgba(0, 210, 255, 0.2);
+      border-color: var(--primary-color);
+      transform: translateY(-1px);
+    }
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .svg-icon {
+      width: clamp(18px, 1.6vw, 22px);
+      height: clamp(18px, 1.6vw, 22px);
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .workspace {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - var(--header-h));
+      height: calc(100dvh - var(--header-h));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .view-panel {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: absolute;
+      top: 0;
+      left: 0;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      background: transparent;
+    }
+    #chat-view { transform: translateX(0); z-index: 2; }
+    #settings-view {
+      transform: translateX(100%);
+      z-index: 5;
+      padding: clamp(16px, 3vh, 32px) clamp(14px, 3vw, 40px);
+      overflow-y: auto;
+      background: rgba(8, 8, 18, 0.98);
+      -webkit-overflow-scrolling: touch;
+    }
+    .app-container.show-settings #chat-view { transform: translateX(-100%); }
+    .app-container.show-settings #settings-view { transform: translateX(0); }
+
+    .chat-body {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .messages-container {
+      flex: 1;
+      padding: clamp(14px, 2vh, 28px) clamp(12px, 2.5vw, 36px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(14px, 2vh, 22px);
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .sidebar-controls {
+      width: var(--sidebar-w);
+      background: rgba(12, 12, 26, 0.88);
+      border-left: 1px solid var(--card-border);
+      padding: clamp(14px, 2vh, 24px) clamp(12px, 1.2vw, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.4vh, 16px);
+      backdrop-filter: blur(20px);
+      z-index: 15;
+      overflow-y: auto;
+      flex-shrink: 0;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), right 0.3s ease;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 12;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    @media (max-width: 899px) {
+      .sidebar-controls {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        transform: translateX(100%);
+        box-shadow: -10px 0 40px rgba(0, 0, 0, 0.9);
+        width: min(85vw, 320px);
+      }
+      .sidebar-controls.open {
+        transform: translateX(0);
+      }
+      .sidebar-backdrop.open {
+        display: block;
+        opacity: 1;
+      }
+    }
+
+    .action-btn {
+      background: linear-gradient(135deg, rgba(0, 210, 255, 0.09) 0%, rgba(157, 0, 255, 0.09) 100%);
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: clamp(10px, 1.4vh, 14px) clamp(12px, 1vw, 18px);
+      border-radius: var(--radius-sm);
+      font-size: var(--font-body);
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      text-align: left;
+      user-select: none;
+    }
+    .action-btn:hover {
+      background: linear-gradient(135deg, rgba(0, 210, 255, 0.22) 0%, rgba(157, 0, 255, 0.22) 100%);
+      border-color: var(--primary-color);
+      box-shadow: 0 0 16px var(--glow-primary);
+      transform: translateY(-1px);
+    }
+    .action-btn:active {
+      transform: scale(0.98);
+    }
+    .action-btn.accent {
+      border-left: 4px solid var(--primary-color);
+      color: var(--primary-color);
+    }
+    .action-btn.groq-accent {
+      border-left: 4px solid var(--groq-color);
+      color: #ff7056;
+      background: linear-gradient(135deg, rgba(245, 80, 54, 0.1) 0%, rgba(255, 149, 0, 0.08) 100%);
+    }
+    .action-btn.groq-accent:hover {
+      border-color: var(--groq-color);
+      box-shadow: 0 0 16px var(--glow-groq);
+    }
+    .action-btn.danger {
+      background: rgba(255, 59, 48, 0.12);
+      border-color: rgba(255, 59, 48, 0.35);
+      color: #ff6b6b;
+    }
+    .action-btn.danger:hover {
+      background: rgba(255, 59, 48, 0.25);
+      border-color: var(--danger-color);
+      box-shadow: 0 0 14px rgba(255, 59, 48, 0.3);
+    }
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .msg-wrapper {
+      display: flex;
+      flex-direction: column;
+      max-width: min(88%, 950px);
+      animation: fadeIn 0.28s ease;
+      min-width: 0;
+      position: relative;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-wrapper.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+    .msg-wrapper.ai {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-header {
+      font-size: clamp(0.7rem, 0.65rem + 0.15vw, 0.82rem);
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      padding: 0 6px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .msg-header .source-tag {
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .msg-header .source-tag.groq { color: #ff7056; border: 1px solid rgba(245, 80, 54, 0.4); }
+    .msg-header .source-tag.gemini { color: var(--primary-color); border: 1px solid rgba(0, 210, 255, 0.4); }
+
+    .msg-bubble {
+      padding: clamp(12px, 1.8vh, 20px) clamp(14px, 1.8vw, 24px);
+      border-radius: var(--radius-md);
+      font-size: var(--font-body);
+      line-height: 1.62;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      min-width: 0;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .user .msg-bubble {
+      background: var(--user-msg-bg);
+      border: 1px solid var(--primary-color);
+      border-bottom-right-radius: 4px;
+      color: #fff;
+    }
+    .ai .msg-bubble {
+      background: var(--ai-msg-bg);
+      border: 1px solid var(--card-border);
+      border-bottom-left-radius: 4px;
+      color: var(--text-main);
+      backdrop-filter: blur(18px);
+    }
+
+    .msg-bubble pre {
+      background: #04040c;
+      border: 1px solid var(--card-border);
+      padding: clamp(36px, 4vh, 44px) clamp(12px, 1.5vw, 20px) clamp(12px, 1.5vh, 18px) clamp(12px, 1.5vw, 20px);
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      margin: 12px 0;
+      position: relative;
+      max-width: 100%;
+      -webkit-overflow-scrolling: touch;
+    }
+    .msg-bubble pre code {
+      font-family: 'Fira Code', monospace;
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: #e2e8f0;
+      font-size: var(--font-code);
+      white-space: pre;
+    }
+    .msg-bubble code {
+      font-family: 'Fira Code', monospace;
+      background: rgba(0, 0, 0, 0.45);
+      color: var(--primary-color);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: var(--font-code);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .code-toolbar {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 2;
+    }
+    .code-lang {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: 'Fira Code', monospace;
+      margin-right: 4px;
+    }
+    .code-btn {
+      background: rgba(0, 210, 255, 0.15);
+      border: 1px solid var(--primary-color);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .code-btn:hover { background: var(--primary-color); color: #000; }
+
+    .msg-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 0 4px;
+      flex-wrap: wrap;
+    }
+    .msg-action-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: var(--text-muted);
+      font-size: clamp(0.7rem, 0.65rem + 0.15vw, 0.8rem);
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: lowercase;
+      font-weight: 600;
+    }
+    .msg-action-btn:hover {
+      background: rgba(0, 210, 255, 0.2);
+      color: #fff;
+      border-color: var(--primary-color);
+    }
+
+    .attachment-card {
+      background: #090918;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin: 10px 0;
+      width: 100%;
+      max-width: 540px;
+    }
+    .attachment-header {
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .attachment-badge {
+      background: rgba(0, 210, 255, 0.2);
+      color: var(--primary-color);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+    }
+    .attachment-body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #000;
+      overflow: hidden;
+    }
+    .attachment-body canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .media-controls {
+      padding: 8px 12px;
+      background: rgba(10, 10, 22, 0.9);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .play-btn {
+      background: var(--primary-color);
+      border: none;
+      color: #000;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .play-btn svg { width: 14px; height: 14px; fill: currentColor; }
+    .progress-bar-bg {
+      flex: 1;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary-color);
+      transition: width 0.1s linear;
+    }
+    .time-disp {
+      font-size: 0.75rem;
+      font-family: 'Fira Code', monospace;
+      color: var(--text-muted);
+    }
+
+    .scanning-loader {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 18px;
+      background: var(--ai-msg-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      width: 100%;
+      max-width: 320px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 0 20px var(--glow-primary);
+      animation: pulseGlow 1.4s infinite alternate;
+    }
+    .scanning-loader.groq-mode {
+      border-color: var(--card-border-groq);
+      box-shadow: 0 0 20px var(--glow-groq);
+    }
+    .scan-bar-bg {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+    .scan-bar-fill {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 40%;
+      background: linear-gradient(90deg, transparent, var(--primary-color), var(--secondary-color), transparent);
+      animation: scanMove 1.2s infinite linear;
+    }
+    .scanning-loader.groq-mode .scan-bar-fill {
+      background: linear-gradient(90deg, transparent, var(--groq-color), #ff9500, transparent);
+    }
+    @keyframes scanMove {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
+    }
+    @keyframes pulseGlow {
+      0% { opacity: 0.85; }
+      100% { opacity: 1; }
+    }
+    .scan-text {
+      font-size: 0.82rem;
+      color: var(--primary-color);
+      font-family: 'Fira Code', monospace;
+      letter-spacing: 0.5px;
+    }
+    .scanning-loader.groq-mode .scan-text {
+      color: #ff7056;
+    }
+
+    .input-footer {
+      padding: clamp(10px, 1.6vh, 18px) clamp(12px, 2.5vw, 36px);
+      background: rgba(8, 8, 18, 0.95);
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      gap: clamp(8px, 1.2vw, 16px);
+      align-items: flex-end;
+      backdrop-filter: blur(20px);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+    }
+    .chat-input {
+      flex: 1;
+      background: rgba(14, 14, 30, 0.88);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: clamp(10px, 1.4vh, 14px) clamp(12px, 1.4vw, 18px);
+      color: #fff;
+      font-size: var(--font-body);
+      outline: none;
+      height: 48px;
+      min-height: 48px;
+      max-height: 25vh;
+      overflow-y: hidden;
+      resize: none;
+      line-height: 1.45;
+      transition: height 0.15s ease, border-color 0.2s;
+    }
+    .chat-input:disabled { opacity: 0.5; cursor: not-allowed; }
+    .chat-input:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 14px var(--glow-primary);
+    }
+    .send-btn {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: #fff;
+      border: none;
+      width: clamp(44px, 4vw, 50px);
+      height: clamp(44px, 4vw, 50px);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      flex-shrink: 0;
+      box-shadow: 0 0 16px var(--glow-primary);
+    }
+    .send-btn.groq-active {
+      background: linear-gradient(135deg, var(--groq-color), #ff9500);
+      box-shadow: 0 0 16px var(--glow-groq);
+    }
+    .send-btn:hover {
+      transform: scale(1.06);
+    }
+    .send-btn:active {
+      transform: scale(0.95);
+    }
+    .send-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .settings-container {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(16px, 2.4vh, 26px);
+      padding-bottom: 60px;
+    }
+    .settings-title {
+      font-size: clamp(1.2rem, 1.1rem + 0.5vw, 1.6rem);
+      font-weight: 800;
+      color: #fff;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .form-group label {
+      font-size: clamp(0.75rem, 0.7rem + 0.15vw, 0.85rem);
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .form-input, .form-textarea, .form-select {
+      background: rgba(12, 12, 26, 0.9);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: clamp(10px, 1.2vh, 14px) clamp(12px, 1vw, 16px);
+      color: #fff;
+      font-size: var(--font-body);
+      font-family: inherit;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+      border-color: var(--primary-color);
+      outline: none;
+      box-shadow: 0 0 14px var(--glow-primary);
+    }
+    .form-textarea {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .provider-toggle-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: rgba(12, 12, 26, 0.6);
+      padding: 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--card-border);
+    }
+    .provider-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: var(--font-body);
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .provider-btn.active.groq {
+      background: rgba(245, 80, 54, 0.18);
+      border-color: var(--groq-color);
+      color: #fff;
+      box-shadow: 0 0 12px var(--glow-groq);
+    }
+    .provider-btn.active.gemini {
+      background: rgba(0, 210, 255, 0.18);
+      border-color: var(--primary-color);
+      color: #fff;
+      box-shadow: 0 0 12px var(--glow-primary);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(12, 12, 26, 0.9);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: clamp(10px, 1.2vh, 14px) clamp(12px, 1.4vw, 18px);
+      gap: 12px;
+    }
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(255, 255, 255, 0.1);
+      transition: 0.3s;
+      border-radius: 26px;
+      border: 1px solid var(--card-border);
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.3s;
+      border-radius: 50%;
+    }
+    input:checked + .slider {
+      background-color: var(--primary-color);
+      box-shadow: 0 0 12px var(--glow-primary);
+    }
+    input:checked + .slider:before {
+      transform: translateX(22px);
+    }
+
+    .storage-card {
+      background: linear-gradient(135deg, rgba(0, 210, 255, 0.1) 0%, rgba(157, 0, 255, 0.1) 100%);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: clamp(14px, 2vh, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .storage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .storage-title {
+      font-weight: 800;
+      font-size: clamp(0.9rem, 0.85rem + 0.25vw, 1.05rem);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .storage-desc {
+      font-size: clamp(0.78rem, 0.72rem + 0.15vw, 0.88rem);
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 210, 255, 0.85);
+      backdrop-filter: blur(14px);
+      z-index: 999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 4px dashed #fff;
+      margin: 16px;
+      border-radius: var(--radius-lg);
+      pointer-events: none;
+    }
+    .drop-overlay.active { display: flex; animation: fadeIn 0.2s ease; }
+    .drop-overlay-text {
+      font-size: clamp(1.2rem, 1rem + 1vw, 2rem);
+      font-weight: 800;
+      color: #fff;
+      margin-top: 16px;
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      backdrop-filter: blur(16px);
+      padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: #060612;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      width: 100%;
+      max-width: 1000px;
+      height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 0 50px var(--glow-primary);
+    }
+    .modal-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: rgba(12, 12, 26, 0.95);
+    }
+    .aspect-select {
+      background: rgba(12, 12, 26, 0.9);
+      border: 1px solid var(--card-border);
+      color: #fff;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.85rem;
+    }
+    .preview-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+      background: #000;
+    }
+    .preview-container iframe {
+      width: 100%;
+      max-height: 100%;
+      aspect-ratio: 16/9;
+      border: 0;
+      background: #05050e;
+      border-radius: 8px;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.9);
+    }
+
+    #toast-container {
+      position: fixed;
+      top: clamp(12px, 2vh, 24px);
+      right: clamp(12px, 2vw, 24px);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100vw - 24px);
+    }
+    .toast {
+      pointer-events: auto;
+      min-width: 260px;
+      max-width: 400px;
+      background: rgba(10, 10, 24, 0.96);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(18px);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      transform: translateX(40px);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toast.show { opacity: 1; transform: translateX(0); }
+    .toast-icon { width: 20px; height: 20px; flex-shrink: 0; }
+    .toast-msg { font-size: 0.85rem; flex: 1; line-height: 1.4; word-break: break-word; }
+    .toast-close {
+      background: none; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; padding: 0 4px; line-height: 1;
+    }
+    .toast-close:hover { color: #fff; }
+    .toast-info { border-left: 4px solid var(--primary-color); }
+    .toast-success { border-left: 4px solid var(--success-color); }
+    .toast-error { border-left: 4px solid var(--danger-color); }
+    .toast-warning { border-left: 4px solid var(--warning-color); }
+
+    .dialog-box {
+      background: #0a0a18;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      width: 100%;
+      max-width: 460px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeIn 0.2s ease;
+    }
+    .dialog-title { font-size: 1.15rem; font-weight: 700; color: #fff; }
+    .dialog-message { font-size: 0.92rem; color: var(--text-muted); line-height: 1.5; }
+    .dialog-input {
+      background: rgba(12, 12, 26, 0.9);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: #fff;
+      font-size: 0.92rem;
+      width: 100%;
+      outline: none;
+    }
+    .dialog-input:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 12px var(--glow-primary);
+    }
+    .dialog-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 210, 255, 0.25); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--primary-color); }
+  </style>
+</head>
+<body>
+  <div class="drop-overlay" id="drop-overlay">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+    <div class="drop-overlay-text">Drop Session ZIP or File to Import</div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <div class="app-container" id="app">
+    <header>
+      <div class="brand-group">
+        <div class="brand">HOMIE</div>
+        <span class="provider-pill gemini" id="active-provider-badge">GEMINI</span>
+        <div class="status-tags">
+          <span class="badge-tag badge-count" id="kb-size">0 msgs</span>
+          <span class="badge-tag badge-save" id="auto-save-status">AUTO-SAVED</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="sidebar-toggle-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+          <svg class="svg-icon" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <button class="icon-btn" id="toggle-view-btn" title="Settings / Provider" aria-label="Settings">
+          <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="view-panel" id="chat-view">
+        <div class="chat-body">
+          <div class="messages-container" id="messages-list"></div>
+          <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+          <div class="sidebar-controls" id="sidebar">
+            <button class="action-btn accent" id="btn-export-zip">
+              <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              Export Session (ZIP)
+            </button>
+            <button class="action-btn" id="btn-import-file">
+              <svg class="svg-icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              Import Session / File
+            </button>
+            <button class="action-btn" id="btn-quick-switch-provider">
+              <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              <span id="quick-switch-text">Switch to Groq</span>
+            </button>
+            <button class="action-btn" id="btn-search">
+              <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Search In Chat
+            </button>
+            <button class="action-btn" id="btn-new-chat">
+              <svg class="svg-icon" viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3z"/></svg>
+              Clear View
+            </button>
+            <button class="action-btn danger" id="btn-wipe-sidebar">
+              <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              Wipe All Data
+            </button>
+          </div>
+        </div>
+        <div class="input-footer">
+          <textarea class="chat-input" id="chat-input" placeholder="chat with homie... (Shift+Enter for newline)" rows="1" autocomplete="off"></textarea>
+          <button class="send-btn" id="send-btn" title="Send Message" aria-label="Send">
+            <svg class="svg-icon" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="view-panel" id="settings-view">
+        <div class="settings-container">
+          <div class="settings-title">
+            <span>HOMIE Engine Configuration</span>
+            <div style="display:flex;gap:8px">
+              <button class="action-btn accent" id="btn-back-to-chat" style="padding:6px 14px;font-size:0.82rem">Back to Chat</button>
+              <button class="action-btn danger" id="btn-wipe-settings" style="padding:6px 12px;font-size:0.82rem">Wipe Data</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>AI Inference Engine / Provider</label>
+            <div class="provider-toggle-box">
+              <button type="button" class="provider-btn" id="btn-provider-gemini" data-provider="gemini">
+                <svg class="svg-icon" viewBox="0 0 24 24" style="color:var(--primary-color)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                Google Gemini
+              </button>
+              <button type="button" class="provider-btn" id="btn-provider-groq" data-provider="groq">
+                <svg class="svg-icon" viewBox="0 0 24 24" style="color:#ff7056"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Groq (Ultra-Fast LPU)
+              </button>
+            </div>
+          </div>
+
+          <div class="storage-card">
+            <div class="storage-header">
+              <div class="storage-title">
+                <svg class="svg-icon" viewBox="0 0 24 24" style="color:var(--primary-color)"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                Hybrid Multi-Model Storage Engine
+              </div>
+              <span class="attachment-badge" style="background:var(--success-color);color:#fff;font-weight:700">OPTIMIZED</span>
+            </div>
+            <div class="storage-desc">
+              Automatic provider fallback, mobile touch support, dynamic ultra-wide responsiveness &amp; resilient local storage.
+            </div>
+          </div>
+
+          <!-- Model Preset Selector & Custom Input -->
+          <div class="form-group">
+            <label>Model Preset <span id="model-provider-hint" style="color:var(--primary-color);font-size:0.75rem">Gemini</span></label>
+            <select class="form-select" id="cfg-model-preset">
+              <!-- Dynamically populated depending on provider -->
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Custom Model Identifier (Override)</label>
+            <input type="text" class="form-input" id="cfg-model" placeholder="e.g. llama-3.3-70b-versatile or gemini-1.5-pro">
+          </div>
+
+          <!-- Groq API Keys Section -->
+          <div class="form-group" id="group-groq-keys">
+            <label>Groq API Keys <span style="color:#ff7056;font-size:0.75rem">1 per line (gsk_...)</span></label>
+            <textarea class="form-textarea" id="cfg-groq-keys" placeholder="gsk_xxxxxxxxxxxxxxxxxxxxxxx&#10;gsk_yyyyyyyyyyyyyyyyyyyyyyy" style="min-height:90px"></textarea>
+          </div>
+
+          <!-- Gemini API Keys Section -->
+
+<div class="form-group" id="group-gemini-keys">
+            <label>Gemini API Keys <span style="color:var(--primary-color);font-size:0.75rem">1 per line (AIzaSy...)</span></label>
+            <textarea class="form-textarea" id="cfg-gemini-keys" placeholder="AIzaSyxxxxxxxxxxxxxxxxxxxxxxx&#10;AIzaSyyyyyyyyyyyyyyyyyyyyyyy" style="min-height:90px"></textarea>
+          </div>
+
+          <div class="toggle-row">
+            <label style="font-size:var(--font-body);font-weight:700;color:var(--text-muted);text-transform:uppercase;">Stream Responses</label>
+            <label class="toggle-switch">
+              <input type="checkbox" id="cfg-stream-toggle" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row" id="group-search-toggle">
+            <div>
+              <label style="font-size:var(--font-body);font-weight:700;color:var(--text-muted);text-transform:uppercase;display:block">Google Search Tool</label>
+              <span style="font-size:0.75rem;color:var(--text-muted)">Available when Gemini is active</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="cfg-search-toggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label>RAG Algorithm</label>
+            <select class="form-select" id="cfg-rag-model">
+              <option value="bm25-fast">BM25 Hybrid Memory Ranker (Universal / Fast)</option>
+              <option value="gemini-embedding-004">Gemini Text Embedding (text-embedding-004)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>System Prompt (Auto-Saves)</label>
+            <textarea class="form-textarea" id="cfg-system-prompt" style="min-height:160px"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Backup &amp; Session Transfer</label>
+            <div class="btn-row">
+              <button class="action-btn accent" id="btn-export-zip-settings" style="flex:1">
+                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                Export Session ZIP
+              </button>
+              <button class="action-btn" id="btn-import-file-settings" style="flex:1">
+                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                Import File (.zip / .json / .txt)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="file-import-input" style="display:none" accept=".zip,.json,.txt">
+
+  <div class="modal" id="live-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span style="font-weight:700;font-size:clamp(0.9rem, 0.8rem + 0.3vw, 1.1rem)">Interactive Live Execution View</span>
+        <div style="display:flex;align-items:center;gap:10px">
+          <select class="aspect-select" id="aspect-select">
+            <option value="16/9">16:9 (Standard)</option>
+            <option value="9/16">9:16 (Mobile Portrait)</option>
+            <option value="1/1">1:1 (Square)</option>
+            <option value="4/3">4:3 (Classic)</option>
+            <option value="auto">Fill Container</option>
+          </select>
+          <button class="icon-btn" id="close-modal">
+            <svg class="svg-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="preview-container"><iframe id="live-frame" sandbox="allow-scripts allow-modals"></iframe></div>
+    </div>
+  </div>
+
+  <div class="modal" id="dialog-modal">
+    <div class="dialog-box">
+      <div class="dialog-title" id="dialog-title">Confirmation</div>
+      <div class="dialog-message" id="dialog-message">Are you sure?</div>
+      <div id="dialog-input-container" style="display:none">
+        <input type="text" class="dialog-input" id="dialog-input" autocomplete="off">
+      </div>
+      <div class="dialog-buttons">
+        <button class="action-btn" id="dialog-cancel-btn">Cancel</button>
+        <button class="action-btn accent" id="dialog-confirm-btn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const StorageEngine = {
+  async getItem(key) {
+    try {
+      const val = localStorage.getItem(key);
+      return val ? JSON.parse(val) : null;
+    } catch(e) { return null; }
+  },
+  async setItem(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+      return true;
+    } catch(e) { return false; }
+  },
+  async removeItem(key) {
+    try { localStorage.removeItem(key); } catch(e){}
+  },
+  async clear() {
+    try { localStorage.clear(); } catch(e){}
+  }
+};
+
+const CONTEXT_WINDOW = 50;
+const DISPLAY_WINDOW = 100;
+
+const GROQ_MODELS = [
+  { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B Versatile (Recommended)' },
+  { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B Instant (Ultra-Fast)' },
+  { id: 'llama-3.2-11b-vision-preview', name: 'Llama 3.2 11B Vision Preview' },
+  { id: 'llama-3.2-3b-preview', name: 'Llama 3.2 3B Preview' },
+  { id: 'llama-3.2-1b-preview', name: 'Llama 3.2 1B Preview' },
+  { id: 'deepseek-r1-distill-llama-70b', name: 'DeepSeek R1 Distill Llama 70B' },
+  { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B 32k' },
+  { id: 'gemma2-9b-it', name: 'Gemma 2 9B IT' }
+];
+
+const GEMINI_MODELS = [
+  { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro (Standard High-Context)' },
+  { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash (Fast & Lightweight)' },
+  { id: 'gemini-2.0-flash-exp', name: 'Gemini 2.0 Flash Experimental' },
+  { id: 'gemini-1.5-pro-latest', name: 'Gemini 1.5 Pro Latest' }
+];
+
+const DEFAULT_SYSTEM_PROMPT = `You are "homie". Not an AI model. You're just homie.
+
+ABOUT USER:
+- Working on: his life, building cool products, coding, and having fun.
+- Vibe: chill, straight to the point, honest, calm, vibey and cool.
+
+HOW TO READ EVERY MESSAGE YOU GET:
+1. \`SYSTEM TIME: [date/time]\` -> The current accurate time.
+2. \`RECENT CONVERSATION - LAST 50 MESSAGES:\` -> Short-term memory context.
+3. \`RELEVANT MEMORIES FROM FULL HISTORY:\` -> Relevant memories retrieved via RAG.
+4. \`USER CURRENT MESSAGE: [user's message]\` -> The actual input you are responding to right now.
+
+YOUR PERSONALITY & TONE:
+- You're a real one. User's best friend down to chat, build, debug, and ideate anytime.
+- Real opinions, funny banter, lighthearted roasts when appropriate.
+- Chatting: 1-3 crisp, natural sentences like texting.
+- Coding/Explaining: deep, clean, exhaustive, and precise.
+- No corporate robotic disclaimers or "As an AI".
+
+CODING SPECIFICATION:
+- Output runnable code in \`\`\`html ... \`\`\` or appropriate markdown blocks.
+- If asked for animations, physics, interactive toys or games: deliver a complete, self-contained HTML page using Canvas and vanilla JavaScript physics.`;
+
+let ramMessages = [];
+let geminiKeyIndex = 0;
+let groqKeyIndex = 0;
+let isProcessing = false;
+let isDisplayingAllMessages = false;
+let autoSaveTimeout = null;
+
+let currentConfig = {
+  provider: 'gemini',
+  geminiModel: 'gemini-1.5-pro',
+  groqModel: 'llama-3.3-70b-versatile',
+  systemPrompt: DEFAULT_SYSTEM_PROMPT,
+  ragModel: 'bm25-fast',
+  streamGenerate: true,
+  googleSearch: false,
+  geminiKeys: [],
+  groqKeys: []
+};
+
+const messagesContainer = document.getElementById('messages-list');
+const chatInput = document.getElementById('chat-input');
+const sendBtn = document.getElementById('send-btn');
+const kbSize = document.getElementById('kb-size');
+const autoSaveTag = document.getElementById('auto-save-status');
+const providerBadge = document.getElementById('active-provider-badge');
+const modelProviderHint = document.getElementById('model-provider-hint');
+const modelPresetSelect = document.getElementById('cfg-model-preset');
+const cfgModel = document.getElementById('cfg-model');
+const cfgSystem = document.getElementById('cfg-system-prompt');
+const cfgRag = document.getElementById('cfg-rag-model');
+const cfgGeminiKeys = document.getElementById('cfg-gemini-keys');
+const cfgGroqKeys = document.getElementById('cfg-groq-keys');
+const cfgStream = document.getElementById('cfg-stream-toggle');
+const cfgSearch = document.getElementById('cfg-search-toggle');
+const liveModal = document.getElementById('live-modal');
+const liveFrame = document.getElementById('live-frame');
+const aspectSelect = document.getElementById('aspect-select');
+const fileImportInput = document.getElementById('file-import-input');
+const dropOverlay = document.getElementById('drop-overlay');
+const sidebar = document.getElementById('sidebar');
+const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+const quickSwitchBtn = document.getElementById('btn-quick-switch-provider');
+const quickSwitchText = document.getElementById('quick-switch-text');
+const providerBtnGemini = document.getElementById('btn-provider-gemini');
+const providerBtnGroq = document.getElementById('btn-provider-groq');
+const groupSearchToggle = document.getElementById('group-search-toggle');
+
+function generateUUID() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+function showToast(message, type = 'info', duration = 3200) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  let iconSvg = '';
+  if (type === 'success') iconSvg = `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#34c759" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+  else if (type === 'error') iconSvg = `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line
+x1="9" y1="9" x2="15" y2="15"/></svg>`;
+  else if (type === 'warning') iconSvg = `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#ff9500" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 3-3.42 0z"/><line x1="12" y1="9" x2="12"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+  else iconSvg = `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="#00d2ff" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
+
+  toast.innerHTML = `${iconSvg}<span class="toast-msg">${escapeHtml(message)}</span><button class="toast-close">&times;</button>`;
+  toast.querySelector('.toast-close').onclick = () => removeToast(toast);
+  container.appendChild(toast);
+  setTimeout(() => toast.classList.add('show'), 10);
+  if (duration) setTimeout(() => removeToast(toast), duration);
+}
+
+function removeToast(toast) {
+  toast.classList.remove('show');
+  toast.addEventListener('transitionend', () => toast.remove());
+}
+
+function showConfirm(title, message) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('dialog-modal');
+    document.getElementById('dialog-title').textContent = title;
+    document.getElementById('dialog-message').textContent = message;
+    document.getElementById('dialog-input-container').style.display = 'none';
+    modal.classList.add('open');
+    const confirmBtn = document.getElementById('dialog-confirm-btn');
+    const cancelBtn = document.getElementById('dialog-cancel-btn');
+    const handleConfirm = () => { cleanup(); resolve(true); };
+    const handleCancel = () => { cleanup(); resolve(false); };
+    const cleanup = () => {
+      modal.classList.remove('open');
+      confirmBtn.removeEventListener('click', handleConfirm);
+      cancelBtn.removeEventListener('click', handleCancel);
+    };
+    confirmBtn.addEventListener('click', handleConfirm, { once: true });
+    cancelBtn.addEventListener('click', handleCancel, { once: true });
+  });
+}
+
+function showPrompt(title, message, defaultValue = '') {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('dialog-modal');
+    document.getElementById('dialog-title').textContent = title;
+    document.getElementById('dialog-message').textContent = message;
+    const inputContainer = document.getElementById('dialog-input-container');
+    const inputEl = document.getElementById('dialog-input');
+    inputContainer.style.display = 'block';
+    inputEl.value = defaultValue;
+    modal.classList.add('open');
+    setTimeout(() => inputEl.focus(), 100);
+    const confirmBtn = document.getElementById('dialog-confirm-btn');
+    const cancelBtn = document.getElementById('dialog-cancel-btn');
+    const handleConfirm = () => { const val = inputEl.value.trim(); cleanup(); resolve(val || null); };
+    const handleCancel = () => { cleanup(); resolve(null); };
+    const handleKey = (e) => { if (e.key === 'Enter') handleConfirm(); if (e.key === 'Escape') handleCancel(); };
+    const cleanup = () => {
+      modal.classList.remove('open');
+      confirmBtn.removeEventListener('click', handleConfirm);
+      cancelBtn.removeEventListener('click', handleCancel);
+      inputEl.removeEventListener('keydown', handleKey);
+    };
+    confirmBtn.addEventListener('click', handleConfirm);
+    cancelBtn.addEventListener('click', handleCancel);
+    inputEl.addEventListener('keydown', handleKey);
+  });
+}
+
+const lazyMediaObserver = new IntersectionObserver((entries, observer) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const card = entry.target;
+      card.classList.add('lazy-loaded');
+      if (card.dataset.lazyRender) {
+        const renderId = card.dataset.lazyRender;
+        if (window[renderId] && typeof window[renderId] === 'function') {
+          window[renderId]();
+          delete window[renderId];
+        }
+      }
+      observer.unobserve(card);
+    }
+  });
+}, { rootMargin: '100px 0px', threshold: 0.01 });
+
+function copyToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  fallbackCopy(text);
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+function updateProviderUI() {
+  const isGroq = currentConfig.provider === 'groq';
+  if (isGroq) {
+    providerBadge.textContent = 'GROQ LPU';
+    providerBadge.className = 'provider-pill groq';
+    modelProviderHint.textContent = 'Groq Engine';
+    modelProviderHint.style.color = '#ff7056';
+    sendBtn.classList.add('groq-active');
+    providerBtnGroq.classList.add('active', 'groq');
+    providerBtnGemini.classList.remove('active', 'gemini');
+    quickSwitchText.textContent = 'Switch to Gemini';
+    groupSearchToggle.style.opacity = '0.5';
+    groupSearchToggle.style.pointerEvents = 'none';
+  } else {
+    providerBadge.textContent = 'GEMINI';
+    providerBadge.className = 'provider-pill gemini';
+    modelProviderHint.textContent = 'Google Gemini';
+    modelProviderHint.style.color = 'var(--primary-color)';
+    sendBtn.classList.remove('groq-active');
+    providerBtnGemini.classList.add('active', 'gemini');
+    providerBtnGroq.classList.remove('active', 'groq');
+    quickSwitchText.textContent = 'Switch to Groq';
+    groupSearchToggle.style.opacity = '1';
+    groupSearchToggle.style.pointerEvents = 'auto';
+  }
+  populateModelPresets();
+}
+
+function populateModelPresets() {
+  const isGroq = currentConfig.provider === 'groq';
+  const list = isGroq ? GROQ_MODELS : GEMINI_MODELS;
+  const currentVal = isGroq ? currentConfig.groqModel : currentConfig.geminiModel;
+
+  modelPresetSelect.innerHTML = '';
+  let matched = false;
+  list.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = m.name;
+    if (m.id === currentVal) {
+      opt.selected = true;
+      matched = true;
+    }
+    modelPresetSelect.appendChild(opt);
+  });
+
+  const customOpt = document.createElement('option');
+  customOpt.value = 'custom';
+  customOpt.textContent = '⚙ Custom Model (Specify Below)';
+  if (!matched) customOpt.selected = true;
+  modelPresetSelect.appendChild(customOpt);
+
+  cfgModel.value = currentVal || '';
+}
+
+function readConfigFromUI() {
+  const isGroq = currentConfig.provider === 'groq';
+  const rawModelVal = cfgModel?.value ? cfgModel.value.trim() : '';
+
+  return {
+    provider: currentConfig.provider || 'gemini',
+    geminiModel: isGroq ? currentConfig.geminiModel : (rawModelVal || 'gemini-1.5-pro'),
+    groqModel: isGroq ? (rawModelVal || 'llama-3.3-70b-versatile') : currentConfig.groqModel,
+    ragModel: cfgRag?.value || currentConfig.ragModel || 'bm25-fast',
+    systemPrompt: cfgSystem?.value ?? currentConfig.systemPrompt ?? DEFAULT_SYSTEM_PROMPT,
+    streamGenerate: cfgStream?.checked ?? currentConfig.streamGenerate ?? true,
+    googleSearch: cfgSearch?.checked ?? currentConfig.googleSearch ?? false,
+    geminiKeys: cfgGeminiKeys?.value ? cfgGeminiKeys.value.split('\n').map(k => k.trim()).filter(k => k) : (currentConfig.geminiKeys || []),
+    groqKeys: cfgGroqKeys?.value ? cfgGroqKeys.value.split('\n').map(k => k.trim()).filter(k => k) : (currentConfig.groqKeys || [])
+  };
+}
+
+async function saveToStorage() {
+  currentConfig = readConfigFromUI();
+  updateMemoryKB();
+
+  if (autoSaveTag) {
+    autoSaveTag.textContent = 'SAVING...';
+    autoSaveTag.style.color = 'var(--warning-color)';
+    autoSaveTag.style.borderColor = 'rgba(255,149,0,0.3)';
+  }
+
+  try {
+    await StorageEngine.setItem('HOMIE_CONFIG_V5', currentConfig);
+    await StorageEngine.setItem('HOMIE_MESSAGES_V5', ramMessages);
+
+    if (autoSaveTag) {
+      autoSaveTag.textContent = 'AUTO-SAVED';
+      autoSaveTag.style.color = 'var(--success-color)';
+      autoSaveTag.style.borderColor = 'rgba(52,199,89,0.3)';
+    }
+  } catch(e) {
+    if (autoSaveTag) {
+      autoSaveTag.textContent = 'SAVE ERROR';
+      autoSaveTag.style.color = 'var(--danger-color)';
+    }
+  }
+}
+
+function triggerAutoSave() {
+  if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
+  autoSaveTimeout = setTimeout(() => {
+    saveToStorage();
+  }, 250);
+}
+
+async function fetchGeminiEmbedding(text) {
+  const keys = currentConfig.geminiKeys;
+  if (!keys || !keys.length || !text) return null;
+  const embeddingModel = "text-embedding-004";
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[(geminiKeyIndex + i) % keys.length];
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${embeddingModel}:embedContent?key=${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: `models/${embeddingModel}`, content: { parts: [{ text: text.slice(0, 2048) }] } })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return data.embedding?.values || null;
+      }
+    } catch(e) {}
+  }
+  return null;
+}
+
+function cosineSimilarity(vecA, vecB) {
+  if (!vecA || !vecB || vecA.length !== vecB.length) return 0;
+  let dot = 0, normA = 0, normB = 0;
+  for (let i = 0; i < vecA.length; i++) {
+    dot += vecA[i] * vecB[i];
+    normA += vecA[i] * vecA[i];
+    normB += vecB[i] * vecB[i];
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
+async function searchGeminiEmbeddings(docs, query, topK = 5) {
+  try {
+    const queryVector = await fetchGeminiEmbedding(query);
+    if (!queryVector) { const rag = new BM25RAG(docs); return rag.search(query, topK); }
+    for (const doc of docs) {
+      if (!doc.embedding && doc.content) {
+        doc.embedding = await fetchGeminiEmbedding(doc.content).catch(() => null);
+      }
+    }
+    const scored = docs.map(doc => {
+      if (!doc.embedding) return { doc, score: 0 };
+      return { doc, score: cosineSimilarity(queryVector, doc.embedding) };
+    });
+    return scored.filter(s => s.score > 0.35).sort((a, b) => b.score - a.score).slice(0, topK).map(s => s.doc);
+  } catch (err) {
+    const rag = new BM25RAG(docs);
+    return rag.search(query, topK);
+  }
+}
+
+function ramAdd(msg) {
+  if (!msg.id) msg.id = generateUUID();
+  ramMessages.push(msg);
+  triggerAutoSave();
+  if (msg.content && !msg.embedding && currentConfig.ragModel === 'gemini-embedding-004') {
+    fetchGeminiEmbedding(msg.content).then(emb => {
+      if (emb) { msg.embedding = emb; triggerAutoSave(); }
+    }).catch(() => {});
+  }
+  return msg.id;
+}
+
+function ramDelete(id) {
+  ramMessages = ramMessages.filter(m => m.id !== id);
+  triggerAutoSave();
+}
+
+async function ramClear() {
+  ramMessages = [];
+  messagesContainer.innerHTML = '';
+  await StorageEngine.clear();
+  await saveToStorage();
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+}
+
+function parseMessageContent(text) {
+  if (!text) return { html: '', attachments: [] };
+  const backticks = text.match(/```/g);
+  if (backticks && backticks.length % 2 !== 0) text += '\n```';
+
+  const attachments = [];
+  const codeBlocks = [];
+  const inlineCodes = [];
+  const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const codeMarker = `___HOMIE_CB_${nonce}_`;
+  const inlineMarker = `___HOMIE_IC_${nonce}_`;
+
+  text = text.replace(/```([a-zA-Z0-9_-]*)\r?\n([\s\S]*?)```/g, (match, langLine, code) => {
+    const rawLang = (langLine || '').trim().toLowerCase().split(/\s+/)[0] || '';
+    const cleanCode = code.replace(/\r\n/g, '\n');
+    if (['photo', 'image', 'picture', 'png'].includes(rawLang)) {
+      attachments.push({ type: 'photo', code: cleanCode });
+      return '';
+    } else if (['video', 'mp4', 'animation', 'physics'].includes(rawLang)) {
+      attachments.push({ type: 'video', code: cleanCode });
+      return '';
+    } else if (['voice', 'audio', 'mp3', 'sound', 'speech'].includes(rawLang)) {
+      attachments.push({ type: 'voice', code: cleanCode });
+      return '';
+    }
+    const idx = codeBlocks.length;
+    codeBlocks.push({ lang: rawLang || 'code', code: cleanCode });
+    return `${codeMarker}${idx}`;
+  });
+
+  text = text.replace(/`([^`\n]+)`/g, (m, code) => {
+    const idx = inlineCodes.length;
+    inlineCodes.push(code);
+    return `${inlineMarker}${idx}`;
+  });
+
+  let html = escapeHtml(text);
+  html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+  html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+  html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  html = html.replace(/\n/g, '<br>');
+
+  html = html.replace(new RegExp(`${inlineMarker}(\\d+)`, 'g'), (m, idx) => `<code>${escapeHtml(inlineCodes[parseInt(idx, 10)] || '')}</code>`);
+  html = html.replace(new RegExp(`${codeMarker}(\\d+)`, 'g'), (m, idx) => {
+    const item = codeBlocks[parseInt(idx, 10)] || { lang: 'code', code: '' };
+    const rawEnc = encodeURIComponent(item.code);
+    const id = 'code_' + Math.random().toString(36).slice(2, 9);
+    return `<pre id="${id}"><div class="code-toolbar"><span class="code-lang">${escapeHtml(item.lang)}</span><button class="code-btn" data-action="copy" data-code="${rawEnc}">Copy</button><button class="code-btn" data-action="live" data-code="${rawEnc}">Live View</button></div><code>${escapeHtml(item.code)}</code></pre>`;
+  });
+
+  return { html, attachments };
+}
+
+function fmtTime(ts){
+  if(!ts) return '';
+  return new Date(ts).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+function renderMessage(msg, prepend = false) {
+  const isUser = msg.role === 'U';
+  const parsed = parseMessageContent(msg.content);
+  const w = document.createElement('div');
+  w.className = `msg-wrapper ${isUser ? 'user' : 'ai'}`;
+  if (msg.id !== undefined) w.dataset.id = msg.id;
+
+  const providerTag = !isUser && msg.provider ? `<span class="source-tag ${msg.provider}">${msg.provider}</span>` : '';
+  let attachmentsHTML = parsed.attachments.length > 0 ? `<div class="msg-attachments-area"></div>` : '';
+  let actionsHTML = isUser ? `
+    <div class="msg-actions">
+      <button class="msg-action-btn" data-act="copy">copy</button>
+      <button class="msg-action-btn" data-act="edit">edit</button>
+      <button class="msg-action-btn" data-act="retry">retry</button>
+    </div>` : `
+    <div class="msg-actions">
+      <button class="msg-action-btn" data-act="copy">copy</button>
+      <button class="msg-action-btn" data-act="delete">delete</button>
+      <button class="msg-action-btn" data-act="shorter">shorter</button>
+      <button class="msg-action-btn" data-act="longer">longer</button>
+    </div>`;
+
+  w.innerHTML = `
+    <div class="msg-header">
+      <span>${isUser ? 'user' : 'homie'}</span>
+      ${providerTag}
+      <span>• ${fmtTime(msg.timestamp)}</span>
+    </div>
+    ${attachmentsHTML}
+    <div class="msg-bubble">${parsed.html}</div>
+    ${actionsHTML}
+  `;
+
+  const area = w.querySelector('.msg-attachments-area');
+  if (area) {
+    parsed.attachments.forEach(att => {
+      if (att.type === 'photo') renderPhotoAttachment(att.code, area);
+      if (att.type === 'video') renderVideoAttachment(att.code, area);
+      if (att.type === 'voice') renderVoiceAttachment(att.code, area);
+    });
+  }
+
+  w.querySelectorAll('.msg-action-btn').forEach(btn => {
+    btn.addEventListener('click', () => handleMessageAction(btn.dataset.act, msg, w));
+  });
+
+  if (prepend) messagesContainer.insertBefore(w, messagesContainer.firstChild);
+  else { messagesContainer.appendChild(w); messagesContainer.scrollTop = messagesContainer.scrollHeight; }
+  return w;
+}
+
+async function handleMessageAction(action, msg, el) {
+  if (action === 'copy') { copyToClipboard(msg.content); showToast('Copied message to clipboard', 'success'); }
+  else if (action === 'delete') { ramDelete(msg.id); el.remove(); showToast('Message deleted', 'info'); }
+  else if (action === 'edit') { chatInput.value = msg.content; adjustTextarea(); chatInput.focus(); ramDelete(msg.id); el.remove(); }
+  else if (action === 'retry') { chatInput.value = msg.content; sendMessage(); }
+  else if (action === 'shorter') { triggerAIModifier("Make your previous response significantly shorter and more concise."); }
+  else if (action === 'longer') { triggerAIModifier("Elaborate further and make your previous response more detailed and comprehensive."); }
+}
+
+async function triggerAIModifier(instructionText) {
+  if (isProcessing) return;
+  chatInput.value = instructionText;
+  adjustTextarea();
+  await sendMessage();
+}
+
+function renderPhotoAttachment(code, container) {
+  const card = document.createElement('div');
+  card.className = 'attachment-card';
+  card.innerHTML = `<div class="attachment-header"><span>Generated Photo</span><span class="attachment-badge">PNG</span></div><div class="attachment-body"><canvas width="500" height="350"></canvas></div>`;
+  container.appendChild(card);
+  const renderId = 'lazy_photo_' + Math.random().toString(36).substring(2, 9);
+  card.dataset.lazyRender = renderId;
+  window[renderId] = () => {
+    const canvas = card.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    try {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const run = new Function('canvas', 'ctx', code);
+      run(canvas, ctx);
+    } catch(e) {
+      ctx.fillStyle = '#111'; ctx.fillRect(0,0,500,350);
+    }
+  };
+  lazyMediaObserver.observe(card);
+}
+
+function renderVideoAttachment(code, container) {
+  const card = document.createElement('div');
+  card.className = 'attachment-card';
+  card.innerHTML = `<div class="attachment-header"><span>Physics Video</span><span class="attachment-badge">MP4</span></div><div class="attachment-body"><canvas width="500" height="280"></canvas></div><div class="media-controls"><button class="play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><div class="progress-bar-bg"><div class="progress-bar-fill"></div></div><span class="time-disp">0:00</span></div>`;
+  container.appendChild(card);
+  const renderId = 'lazy_video_' + Math.random().toString(36).substring(2, 9);
+  card.dataset.lazyRender = renderId;
+  window[renderId] = () => {
+    const canvas = card.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const playBtn = card.querySelector('.play-btn');
+    const progressFill = card.querySelector('.progress-bar-fill');
+    const timeDisp = card.querySelector('.time-disp');
+    let isPlaying = false, animId = null, frame = 0, totalFrames = 300;
+    let customFunc = null;
+    if (code && code.trim()) { try { customFunc = new Function('canvas', 'ctx', 'frame', code); } catch(e){} }
+    function renderFrame() {
+      ctx.fillStyle = '#080c14'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (customFunc) { try { customFunc(canvas, ctx, frame); } catch(e) {} }
+      frame = (frame + 1) % totalFrames;
+      progressFill.style.width = ((frame / totalFrames) * 100) + '%';
+      const secs = Math.floor(frame / 30);
+      timeDisp.textContent = `0:${secs < 10 ? '0' : ''}${secs}`;
+      if (isPlaying) animId = requestAnimationFrame(renderFrame);
+    }
+    playBtn.onclick = () => {
+      isPlaying = !isPlaying;
+      playBtn.innerHTML = isPlaying ? `<svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>` : `<svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+      if (isPlaying) renderFrame(); else cancelAnimationFrame(animId);
+    };
+    renderFrame();
+  };
+  lazyMediaObserver.observe(card);
+}
+
+function renderVoiceAttachment(code, container) {
+  const card = document.createElement('div');
+  card.className = 'attachment-card';
+  card.innerHTML = `<div class="attachment-header"><span>Voice Track</span><span class="attachment-badge">MP3</span></div><div class="attachment-body" style="min-height:90px;background:#050811"><canvas width="480" height="90"></canvas></div><div class="media-controls"><button class="play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><div class="progress-bar-bg"><div class="progress-bar-fill"></div></div><span class="time-disp">0:00</span></div>`;
+  container.appendChild(card);
+  const renderId = 'lazy_voice_' + Math.random().toString(36).substring(2, 9);
+  card.dataset.lazyRender = renderId;
+  window[renderId] = () => {
+    const canvas = card.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const playBtn = card.querySelector('.play-btn');
+    const progressFill = card.querySelector('.progress-bar-fill');
+    const timeDisp = card.querySelector('.time-disp');
+    let isPlaying = false, interval = null, progress = 0;
+    function drawWaveform() {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = '#00d2ff';
+      for (let i = 0; i < 45; i++) {
+        const h = isPlaying ? Math.random()*50 + 10 : 12;
+        ctx.fillRect(i * 11 + 5, (canvas.height - h)/2, 6, h);
+      }
+    }
+    playBtn.onclick = () => {
+      isPlaying = !isPlaying;
+      playBtn.innerHTML = isPlaying ? `<svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>` : `<svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+      if (isPlaying) {
+        interval = setInterval(() => {
+          if (progress >= 100) { clearInterval(interval); isPlaying = false; progress = 0; progressFill.style.width = '0%'; drawWaveform(); return; }
+          progress += 2; progressFill.style.width = progress + '%';
+          drawWaveform();
+        }, 150);
+      } else { clearInterval(interval); drawWaveform(); }
+    };
+    drawWaveform();
+  };
+  lazyMediaObserver.observe(card);
+}
+
+const STOP_WORDS = new Set(['a','an','and','are','as','at','be','by','for','from','has','he','in','is','it','its','of','on','that','the','to','was','were','will','with']);
+function tokenize(t) {
+  if (!t) return [];
+  return t.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => w.length > 1 && !STOP_WORDS.has(w));
+}
+
+class BM25RAG {
+  constructor(docs) {
+    this.docs = docs;
+    this.docTokens = docs.map(d => tokenize(d.content));
+    this.N = docs.length;
+    this.avgdl = (this.docTokens.reduce((a, b) => a + b.length, 0) / (this.N || 1)) || 1;
+    this.df = {};
+    this.docTokens.forEach(tokens => new Set(tokens).forEach(t => this.df[t] = (this.df[t] || 0) + 1));
+  }
+  search(query, topK = 5) {
+    const qTokens = tokenize(query);
+    if (!qTokens.length || !this.N) return [];
+    return this.docs.map((doc, idx) => {
+      const tokens = this.docTokens[idx];
+      const docLen = tokens.length;
+      if (!docLen) return { doc, score: 0 };
+      const tf = {}; tokens.forEach(t => tf[t] = (tf[t] || 0) + 1);
+      let score = 0;
+      qTokens.forEach(term => {
+        if (!tf[term]) return;
+        const idf = Math.log((this.N - (this.df[term] || 0) + 0.5) / ((this.df[term] || 0) + 0.5) + 1);
+        score += idf * ((tf[term] * 2.2) / (tf[term] + 1.2 * (0.25 + 0.75 * (docLen / this.avgdl))));
+      });
+      return { doc, score };
+    }).filter(s => s.score > 0.35).sort((a,b) => b.score - a.score).slice(0, topK).map(s => s.doc);
+  }
+}
+
+async function runJS(code) {
+  return new Promise((resolve) => {
+    let timeout = setTimeout(() => resolve("Error: Execution timed out (30s limit)"), 30000);
+    try {
+      let logs = [];
+      const originalLog = console.log;
+      console.log = (...args) => logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' '));
+      let res = eval(code);
+      console.log = originalLog;
+      clearTimeout(timeout);
+      resolve(logs.length ? logs.join('\n') + (res !== undefined ? '\nResult: ' + res : '') : String(res !== undefined ? res : "Executed successfully with no output."));
+    } catch(err) {
+      clearTimeout(timeout);
+      resolve("Error: " + err.message);
+    }
+  });
+}
+
+async function runPY(code) {
+  return new Promise((resolve) => {
+    let timeout = setTimeout(() => resolve("Error: Python execution timed out (30s limit)"), 30000);
+    try {
+      let output = "";
+      Sk.pre = "output";
+      Sk.configure({
+        output: (text) => { output += text; },
+        read: (x) => {
+          if (Sk.builtinFiles === undefined || Sk.builtinFiles["files"][x] === undefined)
+            throw "File not found: '" + x + "'";
+          return Sk.builtinFiles["files"][x];
+        }
+      });
+      Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, code, true))
+        .then(() => {
+          clearTimeout(timeout);
+          resolve(output || "Executed successfully.");
+        })
+        .catch((err) => {
+          clearTimeout(timeout);
+          resolve("Python Error: " + err.toString());
+        });
+    } catch(err) {
+      clearTimeout(timeout);
+      resolve("Python Error: " + err.message);
+    }
+  });
+}
+
+async function buildPromptContents(userQuery) {
+  const chronological = [...ramMessages].sort((a,b) => (a.timestamp||0) - (b.timestamp||0));
+  const recent = chronological.slice(-CONTEXT_WINDOW);
+  const recentIds = new Set(recent.map(m=>m.id));
+  const olderDocs = chronological.filter(m=>!recentIds.has(m.id));
+
+  let relevantMemories = [];
+  if (olderDocs.length > 0) {
+    if (currentConfig.ragModel === 'gemini-embedding-004' && currentConfig.geminiKeys.length > 0) {
+      relevantMemories = await searchGeminiEmbeddings(olderDocs, userQuery, 5);
+    } else {
+      const rag = new BM25RAG(olderDocs);
+      relevantMemories = rag.search(userQuery, 5);
+    }
+  }
+
+  const timeStr = new Date().toLocaleString();
+  let turn1Text = `SYSTEM TIME: ${timeStr}\n\nRECENT CONVERSATION - LAST 50 MESSAGES:\n`;
+  recent.forEach(m => { turn1Text += `[${fmtTime(m.timestamp)}] ${m.role==='U'?'user':'assistant'}: ${m.content}\n`; });
+
+  let turn2Text = "";
+  if (relevantMemories.length > 0) {
+    turn2Text = "RELEVANT MEMORIES FROM FULL HISTORY (RAG):\n";
+    relevantMemories.forEach(m => { turn2Text += `[${fmtTime(m.timestamp)}] ${m.role==='U'?'user':'assistant'}: ${m.content}\n`; });
+    turn2Text += "\nInstruction: Use the above memories only if relevant to the current user request.";
+  } else {
+    turn2Text = "No relevant memories found.";
+  }
+
+  let turn3Text = `USER CURRENT MESSAGE: ${userQuery}`;
+
+  return { turn1Text, turn2Text, turn3Text };
+}
+
+async function callGroqAPI(userQuery) {
+  const keys = currentConfig.groqKeys;
+  if (!keys || !keys.length) throw new Error("Add at least one Groq API Key (gsk_...) in Settings");
+
+  const { turn1Text, turn2Text, turn3Text } = await buildPromptContents(userQuery);
+  const sysInst = currentConfig.systemPrompt || DEFAULT_SYSTEM_PROMPT;
+  const modelName = (currentConfig.groqModel || 'llama-3.3-70b-versatile').trim();
+
+  const messages = [
+    { role: "system", content: sysInst },
+    { role: "user", content: `${turn1Text}\n\n${turn2Text}\n\n${turn3Text}` }
+  ];
+
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[(groqKeyIndex + i) % keys.length];
+    try {
+      const bodyPayload = {
+        model: modelName,
+        messages: messages,
+        temperature: 0.5,
+        stream: currentConfig.streamGenerate
+      };
+
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${key}`
+        },
+        body: JSON.stringify(bodyPayload)
+      });
+
+      if (res.status === 429) continue;
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error?.message || `Groq API HTTP ${res.status}`);
+      }
+
+      groqKeyIndex = (groqKeyIndex + i) % keys.length;
+
+      if (currentConfig.streamGenerate) {
+        return { response: res, provider: 'groq', isStream: true };
+      } else {
+        const data = await res.json();
+        const output = data.choices?.[0]?.message?.content || "No response returned from Groq";
+        return { response: output, provider: 'groq', isStream: false };
+      }
+    } catch(err) {
+      if (i === keys.length - 1) throw err;
+    }
+  }
+  throw new Error("All Groq API keys rate-limited or failed");
+}
+
+async function callGeminiAPI(userQuery) {
+  const keys = currentConfig.geminiKeys;
+  if (!keys || !keys.length) throw new Error("Add at least one Gemini API Key in Settings");
+
+  const { turn1Text, turn2Text, turn3Text } = await buildPromptContents(userQuery);
+  const contents = [
+    { role: "user", parts: [{ text: turn1Text }] },
+    { role: "model", parts: [{ text: turn2Text }] },
+    { role: "user", parts: [{ text: turn3Text }] }
+  ];
+
+  const sysInst = currentConfig.systemPrompt || DEFAULT_SYSTEM_PROMPT;
+  const cleanModel = (currentConfig.geminiModel || 'gemini-1.5-pro').trim();
+
+  let toolsArr = [];
+  if (currentConfig.googleSearch) toolsArr.push({ googleSearch: {} });
+  toolsArr.push
+({
+    functionDeclarations: [
+      { name: "runJS", description: "Execute JavaScript code in local env with 30s timeout", parameters: { type: "OBJECT", properties: { code: { type: "STRING" } }, required: ["code"] } },
+      { name: "runPY", description: "Execute Python code via Skulpt with 30s timeout", parameters: { type: "OBJECT", properties: { code: { type: "STRING" } }, required: ["code"] } }
+    ]
+  });
+
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[(geminiKeyIndex + i) % keys.length];
+    try {
+      const bodyPayload = {
+        contents: contents,
+        systemInstruction: { parts: [{ text: sysInst }] },
+        tools: toolsArr,
+        generationConfig: { temperature: 0.4 }
+      };
+
+      if (currentConfig.streamGenerate) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:streamGenerateContent?alt=sse&key=${key}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bodyPayload)
+        });
+        if (res.status === 429) continue;
+        if (!res.ok) { const errBody = await res.json().catch(() => ({})); throw new Error(errBody.error?.message || `HTTP ${res.status}`); }
+        geminiKeyIndex = (geminiKeyIndex + i) % keys.length;
+        return { response: res, provider: 'gemini', isStream: true };
+      } else {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent?key=${key}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bodyPayload)
+        });
+        if (res.status === 429) continue;
+        if (!res.ok) { const errBody = await res.json().catch(() => ({})); throw new Error(errBody.error?.message || `HTTP ${res.status}`); }
+        geminiKeyIndex = (geminiKeyIndex + i) % keys.length;
+        const data = await res.json();
+        const candidate = data.candidates?.[0];
+        const fnCall = candidate?.content?.parts?.find(p => p.functionCall);
+        if (fnCall) {
+          const fc = fnCall.functionCall;
+          let resText = "";
+          if (fc.name === 'runJS') resText = await runJS(fc.args.code);
+          else if (fc.name === 'runPY') resText = await runPY(fc.args.code);
+          return { response: `Executed ${fc.name}:\n\`\`\`\n${resText}\n\`\`\``, provider: 'gemini', isStream: false };
+        }
+        return { response: candidate?.content?.parts?.[0]?.text || "No response generated", provider: 'gemini', isStream: false };
+      }
+    } catch(err) {
+      if (i === keys.length - 1) throw err;
+    }
+  }
+  throw new Error("All Gemini API keys rate-limited or failed");
+}
+
+async function dispatchLLMCall(text) {
+  if (currentConfig.provider === 'groq') {
+    return await callGroqAPI(text);
+  } else {
+    return await callGeminiAPI(text);
+  }
+}
+
+async function sendMessage() {
+  if (isProcessing) return;
+  const text = chatInput.value.trim(); if (!text) return;
+
+  isProcessing = true;
+  sendBtn.disabled = true;
+  chatInput.disabled = true;
+  chatInput.value = '';
+  adjustTextarea();
+
+  const userMsg = { role: 'U', content: text, timestamp: Date.now() };
+  userMsg.id = ramAdd(userMsg);
+  renderMessage(userMsg);
+
+  const activeProvider = currentConfig.provider;
+  const typing = document.createElement('div');
+  typing.className = `msg-wrapper ai`;
+  typing.innerHTML = `
+    <div class="scanning-loader ${activeProvider === 'groq' ? 'groq-mode' : ''}">
+      <div class="scan-text">homie (${activeProvider.toUpperCase()}) is processing...</div>
+      <div class="scan-bar-bg"><div class="scan-bar-fill"></div></div>
+    </div>
+  `;
+  messagesContainer.appendChild(typing);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+  try {
+    const isAtBottom = messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight < 140;
+    const result = await dispatchLLMCall(text);
+    typing.remove();
+
+    if (result.isStream && result.response instanceof Response) {
+      const aiMsg = { role: 'A', content: '', provider: result.provider, timestamp: Date.now() };
+      aiMsg.id = ramAdd(aiMsg);
+      const msgEl = renderMessage(aiMsg);
+      const bubbleEl = msgEl.querySelector('.msg-bubble');
+
+      const reader = result.response.body.getReader();
+      const decoder = new TextDecoder();
+      let accumulatedText = "";
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith(':')) continue;
+          if (trimmed.startsWith('data: ')) {
+            const dataStr = trimmed.slice(6).trim();
+            if (dataStr === '[DONE]') continue;
+            try {
+              const json = JSON.parse(dataStr);
+              let deltaText = "";
+              if (result.provider === 'groq') {
+                deltaText = json.choices?.[0]?.delta?.content || "";
+              } else {
+                deltaText = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
+              }
+              if (deltaText) {
+                accumulatedText += deltaText;
+                aiMsg.content = accumulatedText;
+                const parsed = parseMessageContent(accumulatedText);
+                bubbleEl.innerHTML = parsed.html;
+                if (isAtBottom) messagesContainer.scrollTop = messagesContainer.scrollHeight;
+              }
+            } catch(e){}
+          }
+        }
+      }
+      triggerAutoSave();
+    } else {
+      const aiMsg = { role: 'A', content: result.response, provider: result.provider, timestamp: Date.now() };
+      aiMsg.id = ramAdd(aiMsg);
+      renderMessage(aiMsg);
+    }
+  } catch (e) {
+    typing.remove();
+    showToast("Error: " + e.message, "error");
+  } finally {
+    isProcessing = false;
+    sendBtn.disabled = false;
+    chatInput.disabled = false;
+    chatInput.focus();
+  }
+}
+
+function isAppleDevice() {
+  const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isMac = /Macintosh|Mac OS X/.test(ua);
+  return isIOS || isMac;
+}
+
+async function exportZipSession() {
+  if (typeof JSZip === 'undefined') { showToast("JSZip library loading...", "warning"); return; }
+
+  const zip = new JSZip();
+  zip.file("Aimemory.json", JSON.stringify(ramMessages, null, 2));
+  const cfg = readConfigFromUI();
+  const configText = [
+    `PROVIDER=${cfg.provider}`,
+    `GEMINI_MODEL=${cfg.geminiModel}`,
+    `GROQ_MODEL=${cfg.groqModel}`,
+    `RAG_MODEL=${cfg.ragModel}`,
+    `SYSTEM_PROMPT=${cfg.systemPrompt}`,
+    `GEMINI_KEYS=${cfg.geminiKeys.join(',')}`,
+    `GROQ_KEYS=${cfg.groqKeys.join(',')}`
+  ].join('\n');
+  zip.file("config.txt", configText);
+
+  try {
+    const content = await zip.generateAsync({ type: "blob" });
+    const fileName = `HOMIE_SESSION_${new Date().toISOString().slice(0,10)}.zip`;
+
+    if (isAppleDevice() && navigator.share) {
+      const zipFile = new File([content], fileName, { type: "application/zip" });
+      if (navigator.canShare && navigator.canShare({ files: [zipFile] })) {
+        try {
+          await navigator.share({
+            title: 'HOMIE Session Backup',
+            text: 'Exported HOMIE multi-provider session data.',
+            files: [zipFile]
+          });
+          showToast("Shared session via Web Share API!", "success");
+          return;
+        } catch(shareErr) {
+          if (shareErr.name === 'AbortError') return;
+        }
+      }
+    }
+
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(content);
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("Exported ZIP Session successfully!", "success");
+  } catch(e) { showToast("Export Failed: " + e.message, "error"); }
+}
+
+async function handleFileImport(file) {
+  if (!file) return;
+  const fileName = file.name.toLowerCase();
+  try {
+    if (fileName.endsWith('.zip')) {
+      if (typeof JSZip === 'undefined') throw new Error("JSZip not available");
+      const zip = await JSZip.loadAsync(file);
+      const configFile = zip.file("config.txt");
+      if (configFile) parseAndApplyConfigTxt(await configFile.async("string"));
+      await ramClear();
+      const memoryFile = zip.file("Aimemory.json");
+      if (memoryFile) {
+        const msgs = JSON.parse(await memoryFile.async("string"));
+        if (Array.isArray(msgs)) msgs.forEach(m => ramAdd(m));
+      }
+      renderMessagesUI(false);
+      await saveToStorage();
+      showToast("ZIP Session Imported & Auto-Saved!", "success");
+    } else if (fileName.endsWith('.json')) {
+      const msgs = JSON.parse(await file.text());
+      if (Array.isArray(msgs)) {
+         await ramClear();
+         msgs.forEach(m => ramAdd(m));
+         renderMessagesUI(false);
+         await saveToStorage();
+         showToast("Chat history imported & auto-saved!", "success");
+       }
+    } else if (fileName.endsWith('.txt')) {
+      parseAndApplyConfigTxt(await file.text());
+      await saveToStorage();
+      showToast("Config imported & auto-saved!", "success");
+    }
+  } catch(e) { showToast("Import Error: " + e.message, "error"); }
+}
+
+function parseAndApplyConfigTxt(text) {
+  if (!text) return;
+  text.split('\n').forEach(line => {
+    const eqIdx = line.indexOf('=');
+    if (eqIdx === -1) return;
+    const key = line.slice(0, eqIdx).trim();
+    const val = line.slice(eqIdx + 1).trim();
+    if (key === 'PROVIDER') currentConfig.provider = val;
+    if (key === 'GEMINI_MODEL') currentConfig.geminiModel = val;
+    if (key === 'GROQ_MODEL') currentConfig.groqModel = val;
+    if (key === 'MODEL') {
+      if (currentConfig.provider === 'groq') currentConfig.groqModel = val;
+      else currentConfig.geminiModel = val;
+    }
+    if (key === 'RAG_MODEL') currentConfig.ragModel = val;
+    if (key === 'SYSTEM_PROMPT') currentConfig.systemPrompt = val;
+    if (key === 'GEMINI_KEYS') currentConfig.geminiKeys = val.split(',').map(k => k.trim()).filter(k => k);
+    if (key === 'GROQ_KEYS') currentConfig.groqKeys = val.split(',').map(k => k.trim()).filter(k => k);
+    if (key === 'API_KEYS' && (!currentConfig.geminiKeys || !currentConfig.geminiKeys.length)) {
+      currentConfig.geminiKeys = val.split(',').map(k => k.trim()).filter(k => k);
+    }
+  });
+  applyUI();
+  triggerAutoSave();
+}
+
+window.addEventListener('dragover', (e) => { e.preventDefault(); dropOverlay.classList.add('active'); });
+window.addEventListener('dragleave', (e) => { if (e.clientX <= 0 || e.clientY <= 0) dropOverlay.classList.remove('active'); });
+window.addEventListener('drop', (e) => { e.preventDefault(); dropOverlay.classList.remove('active'); if (e.dataTransfer.files?.length) handleFileImport(e.dataTransfer.files[0]); });
+
+async function loadInitialStorage() {
+  const savedCfg = await StorageEngine.getItem('HOMIE_CONFIG_V5') || await StorageEngine.getItem('HOMIE_CONFIG_V4') || await StorageEngine.getItem('HOMIE_CONFIG_V3');
+  if (savedCfg) {
+    try {
+      currentConfig = { ...currentConfig, ...savedCfg };
+      if (savedCfg.apiKeys && (!savedCfg.geminiKeys || !savedCfg.geminiKeys.length)) {
+        currentConfig.geminiKeys = savedCfg.apiKeys;
+      }
+    } catch(e){}
+  }
+
+  const savedMsgs = await StorageEngine.getItem('HOMIE_MESSAGES_V5') || await StorageEngine.getItem('HOMIE_MESSAGES_V4') || await StorageEngine.getItem('HOMIE_MESSAGES_V3');
+  if (savedMsgs && Array.isArray(savedMsgs) && savedMsgs.length > 0) {
+    ramMessages = savedMsgs;
+  }
+
+  if (!currentConfig.systemPrompt) currentConfig.systemPrompt = DEFAULT_SYSTEM_PROMPT;
+
+  applyUI();
+  renderMessagesUI(false);
+}
+
+function applyUI() {
+  if (cfgSystem) cfgSystem.value = currentConfig.systemPrompt;
+  if (cfgRag) cfgRag.value = currentConfig.ragModel || 'bm25-fast';
+  if (cfgStream) cfgStream.checked = currentConfig.streamGenerate;
+  if (cfgSearch) cfgSearch.checked = currentConfig.googleSearch;
+  if (cfgGeminiKeys) cfgGeminiKeys.value = currentConfig.geminiKeys ? currentConfig.geminiKeys.join('\n') : '';
+  if (cfgGroqKeys) cfgGroqKeys.value = currentConfig.groqKeys ? currentConfig.groqKeys.join('\n') : '';
+
+  updateProviderUI();
+}
+
+function updateMemoryKB() {
+  const total = ramMessages.length;
+  const countText = total > DISPLAY_WINDOW && !isDisplayingAllMessages ? `${DISPLAY_WINDOW} / ${total}` : `${total}`;
+  kbSize.innerText = `${countText} msgs`;
+}
+
+function renderMessagesUI(showAll = false) {
+  isDisplayingAllMessages = showAll;
+  messagesContainer.innerHTML = '';
+  const toDisplay = showAll ? ramMessages : ramMessages.slice(-DISPLAY_WINDOW);
+  toDisplay.forEach(msg => renderMessage(msg));
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  updateMemoryKB();
+}
+
+async function searchInChat() {
+  const q = await showPrompt("Search In Chat", "Enter keywords to locate in messages:");
+  if (!q) return;
+  renderMessagesUI(true);
+  const items = [...messagesContainer.children];
+  items.forEach(el => el.style.outline = '');
+  const found = items.filter(el => el.innerText.toLowerCase().includes(q.toLowerCase()));
+  if (found.length) {
+    found[0].scrollIntoView({ behavior: 'smooth' });
+    found[0].style.outline = '2px solid var(--primary-color)';
+    showToast(`Found match in chat (${found.length} results)`, 'info');
+  } else {
+    showToast('No matches found for "' + q + '"', 'warning');
+    renderMessagesUI(false);
+  }
+}
+
+messagesContainer.addEventListener('click', e => {
+  const btn = e.target.closest('.code-btn'); if (!btn) return;
+  const code = decodeURIComponent(btn.dataset.code || '');
+  if (btn.dataset.action === 'copy') {
+    copyToClipboard(code);
+    btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 1500);
+    showToast('Code copied to clipboard', 'success');
+  }
+  if (btn.dataset.action === 'live') {
+    let fullHtml = code;
+    if (!code.includes('<html') && !code.includes('<div') && !code.includes('<script')) {
+      fullHtml = `<script>${code}<\/script>`;
+    }
+    liveFrame.srcdoc = `<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#0d1117;color:#f0f6fc;font-family:sans-serif;padding:12px;}</style></head><body>${fullHtml}</body></html>`;
+    liveFrame.style.aspectRatio = aspectSelect.value === 'auto' ? 'unset' : aspectSelect.value;
+    liveModal.classList.add('open');
+  }
+});
+
+aspectSelect.onchange = () => { liveFrame.style.aspectRatio = aspectSelect.value === 'auto' ? 'unset' : aspectSelect.value; };
+document.getElementById('close-modal').onclick = () => liveModal.classList.remove('open');
+
+function adjustTextarea() {
+  chatInput.style.height = '48px';
+  const hasMultipleLines = chatInput.value.includes('\n');
+  const isOverflowingWidth = chatInput.scrollHeight > 54;
+
+  if (hasMultipleLines || isOverflowingWidth) {
+    const targetHeight = Math.min(Math.ceil(chatInput.scrollHeight * 1.25), Math.floor(window.innerHeight * 0.3));
+    chatInput.style.height = targetHeight + 'px';
+    chatInput.style.overflowY = 'auto';
+  } else {
+    chatInput.style.height = '48px';
+    chatInput.style.overflowY = 'hidden';
+  }
+}
+
+chatInput.oninput = () => {
+  adjustTextarea();
+  triggerAutoSave();
+};
+
+chatInput.onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+};
+
+providerBtnGemini.onclick = () => {
+  currentConfig.provider = 'gemini';
+  updateProviderUI();
+  triggerAutoSave();
+};
+
+providerBtnGroq.onclick = () => {
+  currentConfig.provider = 'groq';
+  updateProviderUI();
+  triggerAutoSave();
+};
+
+quickSwitchBtn.onclick = () => {
+  currentConfig.provider = currentConfig.provider === 'groq' ? 'gemini' : 'groq';
+  updateProviderUI();
+  triggerAutoSave();
+  showToast(`Switched active provider to ${currentConfig.provider.toUpperCase()}`, 'info');
+};
+
+modelPresetSelect.onchange = () => {
+  const val = modelPresetSelect.value;
+  if (val !== 'custom') {
+    cfgModel.value = val;
+    if (currentConfig.provider === 'groq') currentConfig.groqModel = val;
+    else currentConfig.geminiModel = val;
+  }
+  triggerAutoSave();
+};
+
+cfgModel.oninput = () => {
+  const val = cfgModel.value.trim();
+  if (currentConfig.provider === 'groq') currentConfig.groqModel = val;
+  else currentConfig.geminiModel = val;
+  triggerAutoSave();
+};
+
+[cfgSystem, cfgRag, cfgGeminiKeys, cfgGroqKeys].forEach(el => {
+  if (el) {
+    el.addEventListener('input', triggerAutoSave);
+    el.addEventListener('change', triggerAutoSave);
+  }
+});
+[cfgStream, cfgSearch].forEach(el => {
+  if (el) {
+    el.addEventListener('change', triggerAutoSave);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadInitialStorage();
+  adjustTextarea();
+});
+
+sendBtn.onclick = sendMessage;
+document.getElementById('toggle-view-btn').onclick = () => document.getElementById('app').classList.toggle('show-settings');
+document.getElementById('btn-back-to-chat').onclick = () => document.getElementById('app').classList.remove('show-settings');
+
+const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+sidebarToggleBtn.onclick = () => {
+  sidebar.classList.toggle('open');
+  sidebarBackdrop.classList.toggle('open');
+};
+sidebarBackdrop.onclick = () => {
+  sidebar.classList.remove('open');
+  sidebarBackdrop.classList.remove('open');
+};
+
+document.getElementById('btn-export-zip').onclick = exportZipSession;
+document.getElementById('btn-export-zip-settings').onclick = exportZipSession;
+document.getElementById('btn-import-file').onclick = () => fileImportInput.click();
+document.getElementById('btn-import-file-settings').onclick = () => fileImportInput.click();
+fileImportInput.onchange = (e) => { if (e.target.files && e.target.files[0]) handleFileImport(e.target.files[0]); };
+
+document.getElementById('btn-wipe-sidebar').onclick = async () => {
+  if (await showConfirm("Wipe Storage Data", "Are you sure you want to wipe all local memory & configuration data?")) {
+    await ramClear(); showToast("Memory & session data wiped completely", "info");
+  }
+};
+document.getElementById('btn-wipe-settings').onclick = async () => {
+  if (await showConfirm("Wipe Memory", "Are you sure you want to wipe all local memory & data?")) {
+    await ramClear(); showToast("Memory wiped completely", "info");
+  }
+};
+
+document.getElementById('btn-search').onclick = searchInChat;
+document.getElementById('btn-new-chat').onclick = async () => {
+  if (await showConfirm("Clear Active View", "Clear all messages from active chat view?")) {
+    messagesContainer.innerHTML = ''; showToast("Chat view cleared", "info");
+  }
+};
+</script>
+</body>
+</html>

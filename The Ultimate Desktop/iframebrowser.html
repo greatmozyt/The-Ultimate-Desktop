@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iframe Browser</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;width:100%}
+body{display:flex;flex-direction:column;background:#36b3e4;overflow:hidden}
+.check{background-color:#36b3e4;color:#252525;border:1vmin solid #52d6fc;border-radius:1vmin;font-family:"Futura",sans-serif;padding:6px 12px;cursor:pointer;flex-shrink:0}
+.text{font-family:futura;font-weight:900;color:#252525}
+.subText{font-family:futura;font-weight:100;color:#252525;display:flex}
+#spacebar{background-color:#252525;width:100%;height:5vmax;min-height:50px;border-bottom:1vmin solid #36b3e4;flex-shrink:0;display:flex;justify-content:flex-start;align-items:center;gap:8px;padding:0 8px;z-index:10}
+#preview{flex:1;width:100%;min-height:0;background-color:#252525;border:0;display:block}
+#inputWebpage{background-color:#252525;color:#52d6fc;width:50vmin;border:1vmin solid #36b3e4;border-radius:3vmin;font-family:"Futura",sans-serif;font-weight:700;padding:6px 12px;outline:none}
+.btn{background-color:#36b3e4;color:#252525;border:1vmin solid #52d6fc;border-radius:1vmin;font-family:"Futura",sans-serif;padding:6px 12px;cursor:pointer;flex-shrink:0}
+#settings{margin-left:auto}
+.container{width:50%;height:50%}
+#settingsContainer{width:100%;height:100%;position:fixed;inset:0;background:rgba(0,0,0,0.3);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:100;display:flex;justify-content:center;align-items:center;opacity:0;pointer-events:none;transition:opacity 0.25s ease}
+#settingsContainer.open{opacity:1;pointer-events:auto}
+#settingsContainer .content{width:50%;height:50%;background-color:#36b3e4;border:1vmin solid #52d6fc;border-radius:3vmin;padding:20px;transform:scale(0.95) translateY(8px);transition:transform 0.25s ease;overflow:auto;box-shadow:0 8px 32px rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.5)}
+#settingsContainer.open .content{transform:scale(1) translateY(0)}
+#toastContainer{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none;align-items:center}
+.toast{background:#252525;color:#52d6fc;border:1vmin solid #52d6fc;border-radius:3vmin;padding:12px 20px;font-family:"Futura",sans-serif;font-weight:700;max-width:90vw;word-break:break-all;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,0.4);animation:toastIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275) forwards}
+.toast.out{animation:toastOut 0.3s ease forwards}
+.toast a{color:#36b3e4;text-decoration:underline}
+.toast.error{border-color:#ff4d4d;color:#ff8a8a}
+.toast.success{border-color:#52d6fc}
+@keyframes toastIn{from{transform:translateY(100px) scale(0.8);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes toastOut{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(40px) scale(0.9);opacity:0}}
+</style>
+</head>
+<body>
+<div id="spacebar">
+<input type="text" id="inputWebpage" placeholder="Enter URL or search..." autocomplete="off" spellcheck="false">
+<button class="btn" id="enter">Go</button>
+<button class="btn" id="settings">•••</button>
+<div id="settingsContainer" class="container">
+<div class="content">
+<button class="check" id="darkModeToggle" type="button"><p class="text">Dark mode</p></button>
+<p class="subText">Enables dark mode on the iFrame browser</p>
+<button class="check" id="fullscreenToggle" type="button"><p class="text">Fullscreen</p></button>
+<p class="subText">Toggles fullscreen for the preview</p>
+</div>
+</div>
+</div>
+<iframe id="preview" src="https://www.bing.com/webhp" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-downloads"></iframe>
+<div id="toastContainer"></div>
+<script>
+const goBtn=document.getElementById("enter");
+const preview=document.getElementById("preview");
+const input=document.getElementById("inputWebpage");
+const settings=document.getElementById("settings");
+const settingsContainer=document.getElementById("settingsContainer");
+const toastContainer=document.getElementById("toastContainer");
+
+function showToast(html,type="success",duration=4500){
+const t=document.createElement("div");
+t.className=`toast ${type}`;
+t.innerHTML=html;
+toastContainer.appendChild(t);
+setTimeout(()=>{t.classList.add("out");setTimeout(()=>t.remove(),300)},duration);
+return t;
+}
+
+function isUrl(str){
+str=str.trim();
+if(!str) return false;
+if(str.includes(" ")) return false;
+if(!str.includes(".")) return false;
+try{
+const test=str.startsWith("http://")||str.startsWith("https://")?str:"https://"+str;
+const u=new URL(test);
+return u.hostname.includes(".")&&u.hostname.length>2;
+}catch{return false}
+}
+
+function getTargetUrl(value){
+value=value.trim();
+if(!value) return "";
+if(isUrl(value)){
+if(!value.startsWith("http://")&&!value.startsWith("https://")){
+return "https://"+value;
+}
+return value;
+}else{
+return `https://www.bing.com/search?q=${encodeURIComponent(value)}`;
+}
+}
+
+let lastTargetUrl="";
+function loadSite(){
+const targetUrl=getTargetUrl(input.value);
+if(!targetUrl){
+showToast("Type something first!","error");
+return;
+}
+lastTargetUrl=targetUrl;
+preview.src=targetUrl;
+if(isUrl(input.value)){
+showToast(`Loading ${targetUrl}`,"success",2500);
+}else{
+showToast(`Searching Bing for "${input.value}"`,"success",2500);
+}
+}
+
+let loadTimer=null;
+preview.addEventListener("load",()=>{
+clearTimeout(loadTimer);
+try{
+const href=preview.contentWindow.location.href;
+if(href==="about:blank"){
+showToast(`Blocked from embedding<br><a href="${lastTargetUrl}" target="_blank">${lastTargetUrl}</a>`,"error",6000);
+}
+}catch(err){
+if(err.name==="SecurityError"){
+return;
+}
+}
+});
+
+preview.addEventListener("error",()=>{
+showToast(`Failed to load<br><a href="${lastTargetUrl}" target="_blank">Open ${lastTargetUrl}</a>`,"error",6000);
+});
+
+input.addEventListener("keydown",function(e){
+if(e.key==="Enter"){
+loadSite();
+}
+});
+goBtn.addEventListener("click",function(){
+loadSite();
+});
+settings.addEventListener("click",(e)=>{
+e.stopPropagation();
+settingsContainer.classList.add("open");
+});
+document.addEventListener("click",()=>{
+settingsContainer.classList.remove("open");
+});
+settingsContainer.querySelector(".content").addEventListener("click",(e)=>{
+e.stopPropagation();
+});
+document.getElementById("darkModeToggle").addEventListener("click",()=>{
+document.body.style.filter=document.body.style.filter==="invert(1) hue-rotate(180deg)"?"":"invert(1) hue-rotate(180deg)";
+showToast(document.body.style.filter?"Dark mode on":"Dark mode off","success",2000);
+});
+document.getElementById("fullscreenToggle").addEventListener("click",()=>{
+if(!document.fullscreenElement){
+if(preview.requestFullscreen){
+preview.requestFullscreen();
+}else{
+document.documentElement.requestFullscreen();
+}
+showToast("Fullscreen on","success",2000);
+}else{
+document.exitFullscreen();
+showToast("Fullscreen off","success",2000);
+}
+});
+</script>
+</body>
+</html>

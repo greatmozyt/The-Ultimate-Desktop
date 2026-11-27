@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Grapple Knight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+<script src="https://js.puter.com/v2/"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0015;font-family:'Orbitron',monospace}
+canvas{display:block;width:100%;height:100%;image-rendering:auto}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;color:#fff}
+#hud{display:none}
+#depth{position:absolute;top:16px;left:16px;font-size:18px;font-weight:700;text-shadow:0 0 12px #00f5ff}
+#coins{position:absolute;top:42px;left:16px;font-size:18px;font-weight:700;color:#ffdd00;text-shadow:0 0 12px #ffdd00}
+#powerupHud{position:absolute;top:68px;left:16px;font-size:14px;font-weight:700}
+#powerupHud div{margin:4px 0;text-shadow:0 0 8px #00f5ff}
+#controls{position:absolute;bottom:0;width:100%;height:220px;display:none;pointer-events:auto}
+.control-row{display:flex;width:100%}
+.control-row.top{height:50px;justify-content:center}
+.control-row.bottom{height:160px}
+.btn{flex:1;margin:10px;border-radius:50%;background:rgba(255,255,255,0.08);border:2px solid rgba(0,245,255,0.4);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;font-size:16px;color:#00f5ff;user-select:none;font-weight:700;cursor:pointer}
+.btn:active,.btn.active{background:rgba(0,245,255,0.2);transform:scale(0.92)}
+#grappleBtn{flex:2;border-radius:32px;font-size:18px;font-weight:900;letter-spacing:1px}
+#powerupBtn{flex:none;width:180px;height:44px;border-radius:22px;font-size:13px;font-weight:900;letter-spacing:1px;background:rgba(0,255,136,0.1);border-color:rgba(0,255,136,0.4);color:#00ff88;opacity:0.4}
+.screen{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(10,0,21,0.95);padding:32px 28px;border-radius:20px;border:2px solid #00f5ff;text-align:center;pointer-events:auto;backdrop-filter:blur(20px);box-shadow:0 0 60px rgba(0,245,255,0.3);width:90%;max-width:400px;z-index:100}
+#menu{display:block}
+#gameOver{display:none;border-color:#ff3d71;box-shadow:0 0 60px rgba(255,61,113,0.3)}
+#pauseScreen{display:none;border-color:#ffdd00;box-shadow:0 0 60px rgba(255,221,0,0.3)}
+#marketplace{display:none;border-color:#00ff88;box-shadow:0 0 60px rgba(0,255,136,0.3);max-height:85vh;overflow-y:auto}
+.screen h1{font-size:38px;margin-bottom:8px;font-weight:900;background:linear-gradient(135deg,#00f5ff,#ff3d71);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;line-height:1.1}
+.screen p{opacity:0.8;margin-bottom:20px;font-size:13px}
+.screen .stats{margin:16px 0;font-size:16px;font-weight:700}
+.screen .stats div{margin:8px 0}
+.menuBtn{width:100%;padding:14px;margin:8px 0;background:linear-gradient(135deg,#00f5ff,#0099ff);color:#0a0015;border:none;border-radius:12px;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 4px 20px rgba(0,245,255,0.4);transition:transform 0.1s;font-family:'Orbitron',monospace;letter-spacing:1px}
+.menuBtn:active{transform:scale(0.95)}
+.menuBtn.secondary{background:rgba(255,255,255,0.1);color:#00f5ff;border:2px solid #00f5ff;box-shadow:none}
+.menuBtn:disabled{opacity:0.4;cursor:not-allowed}
+#highScore,#finalHighScore{color:#ffdd00;font-weight:900}
+#soundBtn,#pauseBtn,#shopBtn{position:absolute;top:16px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.08);border:2px solid rgba(0,245,255,0.4);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;font-size:18px;color:#00f5ff;pointer-events:auto;cursor:pointer;z-index:200}
+#soundBtn{right:16px}
+#pauseBtn{right:68px;display:none}
+#shopBtn{right:120px;display:none}
+.powerup-item{background:rgba(0,245,255,0.1);border:2px solid rgba(0,245,255,0.3);border-radius:12px;padding:14px;margin:12px 0;text-align:left}
+.powerup-item h3{color:#00f5ff;font-size:15px;margin-bottom:4px;display:flex;justify-content:space-between}
+.powerup-item p{font-size:12px;opacity:0.8;margin:4px 0 10px 0}
+.powerup-cost{color:#ffdd00;font-weight:700}
+#saveBadge{margin-top:10px;font-size:10px;opacity:0.6;color:#00f5ff}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui">
+  <div id="soundBtn">🔊</div>
+  <div id="pauseBtn">⏸</div>
+  <div id="shopBtn">🛒</div>
+  
+  <div id="hud">
+    <div id="depth">Depth: 0m</div>
+    <div id="coins">Coins: 0</div>
+    <div id="powerupHud"></div>
+  </div>
+
+  <div id="controls">
+    <div class="control-row top">
+      <div class="btn" id="powerupBtn">POWER-UP</div>
+    </div>
+    <div class="control-row bottom">
+      <div class="btn" id="leftBtn">◀</div>
+      <div class="btn" id="grappleBtn">GRAPPLE</div>
+      <div class="btn" id="rightBtn">▶</div>
+    </div>
+  </div>
+
+  <div id="menu" class="screen">
+    <h1>GRAPPLE<br/>KNIGHT</h1>
+    <p>Swing deep into the neon cavern</p>
+    <div class="stats">
+      <div>Best Depth: <span id="highScore">0</span>m</div>
+      <div>Wallet Coins: <span id="totalCoins">0</span></div>
+      <div id="saveBadge">● Local Save</div>
+    </div>
+    <button class="menuBtn" id="startBtn">START GAME</button>
+    <button class="menuBtn secondary" id="resetBtn">RESET SAVE</button>
+  </div>
+
+  <div id="pauseScreen" class="screen">
+    <h1>PAUSED</h1>
+    <p>Take a breath, brave knight</p>
+    <button class="menuBtn" id="resumeBtn">RESUME</button>
+    <button class="menuBtn secondary" id="pauseMenuBtn">MAIN MENU</button>
+  </div>
+
+  <div id="marketplace" class="screen">
+    <h1>MARKETPLACE</h1>
+    <p>Available Coins: <span id="shopCoins">0</span></p>
+    <div class="powerup-item">
+      <h3>🛡️ SHIELD <span class="powerup-cost">50 🪙</span></h3>
+      <p>Protects against a single spike collision.</p>
+      <button class="menuBtn" data-powerup="shield" data-cost="50">BUY SHIELD</button>
+    </div>
+    <div class="powerup-item">
+      <h3>🧲 COIN MAGNET <span class="powerup-cost">30 🪙</span></h3>
+      <p>Attracts nearby coins automatically for 10 seconds.</p>
+      <button class="menuBtn" data-powerup="magnet" data-cost="30">BUY MAGNET</button>
+    </div>
+    <button class="menuBtn secondary" id="closeShopBtn">RESUME GAME</button>
+  </div>
+
+  <div id="gameOver" class="screen">
+    <h1>GAME OVER</h1>
+    <div class="stats">
+      <div>Depth Reached: <span id="finalDepth">0m</span></div>
+      <div>Coins Collected: <span id="finalCoins">0</span></div>
+      <div>Best Depth: <span id="finalHighScore">0</span>m</div>
+    </div>
+    <button class="menuBtn" id="retryBtn">RETRY</button>
+    <button class="menuBtn secondary" id="menuBtn">MAIN MENU</button>
+  </div>
+</div>
+
+<script>
+/* Global Save State */
+const SAVE_KEY = 'grapple-knight-v3';
+const IDB_DB = 'GrappleKnightDB'; 
+const IDB_STORE = 'saves';
+
+let saveData = {
+  highScore: 0,
+  coins: 0,
+  ts: Date.now()
+};
+
+function getPuterInstance() {
+  try {
+    if (window.parent && window.parent !== window && window.parent.puter?.kv) return window.parent.puter;
+  } catch (e) {}
+  return window.puter;
+}
+
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(IDB_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+function updateUIFromSave() {
+  const hsEl = document.getElementById('highScore');
+  const tcEl = document.getElementById('totalCoins');
+  if (hsEl) hsEl.textContent = saveData.highScore;
+  if (tcEl) tcEl.textContent = saveData.coins;
+}
+
+async function saveAll() {
+  saveData.ts = Date.now();
+  updateUIFromSave();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  } catch (e) {}
+
+  try {
+    const db = await idbOpen();
+    db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(saveData, SAVE_KEY);
+  } catch (e) {}
+
+  try {
+    if (location.protocol !== 'file:') {
+      const p = getPuterInstance();
+      if (p?.kv) {
+        await p.kv.set(SAVE_KEY, JSON.stringify(saveData));
+        const badge = document.getElementById('saveBadge');
+        if (badge) badge.textContent = '● Cloud Synced';
+      }
+    }
+  } catch (e) {}
+}
+
+async function loadSave() {
+  let loaded = null;
+  try {
+    const local = localStorage.getItem(SAVE_KEY);
+    if (local) loaded = JSON.parse(local);
+  } catch (e) {}
+
+  try {
+    const db = await idbOpen();
+    const idbData = await new Promise(r => {
+      const q = db.transaction(IDB_STORE).objectStore(IDB_STORE).get(SAVE_KEY);
+      q.onsuccess = () => r(q.result);
+      q.onerror = () => r(null);
+    });
+    if (idbData && (!loaded || idbData.ts > loaded.ts)) loaded = idbData;
+  } catch (e) {}
+
+  try {
+    if (location.protocol !== 'file:') {
+      const p = getPuterInstance();
+      if (p?.kv) {
+        const cloudVal = await p.kv.get(SAVE_KEY);
+        if (cloudVal) {
+          const cloudData = JSON.parse(cloudVal);
+          if (cloudData && (!loaded || cloudData.ts > loaded.ts)) {
+            loaded = cloudData;
+            const badge = document.getElementById('saveBadge');
+            if (badge) badge.textContent = '● Cloud Synced';
+          }
+        }
+      }
+    }
+  } catch (e) {}
+
+  if (loaded) {
+    saveData.highScore = loaded.highScore || 0;
+    saveData.coins = loaded.coins || 0;
+    saveData.ts = loaded.ts || Date.now();
+  }
+  updateUIFromSave();
+}
+
+/* Main Game Engine */
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+
+  let audioCtx = null;
+  let soundEnabled = true;
+  let ambientOsc = null;
+  let ambientGain = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playSound(type) {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'grapple') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(1400, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'coin') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (type === 'release') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(350, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.15);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'death') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(250, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.4);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      } else if (type === 'wall') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(120, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (type === 'powerup') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.08);
+        osc.frequency.setValueAtTime(783.99, now + 0.16);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    } catch (e) {}
+  }
+
+  function startAmbient() {
+    if (!soundEnabled || !audioCtx || ambientOsc) return;
+    try {
+      ambientOsc = audioCtx.createOscillator();
+      ambientGain = audioCtx.createGain();
+      ambientOsc.type = 'sine';
+      ambientOsc.frequency.setValueAtTime(55, audioCtx.currentTime);
+      ambientGain.gain.setValueAtTime(0.02, audioCtx.currentTime);
+      ambientOsc.connect(ambientGain);
+      ambientGain.connect(audioCtx.destination);
+      ambientOsc.start();
+    } catch (e) {}
+  }
+
+  function stopAmbient() {
+    if (ambientOsc) {
+      try {
+        ambientOsc.stop();
+      } catch (e) {}
+      ambientOsc = null;
+      ambientGain = null;
+    }
+  }
+
+  document.getElementById('soundBtn').onclick = () => {
+    initAudio();
+    soundEnabled = !soundEnabled;
+    document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+    if (!soundEnabled) stopAmbient();
+    else if (GAME && GAME.status === 'playing') startAmbient();
+  };
+
+  let W = window.innerWidth, H = window.innerHeight;
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeCanvas();
+
+  const depthEl = document.getElementById('depth');
+  const coinsEl = document.getElementById('coins');
+  const powerupHudEl = document.getElementById('powerupHud');
+  const hudEl = document.getElementById('hud');
+  const controlsEl = document.getElementById('controls');
+  const menuEl = document.getElementById('menu');
+  const gameOverEl = document.getElementById('gameOver');
+  const pauseScreenEl = document.getElementById('pauseScreen');
+  const marketplaceEl = document.getElementById('marketplace');
+  const shopCoinsEl = document.getElementById('shopCoins');
+  const finalDepthEl = document.getElementById('finalDepth');
+  const finalCoinsEl = document.getElementById('finalCoins');
+  const finalHighScoreEl = document.getElementById('finalHighScore');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const shopBtn = document.getElementById('shopBtn');
+
+  const GRAVITY = 1600;
+  const AIR_DRAG = 0.992;
+  const ROPE_ELASTICITY = 0.05;
+  const ROPE_DAMPING = 0.82;
+  const SWING_BOOST = 1.15;
+  const MAX_ROPE = 500;
+  const AIR_CONTROL = 550;
+  const CHUNK_HEIGHT = 600;
+  const SAFE_SPAWN_RADIUS = 250;
+  const WALL_BOUNCE = 0.6;
+
+  let GAME = null;
+  let frameId = null;
+  let lastTimestamp = 0;
+  let activePowerup = null;
+
+  const INPUT = { left: false, right: false, space: false };
+
+  function bindInput(btn, key) {
+    const onStart = (e) => { e.preventDefault(); initAudio(); INPUT[key] = true; btn.classList.add('active'); };
+    const onEnd = (e) => { e.preventDefault(); INPUT[key] = false; btn.classList.remove('active'); };
+    btn.addEventListener('touchstart', onStart, { passive: false });
+    btn.addEventListener('touchend', onEnd, { passive: false });
+    btn.addEventListener('touchcancel', onEnd, { passive: false });
+    btn.addEventListener('mousedown', onStart);
+    btn.addEventListener('mouseup', onEnd);
+    btn.addEventListener('mouseleave', onEnd);
+  }
+
+  const leftBtn = document.getElementById('leftBtn');
+  const rightBtn = document.getElementById('rightBtn');
+  const grappleBtn = document.getElementById('grappleBtn');
+  const powerupBtn = document.getElementById('powerupBtn');
+
+  bindInput(leftBtn, 'left');
+  bindInput(rightBtn, 'right');
+  bindInput(grappleBtn, 'space');
+
+  window.addEventListener('keydown', (e) => {
+    initAudio();
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') INPUT.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') INPUT.right = true;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      if (!INPUT.space) {
+        INPUT.space = true;
+      }
+    }
+    if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+    if (e.code === 'KeyE' || e.code === 'ShiftLeft') {
+      if (activePowerup) activatePowerup(activePowerup);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') INPUT.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') INPUT.right = false;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') INPUT.space = false;
+  });
+
+  powerupBtn.onclick = () => {
+    if (activePowerup) activatePowerup(activePowerup);
+  };
+
+  document.getElementById('startBtn').onclick = () => { initAudio(); newGame(); };
+  document.getElementById('retryBtn').onclick = () => { initAudio(); newGame(); };
+  document.getElementById('menuBtn').onclick = showMenu;
+  document.getElementById('pauseMenuBtn').onclick = showMenu;
+  document.getElementById('resumeBtn').onclick = togglePause;
+  document.getElementById('closeShopBtn').onclick = closeShop;
+  document.getElementById('resetBtn').onclick = async () => {
+    if (confirm('Reset save data?')) {
+      saveData = { highScore: 0, coins: 0, ts: Date.now() };
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      try {
+        const db = await idbOpen();
+        db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).delete(SAVE_KEY);
+      } catch (e) {}
+      try {
+        const p = getPuterInstance();
+        if (p?.kv) await p.kv.del(SAVE_KEY);
+      } catch (e) {}
+      updateUIFromSave();
+    }
+  };
+
+  pauseBtn.onclick = togglePause;
+  shopBtn.onclick = openShop;
+
+  document.querySelectorAll('[data-powerup]').forEach(btn => {
+    btn.onclick = () => buyPowerup(btn.dataset.powerup, parseInt(btn.dataset.cost));
+  });
+
+  function stopLoop() {
+    if (frameId) {
+      cancelAnimationFrame(frameId);
+      frameId = null;
+    }
+  }
+
+  function destroyGame() {
+    stopLoop();
+    GAME = null;
+    INPUT.left = false;
+    INPUT.right = false;
+    INPUT.space = false;
+    stopAmbient();
+    activePowerup = null;
+    updatePowerupButton();
+  }
+
+  function togglePause() {
+    if (!GAME || GAME.status === 'dead') return;
+    if (GAME.status === 'playing') {
+      GAME.status = 'paused';
+      pauseScreenEl.style.display = 'block';
+      stopAmbient();
+    } else if (GAME.status === 'paused') {
+      GAME.status = 'playing';
+      pauseScreenEl.style.display = 'none';
+      if (soundEnabled) startAmbient();
+      lastTimestamp = performance.now();
+      requestNextFrame();
+    }
+  }
+
+  function openShop() {
+    if (!GAME || GAME.status !== 'playing') return;
+    GAME.status = 'paused';
+    shopCoinsEl.textContent = saveData.coins;
+    marketplaceEl.style.display = 'block';
+    updateShopButtons();
+    stopAmbient();
+  }
+
+  function closeShop() {
+    marketplaceEl.style.display = 'none';
+    if (GAME && GAME.status === 'paused') {
+      GAME.status = 'playing';
+      if (soundEnabled) startAmbient();
+      lastTimestamp = performance.now();
+      requestNextFrame();
+    }
+  }
+
+  function updateShopButtons() {
+    document.querySelectorAll('[data-powerup]').forEach(btn => {
+      const cost = parseInt(btn.dataset.cost);
+      btn.disabled = saveData.coins < cost;
+    });
+  }
+
+  function buyPowerup(type, cost) {
+    if (saveData.coins < cost) return;
+    saveData.coins -= cost;
+    shopCoinsEl.textContent = saveData.coins;
+    updateShopButtons();
+    activePowerup = type;
+    updatePowerupButton();
+    playSound('powerup');
+    vibrate(30);
+    saveAll();
+  }
+
+  function updatePowerupButton() {
+    if (activePowerup) {
+      powerupBtn.textContent = activePowerup === 'shield' ? '🛡️ SHIELD' : '🧲 MAGNET';
+      powerupBtn.style.opacity = '1';
+    } else {
+      powerupBtn.textContent = 'POWER-UP';
+      powerupBtn.style.opacity = '0.4';
+    }
+  }
+
+  function activatePowerup(type) {
+    if (!GAME || GAME.status !== 'playing' || !activePowerup) return;
+    if (type === 'shield') {
+      GAME.powerups.shield = true;
+    } else if (type === 'magnet') {
+      GAME.powerups.magnet = 10;
+    }
+    activePowerup = null;
+    updatePowerupButton();
+    updatePowerupHud();
+    playSound('powerup');
+    vibrate(30);
+  }
+
+  function updatePowerupHud() {
+    if (!GAME) return;
+    let html = '';
+    if (GAME.powerups.shield) html += '<div>🛡️ Shield Ready</div>';
+    if (GAME.powerups.magnet > 0) html += `<div>🧲 Magnet: ${GAME.powerups.magnet.toFixed(1)}s</div>`;
+    powerupHudEl.innerHTML = html;
+  }
+
+  function generateChunk(startY, isInitial = false) {
+    if (!GAME) return;
+    
+    // Anchors
+    const anchorCount = 6 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < anchorCount; i++) {
+      GAME.anchors.push({
+        x: 60 + Math.random() * (W - 120),
+        y: startY + Math.random() * CHUNK_HEIGHT,
+        r: 8
+      });
+    }
+
+    // Spikes (Hazard Nodes)
+    const spikeCount = isInitial ? 1 : 3 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < spikeCount; i++) {
+      let spikeX = 50 + Math.random() * (W - 100);
+      let spikeY = startY + Math.random() * CHUNK_HEIGHT;
+
+      if (isInitial) {
+        let dx = spikeX - GAME.player.x;
+        let dy = spikeY - GAME.player.y;
+        if (Math.sqrt(dx * dx + dy * dy) < SAFE_SPAWN_RADIUS) continue;
+      }
+
+      GAME.spikes.push({
+        x: spikeX,
+        y: spikeY,
+        r: 14,
+        rot: Math.random() * Math.PI * 2
+      });
+    }
+
+    // Coins
+    const coinClusters = 2 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < coinClusters; i++) {
+      let cx = W * 0.2 + Math.random() * (W * 0.6);
+      let cy = startY + Math.random() * CHUNK_HEIGHT;
+      let count = 3 + Math.floor(Math.random() * 3);
+      for (let j = 0; j < count; j++) {
+        let angle = (j / count) * Math.PI * 2;
+        GAME.coinsObj.push({
+          x: cx + Math.cos(angle) * 35,
+          y: cy + Math.sin(angle) * 35,
+          r: 10,
+          collected: false
+        });
+      }
+    }
+  }
+
+  function newGame() {
+    destroyGame();
+    initAudio();
+    startAmbient();
+
+    menuEl.style.display = 'none';
+    gameOverEl.style.display = 'none';
+    pauseScreenEl.style.display = 'none';
+    marketplaceEl.style.display = 'none';
+
+    hudEl.style.display = 'block';
+    controlsEl.style.display = 'block';
+    pauseBtn.style.display = 'flex';
+    shopBtn.style.display = 'flex';
+
+    updatePowerupButton();
+
+    const startY = H / 3;
+    GAME = {
+      status: 'playing',
+      player: { x: W / 2, y: startY, px: W / 2, py: startY, r: 14, vx: 0, vy: 0 },
+      grapple: { active: false, x: 0, y: 0, length: 0, restLength: 0 },
+      camera: { y: startY - H * 0.4, shake: 0 },
+      depth: 0,
+      coinsCollected: 0,
+      time: 0,
+      slowMo: 1,
+      powerups: { shield: false, magnet: 0 },
+      lastChunkY: startY - CHUNK_HEIGHT,
+      anchors: [],
+      spikes: [],
+      coinsObj: [],
+      particles: [],
+      trail: []
+    };
+
+    // Initial Chunks around and below player
+    for (let y = GAME.lastChunkY; y <= startY + CHUNK_HEIGHT * 3; y += CHUNK_HEIGHT) {
+      generateChunk(y, y < startY + CHUNK_HEIGHT);
+    }
+    GAME.lastChunkY = startY + CHUNK_HEIGHT * 3;
+
+    lastTimestamp = performance.now();
+    requestNextFrame();
+  }
+
+  function showMenu() {
+    destroyGame();
+    gameOverEl.style.display = 'none';
+    pauseScreenEl.style.display = 'none';
+    marketplaceEl.style.display = 'none';
+    menuEl.style.display = 'block';
+    hudEl.style.display = 'none';
+    controlsEl.style.display = 'none';
+    pauseBtn.style.display = 'none';
+    shopBtn.style.display = 'none';
+    updateUIFromSave();
+  }
+
+  function fireGrapple() {
+    if (!GAME || GAME.grapple.active || GAME.status !== 'playing') return;
+
+    let closest = null;
+    let minDist = MAX_ROPE;
+
+    GAME.anchors.forEach(a => {
+      // Must be above or nearby
+      if (a.y > GAME.player.y + 120) return;
+      let dx = a.x - GAME.player.x;
+      let dy = a.y - GAME.player.y;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < minDist) {
+        minDist = dist;
+        closest = a;
+      }
+    });
+
+    if (closest) {
+      GAME.grapple.active = true;
+      GAME.grapple.x = closest.x;
+      GAME.grapple.y = closest.y;
+      GAME.grapple.length = minDist;
+      GAME.grapple.restLength = Math.max(40, minDist * 0.9);
+      addParticles(GAME.player.x, GAME.player.y, '#00f5ff', 10);
+      playSound('grapple');
+      vibrate(15);
+    }
+  }
+
+  function releaseGrapple() {
+    if (!GAME || !GAME.grapple.active) return;
+    GAME.grapple.active = false;
+
+    let vx = GAME.player.x - GAME.player.px;
+    let vy = GAME.player.y - GAME.player.py;
+    let speed = Math.sqrt(vx * vx + vy * vy);
+
+    if (speed > 3) {
+      GAME.player.px = GAME.player.x - vx * SWING_BOOST;
+      GAME.player.py = GAME.player.y - vy * SWING_BOOST;
+      GAME.camera.shake = 6;
+      GAME.slowMo = 0.4;
+      playSound('release');
+      setTimeout(() => { if (GAME && GAME.status === 'playing') GAME.slowMo = 1; }, 120);
+    }
+  }
+
+  function update(dt) {
+    if (!GAME || GAME.status !== 'playing') return;
+
+    if (GAME.powerups.magnet > 0) {
+      GAME.powerups.magnet -= dt;
+      if (GAME.powerups.magnet <= 0) GAME.powerups.magnet = 0;
+    }
+    updatePowerupHud();
+
+    dt *= GAME.slowMo;
+    dt = Math.min(dt, 0.033);
+    GAME.time += dt;
+
+    if (INPUT.space && !GAME.grapple.active) fireGrapple();
+    if (!INPUT.space && GAME.grapple.active) releaseGrapple();
+
+    if (INPUT.left) GAME.player.vx -= AIR_CONTROL * dt;
+    if (INPUT.right) GAME.player.vx += AIR_CONTROL * dt;
+
+    // Verlet Physics
+    let vx = (GAME.player.x - GAME.player.px) * AIR_DRAG;
+    let vy = (GAME.player.y - GAME.player.py) * AIR_DRAG;
+
+    GAME.player.px = GAME.player.x;
+    GAME.player.py = GAME.player.y;
+
+    GAME.player.x += vx + GAME.player.vx * dt;
+    GAME.player.y += vy + GAME.player.vy * dt + GRAVITY * dt * dt;
+
+    GAME.player.vx = 0;
+    GAME.player.vy = 0;
+
+    // Grapple Constraint
+    if (GAME.grapple.active) {
+      let dx = GAME.player.x - GAME.grapple.x;
+      let dy = GAME.player.y - GAME.grapple.y;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 1) dist = 1;
+
+      if (dist > GAME.grapple.restLength) {
+        let diff = dist - GAME.grapple.restLength;
+        let percent = diff / dist;
+        let offsetX = dx * percent;
+        let offsetY = dy * percent;
+
+        GAME.player.x -= offsetX * (1 - ROPE_ELASTICITY);
+        GAME.player.y -= offsetY * (1 - ROPE_ELASTICITY);
+
+        let dot = (GAME.player.x - GAME.player.px) * dx + (GAME.player.y - GAME.player.py) * dy;
+        dot /= dist;
+        GAME.player.px += (dx / dist) * dot * (1 - ROPE_DAMPING);
+        GAME.player.py += (dy / dist) * dot * (1 - ROPE_DAMPING);
+      }
+    }
+
+    // Camera follow
+    let targetCameraY = GAME.player.y - H * 0.4;
+    GAME.camera.y += (targetCameraY - GAME.camera.y) * 0.1;
+    GAME.camera.shake *= 0.88;
+
+    // Endless Chunk Spawn
+    while (GAME.player.y + CHUNK_HEIGHT * 2 > GAME.lastChunkY) {
+      GAME.lastChunkY += CHUNK_HEIGHT;
+      generateChunk(GAME.lastChunkY, false);
+      cleanup();
+    }
+
+    // Spikes Collisions
+    GAME.spikes.forEach(s => {
+      let dx = GAME.player.x - s.x;
+      let dy = GAME.player.y - s.y;
+      if (dx * dx + dy * dy < (GAME.player.r + s.r) ** 2) {
+        if (GAME.powerups.shield) {
+          GAME.powerups.shield = false;
+          addParticles(s.x, s.y, '#00ff88', 25);
+          playSound('powerup');
+          s.y = -9999;
+        } else {
+          die();
+        }
+      }
+    });
+
+    // Coins Collisions
+    GAME.coinsObj.forEach(c => {
+      if (c.collected) return;
+      let dx = GAME.player.x - c.x;
+      let dy = GAME.player.y - c.y;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+      let collectRange = GAME.powerups.magnet > 0 ? 160 : (GAME.player.r + c.r);
+
+      if (dist < collectRange) {
+        if (GAME.powerups.magnet > 0 && dist > (GAME.player.r + c.r)) {
+          c.x += (dx / dist) * 400 * dt;
+          c.y += (dy / dist) * 400 * dt;
+        } else {
+          c.collected = true;
+          GAME.coinsCollected++;
+          saveData.coins++;
+          addParticles(c.x, c.y, '#ffdd00', 8);
+          playSound('coin');
+          vibrate(10);
+          saveAll();
+        }
+      }
+    });
+
+    // Wall Bounce
+    if (GAME.player.x < GAME.player.r) {
+      let velX = GAME.player.x - GAME.player.px;
+      GAME.player.x = GAME.player.r;
+      GAME.player.px = GAME.player.x + velX * WALL_BOUNCE;
+      GAME.camera.shake = 5;
+      playSound('wall');
+    }
+    if (GAME.player.x > W - GAME.player.r) {
+      let velX = GAME.player.x - GAME.player.px;
+      GAME.player.x = W - GAME.player.r;
+      GAME.player.px = GAME.player.x + velX * WALL_BOUNCE;
+      GAME.camera.shake = 5;
+      playSound('wall');
+    }
+
+    // Depth calculation
+    const currentDepth = Math.max(0, Math.floor((GAME.player.y - H / 3) / 15));
+    GAME.depth = currentDepth;
+
+    depthEl.textContent = `Depth: ${GAME.depth}m`;
+    coinsEl.textContent = `Coins: ${GAME.coinsCollected}`;
+
+    // Trail
+    GAME.trail.unshift({ x: GAME.player.x, y: GAME.player.y });
+    if (GAME.trail.length > 15) GAME.trail.pop();
+
+    // Particles
+    for (let i = GAME.particles.length - 1; i >= 0; i--) {
+      let p = GAME.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      p.vy += 150 * dt;
+      if (p.life <= 0) GAME.particles.splice(i, 1);
+    }
+
+    // Fall below camera bottom = Death
+    if (GAME.player.y > GAME.camera.y + H + 200) {
+      die();
+    }
+  }
+
+  function cleanup() {
+    if (!GAME) return;
+    const cutoff = GAME.camera.y - CHUNK_HEIGHT * 2;
+    GAME.anchors = GAME.anchors.filter(a => a.y > cutoff);
+    GAME.spikes = GAME.spikes.filter(s => s.y > cutoff);
+    GAME.coinsObj = GAME.coinsObj.filter(c => c.y > cutoff && !c.collected);
+  }
+
+  function addParticles(x, y, color, count) {
+    if (!GAME) return;
+    for (let i = 0; i < count; i++) {
+      let angle = Math.random() * Math.PI * 2;
+      let speed = 80 + Math.random() * 180;
+      GAME.particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.4 + Math.random() * 0.4,
+        color,
+        r: 2 + Math.random() * 3
+      });
+    }
+  }
+
+  function vibrate(ms) {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  }
+
+  function die() {
+    if (!GAME || GAME.status !== 'playing') return;
+    GAME.status = 'dead';
+    GAME.camera.shake = 18;
+    playSound('death');
+    stopAmbient();
+
+    if (GAME.depth > saveData.highScore) {
+      saveData.highScore = GAME.depth;
+    }
+    saveAll();
+
+    finalDepthEl.textContent = `${GAME.depth}m`;
+    finalCoinsEl.textContent = GAME.coinsCollected;
+    finalHighScoreEl.textContent = saveData.highScore;
+
+    setTimeout(() => {
+      stopLoop();
+      gameOverEl.style.display = 'block';
+      hudEl.style.display = 'none';
+      controlsEl.style.display = 'none';
+      pauseBtn.style.display = 'none';
+      shopBtn.style.display = 'none';
+    }, 600);
+    vibrate(150);
+  }
+
+  function draw() {
+    if (!GAME) return;
+
+    ctx.save();
+    
+    // Screen shake
+    if (GAME.camera.shake > 0.5) {
+      ctx.translate(
+        (Math.random() - 0.5) * GAME.camera.shake,
+        (Math.random() - 0.5) * GAME.camera.shake
+      );
+    }
+
+    // Background Gradient
+    let bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#0a0015');
+    bgGrad.addColorStop(1, '#15002a');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Grid lines / Wall details
+    ctx.strokeStyle = 'rgba(0,245,255,0.05)';
+    ctx.lineWidth = 2;
+    let gridOffset = (-GAME.camera.y * 0.5) % 80;
+    for (let y = gridOffset - 80; y < H + 80; y += 80) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    ctx.translate(0, -GAME.camera.y);
+
+    // Anchors
+    GAME.anchors.forEach(a => {
+      if (a.y < GAME.camera.y - 100 || a.y > GAME.camera.y + H + 100) return;
+      ctx.fillStyle = '#00f5ff';
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = '#00f5ff';
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+
+    // Spikes (Hazard Stars)
+    GAME.spikes.forEach(s => {
+      if (s.y < GAME.camera.y - 100 || s.y > GAME.camera.y + H + 100) return;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot + GAME.time * 3);
+
+      ctx.fillStyle = '#ff3d71';
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = '#ff3d71';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        let angle = (i / 8) * Math.PI * 2;
+        let r = i % 2 === 0 ? s.r : s.r * 0.45;
+        let x = Math.cos(angle) * r;
+        let y = Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    });
+
+    // Coins
+    GAME.coinsObj.forEach(c => {
+      if (c.collected || c.y < GAME.camera.y - 100 || c.y > GAME.camera.y + H + 100) return;
+      ctx.fillStyle = '#ffdd00';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#ffdd00';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+
+    // Grapple Beam
+    if (GAME.grapple.active) {
+      ctx.strokeStyle = '#00f5ff';
+      ctx.lineWidth = 3;
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = '#00f5ff';
+      ctx.beginPath();
+      ctx.moveTo(GAME.grapple.x, GAME.grapple.y);
+      ctx.lineTo(GAME.player.x, GAME.player.y);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // Player Trail
+    if (GAME.trail.length > 1) {
+      ctx.strokeStyle = 'rgba(0, 245, 255, 0.3)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      GAME.trail.forEach((t, i) => {
+        if (i === 0) ctx.moveTo(t.x, t.y);
+        else ctx.lineTo(t.x, t.y);
+      });
+      ctx.stroke();
+    }
+
+    // Player Knight
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#00f5ff';
+    ctx.beginPath();
+    ctx.arc(GAME.player.x, GAME.player.y, GAME.player.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Knight Visor Accent
+    ctx.fillStyle = '#00f5ff';
+    ctx.fillRect(GAME.player.x - 6, GAME.player.y - 3, 12, 4);
+
+    // Shield Aura
+    if (GAME.powerups.shield) {
+      ctx.strokeStyle = '#00ff88';
+      ctx.lineWidth = 3;
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = '#00ff88';
+      ctx.beginPath();
+      ctx.arc(GAME.player.x, GAME.player.y, GAME.player.r + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // Particles
+    GAME.particles.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+
+    // Vignette Overlay
+    let vignette = ctx.createRadialGradient(W / 2, H / 2, W * 0.3, W / 2, H / 2, W * 0.8);
+    vignette.addColorStop(0, 'rgba(0,0,0,0)');
+    vignette.addColorStop(1, 'rgba(0,0,0,0.5)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function loop(timestamp) {
+    if (!GAME || GAME.status !== 'playing') {
+      frameId = null;
+      return;
+    }
+
+    let dt = (timestamp - lastTimestamp) / 1000;
+    if (isNaN(dt) || dt <= 0 || dt > 0.1) dt = 0.016;
+    lastTimestamp = timestamp;
+
+    update(dt);
+    draw();
+
+    frameId = requestAnimationFrame(loop);
+  }
+
+  function requestNextFrame() {
+    if (!frameId) {
+      frameId = requestAnimationFrame(loop);
+    }
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+
+  // Initialize
+  loadSave().then(() => {
+    showMenu();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1978 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Desktop OS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<!-- Puter.js SDK -->
+<script src="https://js.puter.com/v2/"></script>
+<style>
+*{ box-sizing:border-box; margin:0; padding:0; }
+html, body{ 
+    width:100%; 
+    height:100dvh; 
+    overflow:hidden; 
+    background:#0b0b14; 
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none; /* Prevent pull-to-refresh and back navigation */
+    touch-action: none; /* Prevent swipe gestures except where explicitly allowed */
+}
+.hidden{ display:none!important; }
+
+/* 
+  DESKTOP OS LAYOUT ARCHITECTURE
+  - desktopScreen: Takes top 90% (height: 90dvh). Apps & windows are restricted entirely within this zone.
+  - taskbar: Takes bottom 10% (height: 10dvh), spans width: 100vw, positioned at bottom: 0.
+*/
+
+#desktopScreen{ 
+    position:absolute; 
+    top:0; 
+    left:0; 
+    width:100vw; 
+    height:90dvh; 
+    background:#0b0b14; 
+    overflow:hidden; 
+    overscroll-behavior: none;
+    touch-action: none;
+}
+
+#desktopLayer{
+    position:absolute; 
+    inset:0;
+    width:100%; 
+    height:100%;
+    background: 
+        radial-gradient(at 0% 0%, rgba(122, 0, 255, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(255, 90, 0, 0.15) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(0, 212, 255, 0.12) 0px, transparent 50%),
+        #0d0e15;
+    overflow:hidden;
+    transition: background 0.5s ease;
+}
+
+/* DESKTOP ICONS */
+#desktopIcons{ position:absolute; left:24px; top:24px; display:flex; flex-direction:column; gap:20px; z-index:5; }
+.d-icon{ 
+    width:84px; 
+    display:flex; 
+    flex-direction:column; 
+    align-items:center; 
+    gap:8px; 
+    background:none; 
+    border:none; 
+    cursor:pointer; 
+    outline: none;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.d-icon:hover { transform: scale(1.08); }
+.d-icon:active { transform: scale(0.95); }
+.d-icon-box{ 
+    width:60px; 
+    height:60px; 
+    border-radius:16px; 
+    background:linear-gradient(135deg, #ff9a00, #ff5a00); 
+    display:flex; 
+    align-items:center; 
+    justify-content:center; 
+    box-shadow:0 8px 20px rgba(255,90,0,0.25); 
+    border:1px solid rgba(255,255,255,0.15); 
+    transition: box-shadow 0.2s ease;
+}
+.d-icon:hover .d-icon-box { box-shadow:0 12px 24px rgba(255,90,0,0.4); }
+.d-icon-label{ 
+    color:rgba(255, 255, 255, 0.9); 
+    font-size:12px; 
+    font-weight:500; 
+    text-align:center; 
+    line-height:1.3; 
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+#popupLayer{ position:absolute; inset:0; pointer-events:none; z-index:500; }
+#popupLayer.active{ pointer-events:auto; }
+#fsBlocker{ position:absolute; inset:0; background:rgba(0,0,0,0.4); display:none; z-index:480; backdrop-filter: blur(4px); transition: all 0.3s ease; }
+#fsBlocker.active{ display:block; }
+
+/* WINDOWS (GLASSMORPHISM) */
+@keyframes winOpen {
+    from { transform: scale(0.95) translateY(15px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+}
+.win{
+    position:absolute; 
+    background: rgba(20, 20, 35, 0.75); 
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; 
+    box-shadow: 0 24px 70px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.1);
+    display:flex; 
+    flex-direction:column; 
+    overflow:hidden;
+    width:44vw; 
+    height:64vh; 
+    min-width:320px; 
+    min-height:260px; 
+    max-width:98vw; 
+    max-height:86dvh;
+    animation: winOpen 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    transform-origin: center center;
+    transition: width 0.15s ease, height 0.15s ease, opacity 0.2s ease;
+}
+.win.popup{ border-color: rgba(157, 0, 255, 0.4); z-index:510!important; }
+.win.fullscreen{ left:0!important; top:0!important; width:100vw!important; height:90dvh!important; max-width:100vw!important; max-height:90dvh!important; border-radius:0!important; z-index:490!important; animation: none; }
+.win.hidden-win{ display:none!important; }
+.win.snapping { transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)!important; }
+
+/* WINDOW TOPBAR */
+.win-topbar{
+    height:48px; 
+    background: rgba(255, 255, 255, 0.03);
+    display:flex; 
+    align-items:center; 
+    justify-content:space-between; 
+    padding:0 20px;
+    cursor:grab; 
+    border-bottom:1px solid rgba(255,255,255,0.06); 
+    user-select:none; 
+    flex:0 0 48px;
+}
+.win-topbar:active { cursor: grabbing; }
+.win-title{ color:#fff; font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing: 0.2px; }
+.win-controls{ display:flex; gap:12px; align-items: center; }
+.win-btn{ 
+    width:20px; 
+    height:20px; 
+    border-radius:50%; 
+    border:none; 
+    display:flex; 
+    align-items:center; 
+    justify-content:center; 
+    cursor:pointer; 
+    position:relative;
+    transition: background 0.2s ease, transform 0.1s ease;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255,255,255,0.1);
+    outline: none;
+}
+.win-btn svg {
+    width: 10px;
+    height: 10px;
+    opacity: 1;
+    transition: opacity 0.2s ease;
+    color: rgba(0,0,0,0.7);
+}
+.win-btn.close{ background:#ff5f56; }
+.win-btn.fs{ background:#27c93f; }
+.win-btn.hide{ background:#ffbd2e; }
+.win-btn.close:hover, .win-btn.close:focus{ background:#ff3b30; transform: scale(1.1); }
+.win-btn.fs:hover, .win-btn.fs:focus{ background:#1cb031; transform: scale(1.1); }
+.win-btn.hide:hover, .win-btn.hide:focus{ background:#e0a824; transform: scale(1.1); }
+.win-btn:active { transform: scale(0.95); }
+
+.win-content{ flex:1; background: rgba(10, 10, 18, 0.4); overflow:hidden; display:flex; flex-direction:column; position:relative; }
+.win-content iframe { width: 100%; height: 100%; border: none; background: #0a0a10; }
+
+/* RESIZE HANDLES */
+.handle{ position:absolute; }
+.handle.n{ top:0; left:8px; right:8px; height:8px; cursor:n-resize; }
+.handle.s{ bottom:0; left:8px; right:8px; height:8px; cursor:s-resize; }
+.handle.e{ right:0; top:8px; bottom:8px; width:8px; cursor:e-resize; }
+.handle.w{ left:0; top:8px; bottom:8px; width:8px; cursor:w-resize; }
+.handle.ne{ top:0; right:0; width:12px; height:12px; cursor:ne-resize; }
+.handle.nw{ top:0; left:0; width:12px; height:12px; cursor:nw-resize; }
+.handle.se{ bottom:0; right:0; width:12px; height:12px; cursor:se-resize; }
+.handle.sw{ bottom:0; left:0; width:12px; height:12px; cursor:sw-resize; }
+
+/* TASKBAR (BOTTOM BAR - EXACTLY 10% SCREEN, FITS ALL X) */
+#taskbar{
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    height: 10dvh;
+    min-height: 56px;
+    max-height: 72px;
+    background: rgba(15, 15, 27, 0.85);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 0 20px;
+    z-index: 1000;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
+}
+
+#taskSearch{ 
+    width: 200px; 
+    height: 40px; 
+    border-radius: 12px; 
+    border: 1px solid rgba(255,255,255,0.08); 
+    background: rgba(255,255,255,0.05); 
+    color: #fff; 
+    padding: 0 14px; 
+    outline: none; 
+    font-size: 13px; 
+    font-family: inherit;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+#taskSearch:focus {
+    border-color: rgba(255, 150, 0, 0.5);
+    background: rgba(255,255,255,0.08);
+    width: 240px;
+}
+
+#taskApps{ 
+    display: flex; 
+    gap: 8px; 
+    align-items: center; 
+    overflow-x: auto; 
+    overflow-y: hidden; 
+    flex: 1;
+    height: 100%;
+    padding: 8px 0;
+    scrollbar-width: none; /* Firefox */
+}
+#taskApps::-webkit-scrollbar { display: none; }
+
+.taskApp{ 
+    height: 38px; 
+    padding: 0 16px; 
+    border-radius: 10px; 
+    background: rgba(255,255,255,0.06); 
+    color: #fff; 
+    border: 1px solid rgba(255,255,255,0.06); 
+    white-space: nowrap; 
+    font-size: 13px; 
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer; 
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    outline: none;
+}
+.taskApp:hover, .taskApp:focus {
+    background: rgba(255,255,255,0.12);
+    transform: translateY(-1px);
+}
+.taskApp.hiddenApp{ 
+    background: rgba(255,150,0,0.15); 
+    border-color: rgba(255,150,0,0.3);
+}
+
+/* SEARCH RESULTS */
+#taskSearchResults{ 
+    position: absolute; 
+    bottom: calc(10dvh + 12px); 
+    left: 20px; 
+    width: 260px; 
+    background: rgba(20, 20, 35, 0.95);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.1); 
+    border-radius: 16px; 
+    display: none; 
+    flex-direction: column; 
+    z-index: 1100; 
+    overflow: hidden; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+#taskSearchResults.active{ 
+    display: flex; 
+    animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes slideUp {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+.searchItem{ 
+    padding: 12px 16px; 
+    color: #fff; 
+    font-size: 13px; 
+    font-weight: 500;
+    border-bottom: 1px solid rgba(255,255,255,0.05); 
+    cursor: pointer; 
+    transition: background 0.2s ease;
+    outline: none;
+}
+.searchItem:hover, .searchItem:focus { background: rgba(255, 150, 0, 0.15); }
+.searchItem:last-child { border-bottom: none; }
+
+/* CUSTOM CURSOR */
+#customCursor {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(255, 150, 0, 0.7);
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s ease, width 0.1s ease, height 0.1s ease;
+    display: none;
+}
+#customCursor.hover { transform: translate(-50%, -50%) scale(1.3); }
+#customCursor.grabbing { 
+    width: 32px; 
+    height: 32px; 
+    background: rgba(255, 150, 0, 0.9);
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+#customCursor.resizing { 
+    width: 36px; 
+    height: 36px; 
+    border-radius: 8px;
+    background: rgba(122, 0, 255, 0.7);
+}
+
+/* FANCY ZONES */
+#zonesOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1000;
+    display: none;
+}
+.zone {
+    position: absolute;
+    border: 2px dashed rgba(255, 150, 0, 0.7);
+    background: rgba(255, 150, 0, 0.15);
+    transition: all 0.2s ease;
+}
+.zone.highlighted {
+    background: rgba(255, 150, 0, 0.4);
+    border: 2px solid #ff9600;
+}
+
+/* CUSTOM KEYBOARD */
+#customKeyboard {
+    position: fixed;
+    bottom: 12dvh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 600px;
+    background: rgba(20, 20, 35, 0.95);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 16px;
+    display: none;
+    flex-direction: column;
+    z-index: 2000;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+.keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.keyboard-key {
+    flex: 1;
+    min-width: 30px;
+    height: 40px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    outline: none;
+}
+.keyboard-key:hover, .keyboard-key:focus {
+    background: rgba(255,255,255,0.2);
+    transform: translateY(-2px);
+}
+.keyboard-key:active {
+    transform: translateY(1px);
+}
+.keyboard-key.space {
+    flex: 3;
+}
+.keyboard-key.backspace {
+    flex: 1.5;
+}
+
+/* HUB SCROLL CONTAINER FIX */
+.container {
+    overscroll-behavior: contain; /* Prevent scroll chaining */
+    -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
+}
+</style>
+</head>
+<body>
+
+<div id="desktopScreen">
+    <div id="desktopLayer">
+        <div id="desktopIcons">
+            <button class="d-icon" id="ultimateHubIcon">
+                <div class="d-icon-box">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+                </div>
+                <span class="d-icon-label">Ultimate Hub</span>
+            </button>
+            <button class="d-icon" id="prostudioIcon">
+                <div class="d-icon-box" style="background:linear-gradient(135deg,#ff00a0,#7a00ff); box-shadow: 0 8px 20px rgba(122,0,255,0.25);">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M12 2L2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                </div>
+                <span class="d-icon-label">ProStudio</span>
+            </button>
+        </div>
+    </div>
+    <div id="popupLayer"></div>
+    <div id="fsBlocker"></div>
+    <div id="zonesOverlay"></div>
+    <div id="customCursor"></div>
+</div>
+
+<div id="customKeyboard">
+    <!-- Keyboard will be generated by JavaScript -->
+</div>
+
+<div id="taskbar">
+    <input id="taskSearch" placeholder="Search apps...">
+    <div id="taskApps"></div>
+    <div id="puterAuthContainer" style="display: flex; align-items: center; gap: 10px; margin-left: auto; flex-shrink: 0;">
+        <button id="puterAuthBtn" class="taskApp" style="background: linear-gradient(135deg, #00c6ff, #0072ff); border: none; box-shadow: 0 4px 12px rgba(0,114,255,0.3);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Sign In with Puter</span>
+        </button>
+    </div>
+    <div id="taskSearchResults"></div>
+</div>
+
+<script>
+function qs(s){ return document.querySelector(s); }
+function qsa(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+
+function makeIcon(type){
+    var NS='http://www.w3.org/2000/svg';
+    var svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('fill','none'); svg.setAttribute('stroke','currentColor'); svg.setAttribute('stroke-linecap','round'); svg.setAttribute('stroke-linejoin','round');
+    if(type==='close'){ svg.setAttribute('stroke-width','2.5'); var p=document.createElementNS(NS,'path'); p.setAttribute('d','M18 6L6 18M6 6l12 12'); svg.appendChild(p); }
+    else if(type==='max'){ svg.setAttribute('stroke-width','2'); var r=document.createElementNS(NS,'rect'); r.setAttribute('x','4'); r.setAttribute('y','4'); r.setAttribute('width','16'); r.setAttribute('height','16'); r.setAttribute('rx','2'); svg.appendChild(r); }
+    else if(type==='min'){ svg.setAttribute('stroke-width','2.5'); var p=document.createElementNS(NS,'path'); p.setAttribute('d','M5 12h14'); svg.appendChild(p); }
+    return svg;
+}
+
+// Input tracking variables
+let lastInputType = 'mouse'; // 'mouse', 'touch', 'controller'
+let focusedInput = null;
+
+var desktopLayer=qs('#desktopLayer'), popupLayer=qs('#popupLayer'), fsBlocker=qs('#fsBlocker'), desktopScreen=qs('#desktopScreen');
+var zonesOverlay = qs('#zonesOverlay'), customCursor = qs('#customCursor');
+var zCounter=30, windows=[], active=null;
+function clamp(v,a,b){ return Math.min(Math.max(v,a),b); }
+
+// Controller state
+let controllerConnected = false;
+let controllerAxes = [0, 0]; // [leftStickX, leftStickY]
+let controllerButtons = {};
+let cursorPosition = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+let cursorSpeed = 5;
+let showZones = false;
+let highlightedZone = null;
+
+// Initialize custom keyboard
+function initCustomKeyboard() {
+    const keyboard = qs('#customKeyboard');
+    const rows = [
+        ['1','2','3','4','5','6','7','8','9','0'],
+        ['q','w','e','r','t','y','u','i','o','p'],
+        ['a','s','d','f','g','h','j','k','l'],
+        ['z','x','c','v','b','n','m'],
+        ['Space', 'Backspace']
+    ];
+    
+    keyboard.innerHTML = '';
+    
+    rows.forEach((row, rowIndex) => {
+        const rowElement = document.createElement('div');
+        rowElement.className = 'keyboard-row';
+        
+        row.forEach(key => {
+            const keyElement = document.createElement('div');
+            keyElement.className = 'keyboard-key';
+            keyElement.textContent = key;
+            
+            if (key === 'Space') {
+                keyElement.classList.add('space');
+                keyElement.textContent = 'Space';
+            } else if (key === 'Backspace') {
+                keyElement.classList.add('backspace');
+                keyElement.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m4 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>';
+            }
+            
+            keyElement.addEventListener('click', () => {
+                if (focusedInput) {
+                    if (key === 'Backspace') {
+                        focusedInput.value = focusedInput.value.slice(0, -1);
+                        focusedInput.dispatchEvent(new Event('input'));
+                    } else if (key === 'Space') {
+                        focusedInput.value += ' ';
+                        focusedInput.dispatchEvent(new Event('input'));
+                    } else {
+                        focusedInput.value += key;
+                        focusedInput.dispatchEvent(new Event('input'));
+                    }
+                }
+            });
+            
+            keyElement.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    keyElement.click();
+                }
+            });
+            
+            rowElement.appendChild(keyElement);
+        });
+        
+        keyboard.appendChild(rowElement);
+    });
+}
+
+// Show/hide custom keyboard based on input type
+function toggleCustomKeyboard(show) {
+    const keyboard = qs('#customKeyboard');
+    if (show && lastInputType === 'controller') {
+        keyboard.style.display = 'flex';
+    } else {
+        keyboard.style.display = 'none';
+        focusedInput = null;
+    }
+}
+
+// Custom cursor functions
+function showCustomCursor() {
+    customCursor.style.display = 'block';
+    updateCursorPosition();
+}
+
+function hideCustomCursor() {
+    customCursor.style.display = 'none';
+}
+
+function updateCursorPosition() {
+    customCursor.style.left = cursorPosition.x + 'px';
+    customCursor.style.top = cursorPosition.y + 'px';
+}
+
+function setCursorState(state) {
+    customCursor.className = '';
+    customCursor.classList.add(state);
+}
+
+// FancyZones functions
+function showZonesOverlay() {
+    zonesOverlay.style.display = 'block';
+    createZones();
+    showZones = true;
+}
+
+function hideZonesOverlay() {
+    zonesOverlay.style.display = 'none';
+    zonesOverlay.innerHTML = '';
+    showZones = false;
+    highlightedZone = null;
+}
+
+function createZones() {
+    zonesOverlay.innerHTML = '';
+    const rect = desktopScreen.getBoundingClientRect();
+    const width = rect.width;
+    const height = rect.height;
+    
+    let zones = [];
+    
+    if (windows.length === 1) {
+        // One window: Full screen with gap
+        zones.push({
+            x: 20,
+            y: 20,
+            width: width - 40,
+            height: height - 40
+        });
+    } else if (windows.length === 2) {
+        // Two windows: 50/50 split
+        zones.push({
+            x: 20,
+            y: 20,
+            width: (width / 2) - 30,
+            height: height - 40
+        }, {
+            x: (width / 2) + 10,
+            y: 20,
+            width: (width / 2) - 30,
+            height: height - 40
+        });
+    } else if (windows.length === 3) {
+        // Three windows: Master half left, two stacked quarters right
+        zones.push({
+            x: 20,
+            y: 20,
+            width: (width / 2) - 30,
+            height: height - 40
+        }, {
+            x: (width / 2) + 10,
+            y: 20,
+            width: (width / 2) - 30,
+            height: (height / 2) - 30
+        }, {
+            x: (width / 2) + 10,
+            y: (height / 2) + 10,
+            width: (width / 2) - 30,
+            height: (height / 2) - 30
+        });
+    } else if (windows.length >= 4) {
+        // Four or more windows: 2x2 grid
+        const zoneWidth = (width / 2) - 30;
+        const zoneHeight = (height / 2) - 30;
+        
+        zones.push({
+            x: 20,
+            y: 20,
+            width: zoneWidth,
+            height: zoneHeight
+        }, {
+            x: width / 2 + 10,
+            y: 20,
+            width: zoneWidth,
+            height: zoneHeight
+        }, {
+            x: 20,
+            y: height / 2 + 10,
+            width: zoneWidth,
+            height: zoneHeight
+        }, {
+            x: width / 2 + 10,
+            y: height / 2 + 10,
+            width: zoneWidth,
+            height: zoneHeight
+        });
+    }
+    
+    zones.forEach((zoneData, index) => {
+        const zone = document.createElement('div');
+        zone.className = 'zone';
+        zone.style.left = zoneData.x + 'px';
+        zone.style.top = zoneData.y + 'px';
+        zone.style.width = zoneData.width + 'px';
+        zone.style.height = zoneData.height + 'px';
+        zone.dataset.index = index;
+        zonesOverlay.appendChild(zone);
+    });
+}
+
+function highlightZoneUnderCursor() {
+    if (!showZones) return;
+    
+    const zones = qsa('.zone');
+    let closestZone = null;
+    let minDistance = Infinity;
+    
+    zones.forEach(zone => {
+        const rect = zone.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const distance = Math.sqrt(
+            Math.pow(cursorPosition.x - centerX, 2) + 
+            Math.pow(cursorPosition.y - centerY, 2)
+        );
+        
+        if (distance < minDistance) {
+            minDistance = distance;
+            closestZone = zone;
+        }
+    });
+    
+    // Remove highlight from all zones
+    zones.forEach(zone => zone.classList.remove('highlighted'));
+    
+    // Highlight the closest zone if it's close enough
+    if (closestZone && minDistance < 100) {
+        closestZone.classList.add('highlighted');
+        highlightedZone = closestZone;
+    } else {
+        highlightedZone = null;
+    }
+}
+
+function snapToZone(win) {
+    if (!highlightedZone) return;
+    
+    const rect = highlightedZone.getBoundingClientRect();
+    const screenRect = desktopScreen.getBoundingClientRect();
+    
+    win.classList.add('snapping');
+    
+    // Adjust for desktopScreen position
+    win.style.left = (rect.left - screenRect.left) + 'px';
+    win.style.top = (rect.top - screenRect.top) + 'px';
+    win.style.width = rect.width + 'px';
+    win.style.height = rect.height + 'px';
+    
+    setTimeout(() => {
+        win.classList.remove('snapping');
+    }, 300);
+}
+
+// Window management with auto-tiling
+function autoTileWindows() {
+    if (windows.length === 0) return;
+    
+    // Hide zones overlay if shown
+    hideZonesOverlay();
+    
+    // Re-tile all windows
+    const rect = desktopScreen.getBoundingClientRect();
+    const width = rect.width;
+    const height = rect.height;
+    
+    if (windows.length === 1) {
+        // One window: Center it
+        const win = windows[0].el;
+        if (!win.classList.contains('fullscreen') && !windows[0].hidden) {
+            win.style.left = '20px';
+            win.style.top = '20px';
+            win.style.width = (width - 40) + 'px';
+            win.style.height = (height - 40) + 'px';
+        }
+    } else if (windows.length === 2) {
+        // Two windows: 50/50 split
+        windows.forEach((w, i) => {
+            if (!w.el.classList.contains('fullscreen') && !w.hidden) {
+                w.el.style.left = (i === 0 ? 20 : width / 2 + 10) + 'px';
+                w.el.style.top = '20px';
+                w.el.style.width = (width / 2 - 30) + 'px';
+                w.el.style.height = (height - 40) + 'px';
+            }
+        });
+    } else if (windows.length === 3) {
+        // Three windows: Master half left, two stacked quarters right
+        windows.forEach((w, i) => {
+            if (!w.el.classList.contains('fullscreen') && !w.hidden) {
+                if (i === 0) {
+                    // Master window
+                    w.el.style.left = '20px';
+                    w.el.style.top = '20px';
+                    w.el.style.width = (width / 2 - 30) + 'px';
+                    w.el.style.height = (height - 40) + 'px';
+                } else {
+                    // Stack windows on the right
+                    w.el.style.left = (width / 2 + 10) + 'px';
+                    w.el.style.top = (i === 1 ? 20 : height / 2 + 10) + 'px';
+                    w.el.style.width = (width / 2 - 30) + 'px';
+                    w.el.style.height = (height / 2 - 30) + 'px';
+                }
+            }
+        });
+    } else if (windows.length >= 4) {
+        // Four or more windows: 2x2 grid
+        const zoneWidth = (width / 2) - 30;
+        const zoneHeight = (height / 2) - 30;
+        
+        windows.forEach((w, i) => {
+            if (!w.el.classList.contains('fullscreen') && !w.hidden) {
+                const row = Math.floor(i / 2);
+                const col = i % 2;
+                
+                w.el.style.left = (col === 0 ? 20 : width / 2 + 10) + 'px';
+                w.el.style.top = (row === 0 ? 20 : height / 2 + 10) + 'px';
+                w.el.style.width = zoneWidth + 'px';
+                w.el.style.height = zoneHeight + 'px';
+            }
+        });
+    }
+}
+
+// Mouse event handlers
+window.addEventListener('mousemove', function(e){
+    // Update cursor position for custom cursor
+    cursorPosition.x = e.clientX;
+    cursorPosition.y = e.clientY;
+    updateCursorPosition();
+    
+    if(!active) return;
+    var win=active.win;
+    if(active.type==='drag'){
+        if(win.classList.contains('fullscreen')) return;
+        
+        // Show zones if shift is pressed
+        if (e.shiftKey && !showZones) {
+            showZonesOverlay();
+        } else if (!e.shiftKey && showZones) {
+            hideZonesOverlay();
+        }
+        
+        // Highlight zone under cursor
+        if (showZones) {
+            highlightZoneUnderCursor();
+        }
+        
+        var nl=active.ox + e.clientX - active.sx;
+        var nt=active.oy + e.clientY - active.sy;
+        nl=clamp(nl, -win.offsetWidth*0.7, desktopScreen.clientWidth-win.offsetWidth*0.3);
+        nt=clamp(nt, 0, desktopScreen.clientHeight-42);
+        win.style.left=nl+'px'; win.style.top=nt+'px';
+    } else {
+        if(win.classList.contains('fullscreen')) return;
+        var d=active.dir;
+        if(d.indexOf('e')>-1) win.style.width=clamp(active.w + e.clientX - active.sx, 320, desktopScreen.clientWidth*0.98)+'px';
+        if(d.indexOf('s')>-1) win.style.height=clamp(active.h + e.clientY - active.sy, 260, desktopScreen.clientHeight*0.95)+'px';
+        if(d.indexOf('w')>-1){ var nw=clamp(active.w - (e.clientX - active.sx), 320, desktopScreen.clientWidth*0.98); win.style.width=nw+'px'; win.style.left=clamp(active.l + (active.w - nw), -win.offsetWidth*0.7, desktopScreen.clientWidth-win.offsetWidth*0.3)+'px'; }
+        if(d.indexOf('n')>-1){ var nh=clamp(active.h - (e.clientY - active.sy), 260, desktopScreen.clientHeight*0.95); win.style.height=nh+'px'; win.style.top=clamp(active.t + (active.h - nh), 0, desktopScreen.clientHeight-42)+'px'; }
+    }
+});
+
+window.addEventListener('touchmove', function(e){
+    // Hide custom cursor on touch
+    hideCustomCursor();
+    
+    if(!active) return;
+    var x=e.touches[0].clientX, y=e.touches[0].clientY;
+    var win=active.win;
+    if(active.type==='drag'){
+        win.style.left=clamp(active.ox + x - active.sx, -win.offsetWidth*0.7, desktopScreen.clientWidth-win.offsetWidth*0.3)+'px';
+        win.style.top=clamp(active.oy + y - active.sy, 0, desktopScreen.clientHeight-42)+'px';
+    } else {
+        var d=active.dir;
+        if(d.indexOf('e')>-1) win.style.width=clamp(active.w + x - active.sx, 320, desktopScreen.clientWidth*0.98)+'px';
+        if(d.indexOf('s')>-1) win.style.height=clamp(active.h + y - active.sy, 260, desktopScreen.clientHeight*0.95)+'px';
+        if(d.indexOf('w')>-1){ var nw=clamp(active.w - (x - active.sx), 320, desktopScreen.clientWidth*0.98); win.style.width=nw+'px'; win.style.left=clamp(active.l + (active.w - nw), -win.offsetWidth*0.7, desktopScreen.clientWidth-win.offsetWidth*0.3)+'px'; }
+        if(d.indexOf('n')>-1){ var nh=clamp(active.h - (y - active.sy), 260, desktopScreen.clientHeight*0.95); win.style.height=nh+'px'; win.style.top=clamp(active.t + (active.h - nh), 0, desktopScreen.clientHeight-42)+'px'; }
+    }
+    if(e.cancelable) e.preventDefault();
+}, {passive:false});
+
+window.addEventListener('mouseup', function(e){
+    if (active && active.type === 'drag' && showZones) {
+        snapToZone(active.win);
+        hideZonesOverlay();
+    }
+    active=null;
+});
+
+window.addEventListener('touchend', function(){
+    active=null;
+});
+
+// Controller support
+window.addEventListener('gamepadconnected', function(e) {
+    controllerConnected = true;
+    showCustomCursor();
+    console.log('Gamepad connected:', e.gamepad.id);
+});
+
+window.addEventListener('gamepaddisconnected', function(e) {
+    controllerConnected = false;
+    if (lastInputType === 'controller') {
+        hideCustomCursor();
+    }
+    console.log('Gamepad disconnected:', e.gamepad.id);
+});
+
+function updateControllerState() {
+    if (!controllerConnected) return;
+    
+    const gamepads = navigator.getGamepads();
+    const gamepad = gamepads[0];
+    
+    if (!gamepad) return;
+    
+    // Update axes (left stick)
+    controllerAxes[0] = gamepad.axes[0]; // Left stick X
+    controllerAxes[1] = gamepad.axes[1]; // Left stick Y
+    
+    // Update buttons
+    gamepad.buttons.forEach((button, index) => {
+        controllerButtons[index] = button.pressed;
+    });
+    
+    // Move cursor with left stick
+    if (Math.abs(controllerAxes[0]) > 0.1 || Math.abs(controllerAxes[1]) > 0.1) {
+        cursorPosition.x += controllerAxes[0] * cursorSpeed;
+        cursorPosition.y += controllerAxes[1] * cursorSpeed;
+        
+        // Keep cursor within bounds
+        cursorPosition.x = clamp(cursorPosition.x, 0, window.innerWidth);
+        cursorPosition.y = clamp(cursorPosition.y, 0, window.innerHeight);
+        
+        updateCursorPosition();
+        
+        // Show zones if left trigger or left bumper is pressed
+        if (controllerButtons[4] || controllerButtons[6]) { // Left bumper or left trigger
+            if (!showZones) showZonesOverlay();
+            highlightZoneUnderCursor();
+        } else if (showZones) {
+            hideZonesOverlay();
+        }
+    }
+    
+    // Request next frame
+    requestAnimationFrame(updateControllerState);
+}
+
+// Start polling controller state
+requestAnimationFrame(updateControllerState);
+
+/* THEMES */
+var themeDefaultCSS = `
+.hub-root {
+    --bg: #11111b;
+    --primary: #ff7a00;
+    --primary-glow: rgba(255, 122, 0, 0.15);
+    --card-bg: rgba(255, 255, 255, 0.03);
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #ffffff;
+    --text-muted: #a6adc8;
+    background: var(--bg);
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.3s ease;
+}
+.hub-root #mainHeading {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    padding: 20px 0 10px;
+    font-size: 20px;
+    letter-spacing: -0.5px;
+}
+.hub-root .container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    margin: 0 16px 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overscroll-behavior: contain; /* Allow scrolling but prevent overscroll actions */
+}
+.hub-root .mainMenuButton {
+    width: 100%;
+    padding: 12px 18px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    text-align: left;
+    outline: none;
+}
+.hub-root .mainMenuButton:hover, .hub-root .mainMenuButton:focus {
+    background: var(--primary-glow);
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(255, 122, 0, 0.15);
+}
+.hub-root .mainMenuButton:active { transform: translateY(0); }
+.hub-root .mainMenuButtonText { color: var(--text); font-size: 14px; font-weight: 600; font-family: 'Inter', sans-serif; }
+.hub-root .theme-label { color: var(--text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin: 12px 4px 4px; }
+`;
+
+var themeFutureCSS = `
+.hub-root {
+    --bg: #05050a;
+    --primary: #00f0ff;
+    --secondary: #ff007f;
+    --primary-glow: rgba(0, 240, 255, 0.15);
+    --secondary-glow: rgba(255, 0, 127, 0.15);
+    --card-bg: rgba(10, 10, 25, 0.6);
+    --border: rgba(0, 240, 255, 0.2);
+    --text: #ffffff;
+    --text-muted: #8b8ba7;
+    background: var(--bg);
+    background-image: radial-gradient(circle at 50% -20%, rgba(0, 240, 255, 0.15), transparent 60%), radial-gradient(circle at 50% 120%, rgba(255, 0, 127, 0.1), transparent 60%);
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.3s ease;
+}
+.hub-root #mainHeading {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 800;
+    color: #fff;
+    text-align: center;
+    padding: 20px 0 10px;
+    font-size: 20px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px var(--primary), 0 0 20px rgba(0, 240, 255, 0.3);
+}
+.hub-root .container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    margin: 0 16px 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.05);
+    backdrop-filter: blur(10px);
+    overscroll-behavior: contain;
+}
+.hub-root .mainMenuButton {
+    width: 100%;
+    padding: 12px 18px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    transition: all 0.2s ease;
+    outline: none;
+}
+.hub-root .mainMenuButton:nth-child(even) { border-left-color: var(--secondary); }
+.hub-root .mainMenuButton:hover, .hub-root .mainMenuButton:focus {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--primary);
+    box-shadow: 0 0 15px var(--primary-glow);
+    transform: translateX(4px);
+}
+.hub-root .mainMenuButton:nth-child(even):hover, .hub-root .mainMenuButton:nth-child(even):focus {
+    border-color: var(--secondary);
+    box-shadow: 0 0 15px var(--secondary-glow);
+}
+.hub-root .mainMenuButtonText { color: var(--text); font-size: 14px; font-weight: 600; letter-spacing: 0.5px; }
+.hub-root .theme-label { color: var(--text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin: 12px 4px 4px; }
+`;
+
+var themeTerminalCSS = `
+.hub-root {
+    --bg: #020202;
+    --primary: #39ff14;
+    --primary-glow: rgba(57, 255, 20, 0.2);
+    --card-bg: rgba(0, 20, 0, 0.4);
+    --border: #39ff14;
+    --text: #39ff14;
+    --text-muted: #209c0b;
+    background: var(--bg);
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    font-family: 'Fira Code', monospace;
+    transition: all 0.3s ease;
+}
+.hub-root #mainHeading {
+    font-family: 'Fira Code', monospace;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    padding: 20px 0 10px;
+    font-size: 18px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px var(--primary-glow);
+}
+.hub-root #mainHeading::before { content: '> '; }
+.hub-root .container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    margin: 0 16px 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: inset 0 0 10px rgba(57, 255, 20, 0.1);
+    overscroll-behavior: contain;
+}
+.hub-root .mainMenuButton {
+    width: 100%;
+    padding: 10px 14px;
+    background: transparent;
+    border: 1px solid rgba(57, 255, 20, 0.4);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    transition: all 0.15s ease;
+    outline: none;
+}
+.hub-root .mainMenuButton:hover, .hub-root .mainMenuButton:focus {
+    background: var(--primary);
+    border-color: var(--primary);
+    box-shadow: 0 0 10px var(--primary-glow);
+}
+.hub-root .mainMenuButton:hover .mainMenuButtonText, .hub-root .mainMenuButton:focus .mainMenuButtonText { color: #000000; }
+.hub-root .mainMenuButtonText { color: var(--text); font-size: 13px; font-weight: 500; font-family: 'Fira Code', monospace; }
+.hub-root .mainMenuButtonText::before { content: '$ '; }
+.hub-root .theme-label { color: var(--text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin: 12px 4px 4px; }
+`;
+
+/* PUTER STORAGE BRIDGE SYSTEM */
+window.puterKVCache = {};
+
+// INDEXEDDB SETUP
+let db;
+let dbInitialized = false;
+
+function initIndexedDB() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+            console.error("IndexedDB not supported");
+            reject("IndexedDB not supported");
+            return;
+        }
+
+        const request = indexedDB.open("DesktopOS_DB", 1);
+
+        request.onerror = function(event) {
+            console.error("IndexedDB initialization error:", event.target.error);
+            reject(event.target.error);
+        };
+
+        request.onsuccess = function(event) {
+            db = event.target.result;
+            dbInitialized = true;
+            console.log("IndexedDB initialized successfully");
+            resolve(db);
+        };
+
+        request.onupgradeneeded = function(event) {
+            db = event.target.result;
+            
+            // Create object stores if they don't exist
+            if (!db.objectStoreNames.contains("keyValueStore")) {
+                const keyValueStore = db.createObjectStore("keyValueStore", { keyPath: "id" });
+                keyValueStore.createIndex("appName", "appName", { unique: false });
+                keyValueStore.createIndex("key", "key", { unique: false });
+            }
+            
+            if (!db.objectStoreNames.contains("appData")) {
+                const appDataStore = db.createObjectStore("appData", { keyPath: "id" });
+                appDataStore.createIndex("appName", "appName", { unique: false });
+            }
+        };
+    });
+}
+
+// Helper function to generate ID for storage
+function generateStorageId(appName, key) {
+    return `${appName}::${key}`;
+}
+
+// IndexedDB operations
+async function writeToIndexedDB(appName, key, value) {
+    if (!dbInitialized) {
+        console.warn("IndexedDB not initialized");
+        return;
+    }
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(["keyValueStore"], "readwrite");
+        const store = transaction.objectStore("keyValueStore");
+        const request = store.put({
+            id: generateStorageId(appName, key),
+            appName: appName,
+            key: key,
+            value: value,
+            timestamp: Date.now()
+        });
+
+        request.onsuccess = function() {
+            resolve();
+        };
+
+        request.onerror = function(event) {
+            console.error("Error writing to IndexedDB:", event.target.error);
+            reject(event.target.error);
+        };
+    });
+}
+
+async function readFromIndexedDB(appName, key) {
+    if (!dbInitialized) {
+        console.warn("IndexedDB not initialized");
+        return null;
+    }
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(["keyValueStore"], "readonly");
+        const store = transaction.objectStore("keyValueStore");
+        const request = store.get(generateStorageId(appName, key));
+
+        request.onsuccess = function(event) {
+            const result = event.target.result;
+            resolve(result ? result.value : null);
+        };
+
+        request.onerror = function(event) {
+            console.error("Error reading from IndexedDB:", event.target.error);
+            reject(event.target.error);
+        };
+    });
+}
+
+async function removeFromIndexedDB(appName, key) {
+    if (!dbInitialized) {
+        console.warn("IndexedDB not initialized");
+        return;
+    }
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(["keyValueStore"], "readwrite");
+        const store = transaction.objectStore("keyValueStore");
+        const request = store.delete(generateStorageId(appName, key));
+
+        request.onsuccess = function() {
+            resolve();
+        };
+
+        request.onerror = function(event) {
+            console.error("Error removing from IndexedDB:", event.target.error);
+            reject(event.target.error);
+        };
+    });
+}
+
+async function getAllKeysFromIndexedDB(appName) {
+    if (!dbInitialized) {
+        console.warn("IndexedDB not initialized");
+        return [];
+    }
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(["keyValueStore"], "readonly");
+        const store = transaction.objectStore("keyValueStore");
+        const index = store.index("appName");
+        const request = index.getAllKeys(IDBKeyRange.only(appName));
+
+        request.onsuccess = function(event) {
+            const keys = event.target.result.map(id => id.split("::")[1]);
+            resolve(keys);
+        };
+
+        request.onerror = function(event) {
+            console.error("Error getting keys from IndexedDB:", event.target.error);
+            reject(event.target.error);
+        };
+    });
+}
+
+async function clearAppDataFromIndexedDB(appName) {
+    if (!dbInitialized) {
+        console.warn("IndexedDB not initialized");
+        return;
+    }
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(["keyValueStore"], "readwrite");
+        const store = transaction.objectStore("keyValueStore");
+        const index = store.index("appName");
+        const request = index.openCursor(IDBKeyRange.only(appName));
+
+        request.onsuccess = function(event) {
+            const cursor = event.target.result;
+            if (cursor) {
+                cursor.delete();
+                cursor.continue();
+            }
+        };
+
+        transaction.oncomplete = function() {
+            resolve();
+        };
+
+        transaction.onerror = function(event) {
+            console.error("Error clearing app data from IndexedDB:", event.target.error);
+            reject(event.target.error);
+        };
+    });
+}
+
+async function initPuterStorage() {
+    if (typeof puter === 'undefined' || !puter.auth.isSignedIn()) return;
+    try {
+        const keys = await puter.kv.list();
+        for (const item of keys) {
+            const parts = item.key.split('::');
+            if (parts.length >= 2) {
+                const appName = parts[0];
+                const key = parts.slice(1).join('::');
+                if (!window.puterKVCache[appName]) window.puterKVCache[appName] = {};
+                window.puterKVCache[appName][key] = item.value;
+            }
+        }
+    } catch (e) {
+        console.error("Failed to load Puter KV:", e);
+    }
+}
+
+window.writeToPuterKV = async function(appName, key, value) {
+    if (!window.puterKVCache[appName]) window.puterKVCache[appName] = {};
+    window.puterKVCache[appName][key] = value;
+    
+    // Save to IndexedDB for persistence
+    try {
+        await writeToIndexedDB(appName, key, value);
+    } catch (e) {
+        console.error("IndexedDB write failed:", e);
+    }
+    
+    if (typeof puter !== 'undefined' && puter.auth.isSignedIn()) {
+        try {
+            await puter.kv.set(`${appName}::${key}`, value);
+        } catch (e) {
+            console.error("Puter KV set failed:", e);
+        }
+    } else {
+        localStorage.setItem(`${appName}::${key}`, value);
+    }
+};
+
+window.removeFromPuterKV = async function(appName, key) {
+    if (window.puterKVCache[appName]) {
+        delete window.puterKVCache[appName][key];
+    }
+    
+    // Remove from IndexedDB
+    try {
+        await removeFromIndexedDB(appName, key);
+    } catch (e) {
+        console.error("IndexedDB remove failed:", e);
+    }
+    
+    if (typeof puter !== 'undefined' && puter.auth.isSignedIn()) {
+        try {
+            await puter.kv.del(`${appName}::${key}`);
+        } catch (e) {
+            console.error("Puter KV delete failed:", e);
+        }
+    } else {
+        localStorage.removeItem(`${appName}::${key}`);
+    }
+};
+
+// Storage Proxy Injection for Iframes
+function injectStorageProxy(iframeWin, appName) {
+    try {
+        const parentWin = window;
+        
+        if (!parentWin.puterKVCache[appName]) {
+            parentWin.puterKVCache[appName] = {};
+            // Fallback to parent's local storage
+            for (let i = 0; i < parentWin.localStorage.length; i++) {
+                const localKey = parentWin.localStorage.key(i);
+                if (localKey.startsWith(`${appName}::`)) {
+                    const key = localKey.substring(appName.length + 2);
+                    parentWin.puterKVCache[appName][key] = parentWin.localStorage.getItem(localKey);
+                }
+            }
+            
+            // Load from IndexedDB as well
+            getAllKeysFromIndexedDB(appName).then(async (keys) => {
+                for (const key of keys) {
+                    const value = await readFromIndexedDB(appName, key);
+                    if (value !== null) {
+                        parentWin.puterKVCache[appName][key] = value;
+                    }
+                }
+            }).catch(e => {
+                console.error("Failed to load from IndexedDB:", e);
+            });
+        }
+
+        const iframeStorageProto = iframeWin.Storage.prototype;
+
+        iframeStorageProto.getItem = function(key) {
+            const val = parentWin.puterKVCache[appName][key];
+            return val !== undefined ? val : null;
+        };
+
+        iframeStorageProto.setItem = function(key, value) {
+            const strVal = String(value);
+            parentWin.writeToPuterKV(appName, key, strVal);
+        };
+
+        iframeStorageProto.removeItem = function(key) {
+            parentWin.removeFromPuterKV(appName, key);
+        };
+
+        iframeStorageProto.clear = function() {
+            const keys = Object.keys(parentWin.puterKVCache[appName] || {});
+            keys.forEach(key => {
+                parentWin.removeFromPuterKV(appName, key);
+            });
+            
+            // Clear IndexedDB data for this app
+            clearAppDataFromIndexedDB(appName).catch(e => {
+                console.error("Failed to clear IndexedDB data:", e);
+            });
+        };
+
+        Object.defineProperty(iframeStorageProto, 'length', {
+            get: function() {
+                return Object.keys(parentWin.puterKVCache[appName] || {}).length;
+            },
+            configurable: true
+        });
+
+        iframeStorageProto.key = function(index) {
+            const keys = Object.keys(parentWin.puterKVCache[appName] || {});
+            return keys[index] !== undefined ? keys[index] : null;
+        };
+
+    } catch (e) {
+        console.warn("Could not inject storage proxy (likely cross-origin iframe):", e);
+    }
+}
+
+// Override Parent Window Storage to use Puter KV and IndexedDB
+function overrideParentStorage() {
+    const appName = "DesktopOS";
+    const originalGetItem = Storage.prototype.getItem;
+    const originalSetItem = Storage.prototype.setItem;
+    const originalRemoveItem = Storage.prototype.removeItem;
+    const originalClear = Storage.prototype.clear;
+
+    Storage.prototype.getItem = function(key) {
+        if (this === window.localStorage) {
+            const val = window.puterKVCache[appName]?.[key];
+            return val !== undefined ? val : null;
+        }
+        return originalGetItem.apply(this, arguments);
+    };
+
+    Storage.prototype.setItem = function(key, value) {
+        if (this === window.localStorage) {
+            const strVal = String(value);
+            window.writeToPuterKV(appName, key, strVal);
+            return;
+        }
+        originalSetItem.apply(this, arguments);
+    };
+
+    Storage.prototype.removeItem = function(key) {
+        if (this === window.localStorage) {
+            window.removeFromPuterKV(appName, key);
+            return;
+        }
+        originalRemoveItem.apply(this, arguments);
+    };
+
+    Storage.prototype.clear = function() {
+        if (this === window.localStorage) {
+            const keys = Object.keys(window.puterKVCache[appName] || {});
+            keys.forEach(key => {
+                window.removeFromPuterKV(appName, key);
+            });
+            
+            // Clear IndexedDB data for this app
+            clearAppDataFromIndexedDB(appName).catch(e => {
+                console.error("Failed to clear IndexedDB data:", e);
+            });
+            
+            return;
+        }
+        originalClear.apply(this, arguments);
+    };
+
+    Object.defineProperty(Storage.prototype, 'length', {
+        get: function() {
+            if (this === window.localStorage) {
+                return Object.keys(window.puterKVCache[appName] || {}).length;
+            }
+            return 0;
+        },
+        configurable: true
+    });
+}
+
+overrideParentStorage();
+
+function createWindow(opts){
+    var title=opts.title||'Window', src=opts.src||'', isPopup=opts.isPopup||false, isHub=opts.isHub||false;
+    var id='w_'+Date.now()+'_'+Math.floor(Math.random()*900);
+    var win=document.createElement('div'); win.className='win'+(isPopup?' popup':'');
+    win.style.left=(10+Math.random()*15)+'vw'; win.style.top=(5+Math.random()*10)+'vh';
+    win.style.width=isHub?'440px':'600px'; win.style.height=isHub?'560px':'420px';
+    win.style.zIndex=++zCounter;
+
+    var topbar=document.createElement('div'); topbar.className='win-topbar';
+    var titleEl=document.createElement('span'); titleEl.className='win-title'; titleEl.textContent=title;
+    var ctrls=document.createElement('div'); ctrls.className='win-controls';
+    var bMin=document.createElement('button'); bMin.className='win-btn hide'; bMin.appendChild(makeIcon('min'));
+    var bMax=document.createElement('button'); bMax.className='win-btn fs'; bMax.appendChild(makeIcon('max'));
+    var bClose=document.createElement('button'); bClose.className='win-btn close'; bClose.appendChild(makeIcon('close'));
+    ctrls.appendChild(bMin); ctrls.appendChild(bMax); ctrls.appendChild(bClose);
+    topbar.appendChild(titleEl); topbar.appendChild(ctrls);
+
+    var content=document.createElement('div'); content.className='win-content';
+
+    if(src){
+        var iframe = document.createElement('iframe');
+        iframe.src = src;
+        iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+        content.appendChild(iframe);
+        
+        // Inject Puter Storage Proxy
+        const inject = () => {
+            injectStorageProxy(iframe.contentWindow, title);
+        };
+        iframe.addEventListener('load', inject);
+        setTimeout(inject, 50);
+    } else if(isHub){
+        var root=document.createElement('div'); root.className='hub-root';
+        var styleTag=document.createElement('style'); styleTag.textContent=themeDefaultCSS;
+        root.appendChild(styleTag);
+
+        var heading=document.createElement('h1'); heading.id='mainHeading'; heading.textContent='The Ultimate Hub';
+        var container=document.createElement('div'); container.className='container';
+
+        var mainPage=document.createElement('div'); mainPage.style.display='flex'; mainPage.style.flexDirection='column'; mainPage.style.gap='10px'; mainPage.style.width='100%';
+        var gamesPage=document.createElement('div'); gamesPage.style.display='none'; gamesPage.style.flexDirection='column'; gamesPage.style.gap='10px'; gamesPage.style.width='100%';
+        var toolsPage=document.createElement('div'); toolsPage.style.display='none'; toolsPage.style.flexDirection='column'; toolsPage.style.gap='10px'; toolsPage.style.width='100%';
+        var aiPage=document.createElement('div'); aiPage.style.display='none'; aiPage.style.flexDirection='column'; aiPage.style.gap='10px'; aiPage.style.width='100%';
+        var launchersPage=document.createElement('div'); launchersPage.style.display='none'; launchersPage.style.flexDirection='column'; launchersPage.style.gap='10px'; launchersPage.style.width='100%';
+        var settingsPage=document.createElement('div'); settingsPage.style.display='none'; settingsPage.style.flexDirection='column'; settingsPage.style.gap='10px'; settingsPage.style.width='100%';
+
+        function hubBtn(text, cb){
+            var b=document.createElement('button'); b.className='mainMenuButton';
+            var p=document.createElement('p'); p.className='mainMenuButtonText'; p.textContent=text;
+            b.appendChild(p); b.addEventListener('click', cb); 
+            b.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    cb();
+                }
+            });
+            return b;
+        }
+        function showPage(hideArr, showEl){
+            hideArr.forEach(function(el){ el.style.display='none'; });
+            showEl.style.display='flex';
+        }
+
+        mainPage.appendChild(hubBtn('Gaming Hub', function(){ showPage([mainPage, launchersPage], gamesPage); }));
+        mainPage.appendChild(hubBtn('Tools Hub', function(){ showPage([mainPage, launchersPage], toolsPage); }));
+        mainPage.appendChild(hubBtn('AI Hub', function(){ showPage([mainPage, launchersPage], aiPage); }));
+        mainPage.appendChild(hubBtn('Launchers', function(){ showPage([mainPage, gamesPage, toolsPage, aiPage], launchersPage); }));
+        mainPage.appendChild(hubBtn('ProStudio IDE', function(){ createWindow({title:'ProStudio', src:'prostudio.html'}); }));
+        mainPage.appendChild(hubBtn('iFrame Browser', function(){ createWindow({title:'iFrame Browser', src:'iframebrowser.html'}); }));
+        mainPage.appendChild(hubBtn('Settings', function(){ showPage([mainPage, gamesPage, toolsPage, aiPage, launchersPage], settingsPage); }));
+
+        gamesPage.appendChild(hubBtn('← Back', function(){ showPage([gamesPage, toolsPage, aiPage, launchersPage, settingsPage], mainPage); }));
+        gamesPage.appendChild(hubBtn('Neon Driver', function(){ createWindow({title:'Neon Driver', src:'neonDriver.html'}); }));
+        gamesPage.appendChild(hubBtn('Neon Leap', function(){ createWindow({title:'Neon Leap', src:'neonLeap.html'}); }));
+        gamesPage.appendChild(hubBtn('Neon Blaster', function(){ createWindow({title:'Neon Blaster', src:'neonBlaster.html'}); }));
+        gamesPage.appendChild(hubBtn('Grapple Knight', function(){ createWindow({title:'Grapple Knight', src:'grappleKnight.html'}); }));
+        gamesPage.appendChild(hubBtn('Neon Clicker', function(){ createWindow({title:'Neon Clicker', src:'neonClicker.html'}); }));
+        gamesPage.appendChild(hubBtn('Gridshift', function(){ createWindow({title:'Gridshift', src:'Gridshift.html'}); }));
+        gamesPage.appendChild(hubBtn('Numble', function(){ createWindow({title:'Numble', src:'Numble.html'}); }));
+        gamesPage.appendChild(hubBtn('Minesweeper', function(){ createWindow({title:'Minesweeper', src:'Minesweeper.html'}); }));
+        gamesPage.appendChild(hubBtn('Chess', function(){ createWindow({title:'Chess', src:'Chess.html'}); }));
+        gamesPage.appendChild(hubBtn('Pizza Speed Order', function(){ createWindow({title:'Pizza Speed Order', src:'PizzaSpeedOrder.html'}); }));
+        gamesPage.appendChild(hubBtn('Are you smarter than a 5th grader?', function(){ createWindow({title:'Are you smarter than a 5th grader?', src:'smarterThan5thGrader.html'}); }));
+        gamesPage.appendChild(hubBtn('Stabfish', function(){ createWindow({title:'Stabfish', src:'stabFish.html'}); }));
+        gamesPage.appendChild(hubBtn('Blookcafe', function(){ createWindow({title:'Blookcafe', src:'blookCafe.html'}); }));
+
+        toolsPage.appendChild(hubBtn('← Back', function(){ showPage([gamesPage, toolsPage, aiPage, launchersPage, settingsPage], mainPage); }));
+        toolsPage.appendChild(hubBtn('iFrame Browser', function(){ createWindow({title:'iFrame Browser', src:'iframebrowser'}); }));
+        toolsPage.appendChild(hubBtn('Aether Weather', function(){ createWindow({title:'Aether Weather', src:'weather.html'}); }));
+        toolsPage.appendChild(hubBtn('HTML File Maker', function(){ createWindow({title:'HTML File Maker', src:'htmlFiler.html'}); }));
+        toolsPage.appendChild(hubBtn('Ciphervault Pro', function(){ createWindow({title:'Ciphervault Pro', src:'Cipher.html'}); }));
+        toolsPage.appendChild(hubBtn('Pixel Art Studio', function(){ createWindow({title:'Pixel Art Studio', src:'pixelStudio.html'}); }));
+        toolsPage.appendChild(hubBtn('ProStudio', function(){ createWindow({title:'ProStudio', src:'prostudio.html'}); }));
+
+        aiPage.appendChild(hubBtn('← Back', function(){ showPage([gamesPage, toolsPage, aiPage, launchersPage, settingsPage], mainPage); }));
+        aiPage.appendChild(hubBtn('Homie', function(){ createWindow({title:'Homie', src:'homie.html'}); }));
+        aiPage.appendChild(hubBtn('Coder', function(){ createWindow({title:'Coder', src:'coder.html'}); }));
+
+        launchersPage.appendChild(hubBtn('← Back', function(){ showPage([gamesPage, toolsPage, aiPage, launchersPage, settingsPage], mainPage); }));
+        launchersPage.appendChild(hubBtn('Bloxd.io', function(){ createWindow({title:'Bloxd.io', src:'https://bloxd.io'}); }));
+        launchersPage.appendChild(hubBtn('Bloxdrinth Fixed Launcher', function(){ createWindow({title:'Bloxdrinth Launcher', src:'blxdrnth.html'}); }));
+        launchersPage.appendChild(hubBtn('Minecraft 1.8.8', function(){ createWindow({title:'Minecraft 1.8.8', src:'mc.html'}); }));
+
+        settingsPage.appendChild(hubBtn('← Back', function(){ showPage([gamesPage, toolsPage, aiPage, launchersPage, settingsPage], mainPage); }));
+
+        var themesLabel=document.createElement('p'); themesLabel.className='theme-label'; themesLabel.textContent='Themes';
+        settingsPage.appendChild(themesLabel);
+        settingsPage.appendChild(hubBtn('Default Theme', function(){ styleTag.textContent=themeDefaultCSS; }));
+        settingsPage.appendChild(hubBtn('Future Theme', function(){ styleTag.textContent=themeFutureCSS; }));
+        settingsPage.appendChild(hubBtn('Terminal Theme', function(){ styleTag.textContent=themeTerminalCSS; }));
+
+        var winLabel=document.createElement('p'); winLabel.className='theme-label'; winLabel.textContent='Window Settings';
+        settingsPage.appendChild(winLabel);
+        settingsPage.appendChild(hubBtn('+ Add Window', function(){ createWindow({title:'Window '+(windows.length+1)}); }));
+        settingsPage.appendChild(hubBtn('+ Add Popup', function(){ createWindow({title:'Popup '+(windows.length+1), isPopup:true}); }));
+        settingsPage.appendChild(hubBtn('Close All Windows', function(){ for(var i=0;i<windows.length;i++){ if(windows[i].el.parentNode) windows[i].el.parentNode.removeChild(windows[i].el); } windows=[]; renderTaskbar(); fsBlocker.classList.remove('active'); popupLayer.classList.remove('active'); }));
+
+        container.appendChild(mainPage); container.appendChild(gamesPage); container.appendChild(toolsPage); container.appendChild(aiPage); container.appendChild(launchersPage); container.appendChild(settingsPage);
+        root.appendChild(heading); root.appendChild(container);
+        content.appendChild(root);
+    } else {
+        content.innerHTML='<div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding: 24px; text-align: center;"><div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(255,150,0,0.1); display: flex; align-items: center; justify-content: center; color: #ff9600; margin-bottom: 8px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></div><div style="font-size:18px; font-weight: 600; color:#fff;">'+title+'</div><div style="font-size:13px; color:rgba(255,255,255,0.5); line-height: 1.5;">This application is running via iframe sandboxing.</div></div>';
+        content.style.display='flex'; content.style.alignItems='center'; content.style.justifyContent='center';
+    }
+
+    win.appendChild(topbar); win.appendChild(content);
+    ['n','s','e','w','ne','nw','se','sw'].forEach(function(h){ var d=document.createElement('div'); d.className='handle '+h; win.appendChild(d); });
+
+    if(isPopup){ popupLayer.appendChild(win); popupLayer.classList.add('active'); }
+    else { desktopLayer.appendChild(win); }
+
+    var obj={id:id, el:win, title:title, hidden:false};
+    windows.push(obj);
+
+    bClose.addEventListener('click', function(e){ e.stopPropagation(); removeWindow(id); });
+    bMin.addEventListener('click', function(e){
+        e.stopPropagation();
+        if(win.classList.contains('fullscreen')){ win.classList.remove('fullscreen'); fsBlocker.classList.remove('active'); for(var j=0;j<windows.length;j++) windows[j].el.style.pointerEvents='auto'; }
+        hideWindow(id);
+    });
+    bMax.addEventListener('click', function(e){ e.stopPropagation(); toggleFullscreen(id); });
+    win.addEventListener('mousedown', function(){ win.style.zIndex=++zCounter; });
+
+    topbar.addEventListener('mousedown', function(e){
+        if(e.target.closest('.win-btn')) return;
+        setCursorState('grabbing');
+        active={type:'drag', win:win, sx:e.clientX, sy:e.clientY, ox:win.offsetLeft, oy:win.offsetTop};
+        win.style.zIndex=++zCounter; e.preventDefault();
+    });
+    topbar.addEventListener('touchstart', function(e){
+        if(e.target.closest('.win-btn')) return;
+        active={type:'drag', win:win, sx:e.touches[0].clientX, sy:e.touches[0].clientY, ox:win.offsetLeft, oy:win.offsetTop};
+        win.style.zIndex=++zCounter;
+    }, {passive:false});
+
+    var handles=win.querySelectorAll('.handle');
+    Array.prototype.forEach.call(handles, function(h){
+        h.addEventListener('mousedown', function(e){
+            var r=win.getBoundingClientRect();
+            active={type:'resize', win:win, dir:h.classList[1], sx:e.clientX, sy:e.clientY, w:r.width, h:r.height, l:r.left, t:r.top};
+            setCursorState('resizing');
+            e.stopPropagation(); e.preventDefault();
+        });
+        h.addEventListener('touchstart', function(e){
+            var r=win.getBoundingClientRect();
+            active={type:'resize', win:win, dir:h.classList[1], sx:e.touches[0].clientX, sy:e.touches[0].clientY, w:r.width, h:r.height, l:r.left, t:r.top};
+            e.stopPropagation();
+        }, {passive:false});
+    });
+
+    // Add keyboard navigation support for window buttons
+    bClose.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            bClose.click();
+        }
+    });
+    bMin.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            bMin.click();
+        }
+    });
+    bMax.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            bMax.click();
+        }
+    });
+
+    // Focus management for window buttons
+    bClose.setAttribute('tabindex', '0');
+    bMin.setAttribute('tabindex', '0');
+    bMax.setAttribute('tabindex', '0');
+
+    renderTaskbar();
+    
+    // Auto-tile windows when a new one is created
+    setTimeout(autoTileWindows, 100);
+    
+    return obj;
+}
+
+function removeWindow(id){
+    for(var i=0;i<windows.length;i++){
+        if(windows[i].id===id){
+            var wasFs=windows[i].el.classList.contains('fullscreen');
+            if(windows[i].el.parentNode) windows[i].el.parentNode.removeChild(windows[i].el);
+            windows.splice(i,1);
+            if(wasFs) checkFs(); break;
+        }
+    }
+    renderTaskbar();
+    autoTileWindows();
+}
+function hideWindow(id){
+    for(var i=0;i<windows.length;i++){
+        if(windows[i].id===id){
+            if(windows[i].el.classList.contains('fullscreen')){ windows[i].el.classList.remove('fullscreen'); checkFs(); }
+            windows[i].hidden=true; windows[i].el.classList.add('hidden-win');
+        }
+    }
+    renderTaskbar();
+    autoTileWindows();
+}
+function unhideWindow(id){
+    for(var i=0;i<windows.length;i++){
+        if(windows[i].id===id){ 
+            windows[i].hidden=false; 
+            windows[i].el.classList.remove('hidden-win'); 
+            windows[i].el.style.zIndex=++zCounter; 
+            
+            // Position the window if it was auto-hidden
+            if (windows[i].el.style.left === '' || windows[i].el.style.top === '') {
+                windows[i].el.style.left = (10+Math.random()*15)+'vw';
+                windows[i].el.style.top = (5+Math.random()*10)+'vh';
+            }
+        }
+    }
+    renderTaskbar();
+    autoTileWindows();
+}
+function toggleFullscreen(id){
+    for(var i=0;i<windows.length;i++){
+        if(windows[i].id===id){
+            if(windows[i].el.classList.contains('fullscreen')){
+                windows[i].el.classList.remove('fullscreen'); fsBlocker.classList.remove('active');
+                for(var j=0;j<windows.length;j++) windows[j].el.style.pointerEvents='auto';
+            } else {
+                for(var j=0;j<windows.length;j++) windows[j].el.classList.remove('fullscreen');
+                windows[i].el.classList.add('fullscreen'); windows[i].el.style.zIndex=490; fsBlocker.classList.add('active');
+                for(var j=0;j<windows.length;j++){ if(windows[j].id!==id) windows[j].el.style.pointerEvents='none'; }
+            }
+        }
+    }
+}
+function checkFs(){ var has=false; for(var i=0;i<windows.length;i++) if(windows[i].el.classList.contains('fullscreen')) has=true; if(!has){ fsBlocker.classList.remove('active'); for(var i=0;i<windows.length;i++) windows[i].el.style.pointerEvents='auto'; } }
+fsBlocker.addEventListener('click', function(){ for(var i=0;i<windows.length;i++) windows[i].el.classList.remove('fullscreen'); checkFs(); });
+
+var taskApps=qs('#taskApps');
+function renderTaskbar(){
+    taskApps.innerHTML='';
+    for(var i=0;i<windows.length;i++){
+        (function(w){
+            var b=document.createElement('button'); b.className='taskApp'+(w.hidden?' hiddenApp':''); b.textContent=w.title;
+            b.setAttribute('tabindex', '0'); // Make focusable
+            b.addEventListener('click', function(){ 
+                if(w.hidden) unhideWindow(w.id); 
+                else {
+                    w.el.style.zIndex=++zCounter;
+                    // Bring window to front visually
+                    w.el.style.transform = 'scale(1.02)';
+                    setTimeout(() => {
+                        w.el.style.transform = '';
+                    }, 200);
+                }
+            });
+            b.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    b.click();
+                }
+            });
+            taskApps.appendChild(b);
+        })(windows[i]);
+    }
+}
+var APPS=[
+    'Neon Driver','Neon Leap','Neon Blaster','Grapple Knight','Neon Clicker','Gridshift','Numble','Minesweeper','Chess','Pizza Speed Order','Are you smarter than a 5th grader?','Stabfish','Blookcafe',
+    'iFrame Browser','Aether weather','HTML file maker','Ciphervault Pro','Pixel art studio','ProStudio',
+    'Homie','Coder',
+    'Ultimate Hub',
+    'Bloxd.io', 'Bloxdrinth Fixed Launcher', 'Minecraft 1.8.8'
+];
+var taskSearch=qs('#taskSearch'), searchResults=qs('#taskSearchResults');
+function fuzzy(q,t){ q=q.toLowerCase(); t=t.toLowerCase(); if(t===q) return 100; if(t.indexOf(q)===0) return 90; if(t.indexOf(q)>-1) return 80-t.indexOf(q); var qi=0,s=0; for(var i=0;i<t.length&&qi<q.length;i++){ if(t[i]===q[qi]){ s+=5; qi++; } } return qi===q.length?s:0; }
+taskSearch.addEventListener('input', function(){
+    var q=this.value.trim(); if(!q){ searchResults.classList.remove('active'); return; }
+    var scored=[]; for(var i=0;i<APPS.length;i++){ var s=fuzzy(q, APPS[i]); if(s>0) scored.push({title:APPS[i]}); }
+    searchResults.innerHTML='';
+    for(var i=0;i<scored.length;i++){
+        var div=document.createElement('div'); div.className='searchItem'; div.textContent=scored[i].title;
+        div.setAttribute('tabindex', '0'); // Make focusable
+        (function(t){ 
+            div.addEventListener('click', function(){ 
+                if(t==='Ultimate Hub') createWindow({title:'The Ultimate Hub', isHub:true}); 
+                else if(t==='iFrame Browser' || t==='iFrame browser') createWindow({title:'iFrame Browser', src:'iframebrowser'});
+                else if(t==='Neon Driver') createWindow({title:'Neon Driver', src:'neonDriver.html'});
+                else if(t==='Neon Leap') createWindow({title:'Neon Leap', src:'neonLeap.html'});
+                else if(t==='Neon Blaster') createWindow({title:'Neon Blaster', src:'neonBlaster.html'});
+                else if(t==='Grapple Knight') createWindow({title:'Grapple Knight', src:'grappleKnight.html'});
+                else if(t==='Neon Clicker') createWindow({title:'Neon Clicker', src:'neonClicker.html'});
+                else if(t==='Gridshift') createWindow({title:'Gridshift', src:'Gridshift.html'});
+                else if(t==='Numble') createWindow({title:'Numble', src:'Numble.html'});
+                else if(t==='Minesweeper') createWindow({title:'Minesweeper', src:'Minesweeper.html'});
+                else if(t==='Chess') createWindow({title:'Chess', src:'Chess.html'});
+                else if(t==='Pizza Speed Order') createWindow({title:'Pizza Speed Order', src:'PizzaSpeedOrder.html'});
+                else if(t==='Are you smarter than a 5th grader?') createWindow({title:'Are you smarter than a 5th grader?', src:'smarterThan5thGrader.html'});
+                else if(t==='Stabfish') createWindow({title:'Stabfish', src:'stabFish.html'});
+                else if(t==='Blookcafe') createWindow({title:'Blookcafe', src:'blookCafe.html'});
+                else if(t==='Aether weather') createWindow({title:'Aether Weather', src:'weather.html'});
+                else if(t==='HTML file maker') createWindow({title:'HTML File Maker', src:'htmlFiler.html'});
+                else if(t==='Ciphervault Pro') createWindow({title:'Ciphervault Pro', src:'Cipher.html'});
+                else if(t==='Pixel art studio') createWindow({title:'Pixel Art Studio', src:'pixelStudio.html'});
+                else if(t==='ProStudio') createWindow({title:'ProStudio', src:'prostudio.html'});
+                else if(t==='Homie') createWindow({title:'Homie', src:'homie.html'});
+                else if(t==='Coder') createWindow({title:'Coder', src:'coder.html'});
+                else if(t==='Bloxd.io') createWindow({title:'Bloxd.io', src:'https://bloxd.io'});
+                else if(t==='Bloxdrinth Fixed Launcher') createWindow({title:'Bloxdrinth Launcher', src:'blxdrnth.html'});
+                else if(t==='Minecraft 1.8.8') createWindow({title:'Minecraft 1.8.8', src:'mc.html'});
+                else createWindow({title:t}); 
+                taskSearch.value=''; searchResults.classList.remove('active'); 
+            }); 
+            div.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    div.click();
+                }
+            });
+        })(scored[i].title);
+        searchResults.appendChild(div);
+    }
+    if(scored.length>0) searchResults.classList.add('active'); else searchResults.classList.remove('active');
+});
+
+// Track input focus for custom keyboard
+taskSearch.addEventListener('focus', function() {
+    focusedInput = this;
+    toggleCustomKeyboard(true);
+});
+
+taskSearch.addEventListener('blur', function() {
+    // Delay hiding to allow for clicks on keyboard
+    setTimeout(() => {
+        if (document.activeElement !== this) {
+            toggleCustomKeyboard(false);
+        }
+    }, 100);
+});
+
+qs('#ultimateHubIcon').addEventListener('click', function(){ createWindow({title:'The Ultimate Hub', isHub:true}); });
+qs('#prostudioIcon').addEventListener('click', function(){ createWindow({title:'ProStudio', src:'prostudio.html'}); });
+
+// Puter Authentication UI & Logic
+const puterAuthBtn = qs('#puterAuthBtn');
+
+async function updatePuterAuthUI() {
+    if (typeof puter !== 'undefined' && puter.auth.isSignedIn()) {
+        const user = await puter.auth.getUser();
+        puterAuthBtn.innerHTML = `
+            <img src="${user.avatar || 'https://js.puter.com/v2/assets/default-avatar.png'}" style="width: 20px; height: 20px; border-radius: 50%; margin-right: 6px;">
+            <span>${user.username}</span>
+        `;
+        puterAuthBtn.style.background = 'rgba(255,255,255,0.1)';
+        puterAuthBtn.style.border = '1px solid rgba(255,255,255,0.15)';
+        puterAuthBtn.style.boxShadow = 'none';
+        
+        // Sync Puter KV Storage
+        await initPuterStorage();
+    } else {
+        puterAuthBtn.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Sign In with Puter</span>
+        `;
+        puterAuthBtn.style.background = 'linear-gradient(135deg, #00c6ff, #0072ff)';
+        puterAuthBtn.style.border = 'none';
+        puterAuthBtn.style.boxShadow = '0 4px 12px rgba(0,114,255,0.3)';
+    }
+}
+
+puterAuthBtn.addEventListener('click', async () => {
+    if (typeof puter === 'undefined') return;
+    if (puter.auth.isSignedIn()) {
+        if (confirm("Do you want to sign out of Puter?")) {
+            puter.auth.signOut();
+            window.location.reload();
+        }
+    } else {
+        try {
+            await puter.auth.signIn();
+            updatePuterAuthUI();
+        } catch (e) {
+            console.error("Sign in failed:", e);
+        }
+    }
+});
+
+// Initialize everything
+initCustomKeyboard();
+initIndexedDB().then(() => {
+    console.log("IndexedDB ready for use");
+}).catch(e => {
+    console.error("Failed to initialize IndexedDB:", e);
+});
+createWindow({title:'The Ultimate Hub', isHub:true});
+renderTaskbar();
+
+window.addEventListener('load', () => {
+    updatePuterAuthUI();
+});
+
+// Prevent browser swipe gestures and bouncing
+document.addEventListener('touchstart', function(e) {
+    lastInputType = 'touch';
+    hideCustomCursor();
+}, { passive: false });
+
+document.addEventListener('mousedown', function(e) {
+    lastInputType = 'mouse';
+    if (controllerConnected) {
+        showCustomCursor();
+    }
+});
+
+// Prevent pull-to-refresh and overscroll
+document.addEventListener('touchmove', function(e) {
+    if (!e.target.closest('.container') && !e.target.closest('#taskSearch')) {
+        e.preventDefault();
+    }
+}, { passive: false });
+
+// Handle keyboard events for controller navigation
+document.addEventListener('keydown', function(e) {
+    if (lastInputType !== 'controller') return;
+    
+    // Handle Enter for activating focused elements
+    if (e.key === 'Enter') {
+        if (document.activeElement && document.activeElement.click) {
+            document.activeElement.click();
+        }
+    }
+});
+</script>
+</body>
+</html>

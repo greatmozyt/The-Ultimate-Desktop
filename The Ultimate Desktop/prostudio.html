@@ -1,0 +1,3313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://generativelanguage.googleapis.com 0.peerjs.com wss://0.peerjs.com;">
+  <title>ProStudio Web IDE & AI Studio</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Ace Editor CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/ace.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/ext-language_tools.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/ext-beautify.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/theme-one_dark.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/theme-monokai.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/theme-github.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/theme-solarized_dark.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/theme-dracula.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/theme-terminal.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/mode-html.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/mode-css.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/mode-javascript.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.5/mode-python.js"></script>
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <!-- PeerJS for Collaboration -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <!-- JSZip for Session Backup/Import -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0f111a;
+      --bg-panel: #161824;
+      --bg-card: #1e2132;
+      --bg-input: #26293d;
+      --border-color: #2b2f45;
+      --border-focus: #6366f1;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-light: rgba(99, 102, 241, 0.15);
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --py-color: #3776ab;
+      --header-height: 3.375rem;
+      --statusbar-height: 1.75rem;
+      --radius-sm: 0.375rem;
+      --radius-md: 0.625rem;
+      --font-code: 'Fira Code', monospace;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; flex-shrink: 0; }
+    
+    html, body {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: text;
+      touch-action: manipulation;
+    }
+
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .keyboard-spacer {
+      height: 0;
+      width: 100%;
+      background: transparent;
+      transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 48rem) {
+      body.keyboard-active .app-container {
+        height: 50vh;
+        flex: 0 0 50vh;
+      }
+      body.keyboard-active .keyboard-spacer {
+        height: 50vh;
+        flex: 0 0 50vh;
+      }
+    }
+
+    ::-webkit-scrollbar { width: 0.375rem; height: 0.375rem; }
+    ::-webkit-scrollbar-track { background: var(--bg-dark); }
+    ::-webkit-scrollbar-thumb { background: #2e334d; border-radius: 0.25rem; }
+    ::-webkit-scrollbar-thumb:hover { background: #3e4566; }
+
+    #main-menu-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-dark);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .menu-container {
+      max-width: 36rem;
+      width: 100%;
+      background: var(--bg-panel);
+      border: 0.0625rem solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 2.5rem;
+      box-shadow: 0 1.25rem 2.5rem rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .menu-header {
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .menu-header h1 {
+      font-size: 2.25rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff, var(--text-muted));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .menu-btn {
+      width: 100%;
+      padding: 1rem;
+      font-size: 1rem;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .about-section {
+      display: none;
+      flex-direction: column;
+      gap: 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      flex-shrink: 0;
+    }
+
+    .about-section h2 {
+      color: #fff;
+      font-size: 1.25rem;
+      border-bottom: 0.0625rem solid var(--border-color);
+      padding-bottom: 0.5rem;
+      margin-top: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .about-section ul {
+      padding-left: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    header {
+      height: var(--header-height);
+      background: var(--bg-panel);
+      border-bottom: 0.0625rem solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.75rem;
+      z-index: 50;
+      flex-shrink: 0;
+      gap: 0.625rem;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #fff;
+      letter-spacing: -0.02rem;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.2s, opacity 0.2s;
+      padding: 0.25rem 0.375rem;
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+    }
+    .brand:hover { opacity: 0.95; transform: scale(1.02); }
+    .brand-icon {
+      width: 1.875rem;
+      height: 1.875rem;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 0.9rem;
+      box-shadow: 0 0.125rem 0.625rem rgba(99, 102, 241, 0.35);
+      flex-shrink: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 0.0625rem solid var(--border-color);
+      padding: 0.375rem 0.6875rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      transition: all 0.2s ease;
+      outline: none;
+      white-space: nowrap;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .btn:hover { background: var(--bg-input); border-color: #3f4566; color: #fff; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: transparent; flex-shrink: 0; }
+    .btn-primary:hover { background: var(--accent-hover); box-shadow: 0 0.125rem 0.625rem rgba(99, 102, 241, 0.35); }
+    .btn-icon-only { padding: 0.375rem 0.5rem; flex-shrink: 0; }
+    .btn-accent-ghost { background: var(--accent-light); color: #818cf8; border-color: rgba(99, 102, 241, 0.3); flex-shrink: 0; }
+    .btn-accent-ghost:hover { background: rgba(99, 102, 241, 0.25); color: #fff; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3); flex-shrink: 0; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+
+    .main-area {
+      flex: 1 1 0%;
+      position: relative;
+      width: 100%;
+      display: flex;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .editor-section {
+      flex: 1 1 0%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border-right: 0.0625rem solid var(--border-color);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), width 0.3s ease, flex 0.3s ease;
+      position: relative;
+      z-index: 10;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .preview-section {
+      flex: 1 1 0%;
+      background: #090a0f;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), width 0.3s ease, flex 0.3s ease;
+      position: relative;
+      z-index: 20;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    @media (max-width: 48rem) {
+      .editor-section { position: absolute; inset: 0; width: 100%; flex-shrink: 0; }
+      .preview-section { position: absolute; inset: 0; width: 100%; transform: translateX(100%); flex-shrink: 0; }
+      body.show-preview .editor-section { transform: translateX(-100%); }
+      body.show-preview .preview-section { transform: translateX(0); }
+      .brand span { display: none; }
+    }
+
+    @media (orientation: landscape) and (min-width: 48.0625rem) {
+      body.unified-mode.unified-preview .editor-section {
+        display: none !important;
+        flex: 0 0 0% !important;
+        width: 0 !important;
+      }
+      body.unified-mode.unified-preview .preview-section {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+      }
+
+      body.unified-mode.unified-code .preview-section {
+        display: none !important;
+        flex: 0 0 0% !important;
+        width: 0 !important;
+      }
+      body.unified-mode.unified-code .editor-section {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        border-right: none !important;
+      }
+    }
+
+    .tabs-header {
+      display: flex;
+      align-items: center;
+      background: var(--bg-dark);
+      border-bottom: 0.0625rem solid var(--border-color);
+      padding: 0 0.375rem;
+      gap: 0.1875rem;
+      overflow-x: auto;
+      overflow-y: hidden;
+      flex-shrink: 0;
+      height: 2.5rem;
+    }
+    .tab-btn {
+      padding: 0 0.75rem;
+      height: 2rem;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 500;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.04); }
+    .tab-btn.active { color: #fff; background: var(--bg-panel); box-shadow: 0 0.0625rem 0.1875rem rgba(0,0,0,0.3); }
+    .tab-btn.locked { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+    .tab-btn .tab-icon { font-size: 0.88rem; flex-shrink: 0; }
+    .tab-btn[data-tab="html"].active .tab-icon { color: #e34c26; }
+    .tab-btn[data-tab="css"].active .tab-icon { color: #264de4; }
+    .tab-btn[data-tab="js"].active .tab-icon { color: #f7df1e; }
+    .tab-btn[data-tab="python"].active .tab-icon { color: var(--py-color); }
+    .tab-btn[data-tab="assets"].active .tab-icon { color: #a855f7; }
+    .tab-btn[data-tab="ai"].active .tab-icon { color: #8957e5; }
+
+    .tab-badge {
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 0.68rem;
+      padding: 0.0625rem 0.3125rem;
+      border-radius: 0.625rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .editor-layout-wrapper {
+      display: flex;
+      flex: 1 1 0%;
+      position: relative;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .side-toolbar {
+      width: 2.75rem;
+      background: var(--bg-dark);
+      border-right: 0.0625rem solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0.5rem 0.25rem;
+      gap: 0.375rem;
+      overflow-y: auto;
+      transition: width 0.25s ease, padding 0.25s ease;
+      z-index: 15;
+      flex-shrink: 0;
+    }
+    .side-toolbar.collapsed { width: 0; padding: 0.5rem 0; border-right: none; overflow: hidden; }
+
+    .side-toolbar-toggle {
+      position: absolute;
+      left: 2.75rem;
+      top: 0.5rem;
+      z-index: 16;
+      background: var(--bg-card);
+      border: 0.0625rem solid var(--border-color);
+      color: var(--text-muted);
+      width: 1.125rem;
+      height: 1.625rem;
+      border-radius: 0 0.25rem 0.25rem 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      transition: left 0.25s ease;
+      flex-shrink: 0;
+    }
+    .side-toolbar-toggle:hover { color: #fff; background: var(--accent); }
+    .side-toolbar.collapsed + .side-toolbar-toggle { left: 0; }
+
+    .side-tool-btn {
+      width: 2rem;
+      height: 2rem;
+      background: var(--bg-panel);
+      border: 0.0625rem solid var(--border-color);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .side-tool-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .side-divider { width: 80%; height: 0.0625rem; background: var(--border-color); margin: 0.1875rem 0; flex-shrink: 0; }
+
+    .zoom-meter-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.125rem;
+      background: var(--bg-panel);
+      border: 0.0625rem solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.1875rem 0.125rem;
+      width: 2.125rem;
+      flex-shrink: 0;
+    }
+    .zoom-meter-box .side-tool-btn { width: 1.625rem; height: 1.375rem; font-size: 0.7rem; border: none; background: transparent; flex-shrink: 0; }
+    .zoom-val { font-size: 0.65rem; font-family: var(--font-code); color: var(--text-muted); font-weight: 600; flex-shrink: 0; }
+
+    .editor-container { flex: 1 1 0%; position: relative; width: 100%; min-height: 0; flex-shrink: 0; }
+    .editor-pane { position: absolute; inset: 0; display: none; height: 100%; width: 100%; flex-shrink: 0; }
+    .editor-pane.active { display: block; }
+    .ace_editor { height: 100% !important; width: 100% !important; font-family: var(--font-code) !important; font-size: 0.875rem; line-height: 1.5 !important; flex-shrink: 0; }
+
+    .assets-container {
+      padding: 0.875rem;
+      height: 100%;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      flex-shrink: 0;
+    }
+    .assets-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      background: var(--bg-card);
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 0.0625rem solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .breadcrumbs { display: flex; align-items: center; gap: 0.375rem; font-size: 0.82rem; color: var(--text-muted); overflow-x: auto; flex-shrink: 0; }
+
+    .dropzone {
+      border: 0.125rem dashed var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      text-align: center;
+      background: rgba(255,255,255,0.01);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-light); }
+    .dropzone i { font-size: 1.6rem; color: var(--accent); margin-bottom: 0.25rem; flex-shrink: 0; }
+    .dropzone p { font-size: 0.82rem; color: var(--text-muted); flex-shrink: 0; }
+    .dropzone sub { display: block; margin-top: 0.1875rem; color: var(--text-dim); font-size: 0.7rem; flex-shrink: 0; }
+
+    .empty-assets-prompt {
+      background: var(--bg-card);
+      border: 0.0625rem solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.5rem 1rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+    .empty-assets-prompt i { font-size: 2.2rem; color: var(--text-dim); flex-shrink: 0; }
+
+    .assets-scroll-wrapper { flex: 1 1 0%; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; flex-shrink: 0; }
+    .asset-row-item {
+      background: var(--bg-card);
+      border: 0.0625rem solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.625rem;
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      flex-shrink: 0;
+    }
+    .asset-preview-box {
+      width: 2.625rem;
+      height: 2.625rem;
+      border-radius: 0.375rem;
+      background: #0d0e15;
+      border: 0.0625rem solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-size: 1.2rem;
+      color: var(--accent);
+    }
+    .asset-preview-box img, .asset-preview-box video { max-width: 100%; max-height: 100%; object-fit: contain; flex-shrink: 0; }
+
+    .asset-info-content { flex: 1 1 0%; display: flex; flex-direction: column; gap: 0.1875rem; min-width: 0; flex-shrink: 0; }
+    .asset-id-code {
+      font-family: var(--font-code);
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--bg-input);
+      color: #a5b4fc;
+      padding: 0.125rem 0.375rem;
+      border-radius: 0.25rem;
+      border: 0.0625rem solid rgba(99, 102, 241, 0.25);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 12.5rem;
+      flex-shrink: 0;
+    }
+    .btn-copy-id {
+      background: var(--accent-light);
+      color: #818cf8;
+      border: 0.0625rem solid rgba(99, 102, 241, 0.3);
+      padding: 0.125rem 0.375rem;
+      border-radius: 0.25rem;
+      font-size: 0.7rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ai-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: var(--bg-panel);
+      padding: 0.75rem;
+      gap: 0.625rem;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .ai-settings-bar {
+      background: var(--bg-card);
+      border: 0.0625rem solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.625rem;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .ai-settings-bar.collapsed .ai-settings-content { display: none !important; }
+    .ai-settings-content { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; flex-shrink: 0; }
+    .ai-settings-row { display: flex; gap: 0.375rem; align-items: center; flex-wrap: wrap; flex-shrink: 0; }
+
+    .toggle-switch-label {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      font-size: 0.78rem;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      background: var(--bg-input);
+      padding: 0.3125rem 0.5625rem;
+      border-radius: var(--radius-sm);
+      border: 0.0625rem solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .toggle-switch-label input { display: none; flex-shrink: 0; }
+    .toggle-switch-slider {
+      width: 1.75rem;
+      height: 1rem;
+      background: #3f4566;
+      border-radius: 0.75rem;
+      position: relative;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .toggle-switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 0.75rem;
+      height: 0.75rem;
+      left: 0.125rem;
+      top: 0.125rem;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+    .toggle-switch-label input:checked + .toggle-switch-slider { background: var(--accent); }
+    .toggle-switch-label input:checked + .toggle-switch-slider::before { transform: translateX(0.75rem); }
+
+    .ai-chat-box {
+      flex: 1 1 0%;
+      overflow-y: auto;
+      background: var(--bg-dark);
+      border: 0.0625rem solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.625rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      min-height: 0;
+      flex-shrink: 0;
+    }
+
+    .chat-msg { display: flex; flex-direction: column; gap: 0.25rem; max-width: 90%; flex-shrink: 0; }
+    .chat-msg.user { align-self: flex-end; flex-shrink: 0; }
+    .chat-msg.assistant { align-self: flex-start; flex-shrink: 0; }
+    .chat-msg-header { font-size: 0.7rem; color: var(--text-dim); display: flex; align-items: center; gap: 0.375rem; flex-shrink: 0; }
+    .chat-msg.user .chat-msg-header { justify-content: flex-end; flex-shrink: 0; }
+    .chat-msg-body {
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.83rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      flex-shrink: 0;
+    }
+    .chat-msg.user .chat-msg-body { background: var(--accent); color: #fff; border-bottom-right-radius: 0.125rem; flex-shrink: 0; }
+    .chat-msg.assistant .chat-msg-body { background: var(--bg-card); color: var(--text-main); border: 0.0625rem solid var(--border-color); border-bottom-left-radius: 0.125rem; flex-shrink: 0; }
+    
+    .chat-msg-media { margin-top: 0.375rem; max-width: 12.5rem; border-radius: 0.375rem; overflow: hidden; border: 0.0625rem solid var(--border-color); flex-shrink: 0; }
+    .chat-msg-media img, .chat-msg-media video { width: 100%; height: auto; display: block; flex-shrink: 0; }
+
+    .chat-msg-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.125rem; flex-shrink: 0; }
+    .chat-action-btn {
+      background: var(--bg-card);
+      border: 0.0625rem solid var(--border-color);
+      color: var(--text-muted);
+      padding: 0.125rem 0.375rem;
+      border-radius: 0.25rem;
+      font-size: 0.7rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-shrink: 0;
+    }
+    .chat-action-btn:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+    .chat-action-btn.primary { background: rgba(137, 87, 229, 0.15); color: #a855f7; border-color: rgba(137, 87, 229, 0.3); flex-shrink: 0; }
+    .chat-action-btn.primary:hover { background: #8957e5; color: #fff; }
+
+    .ai-input-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+      background: var(--bg-card);
+      border: 0.0625rem solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .attachment-preview-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.25rem 0.5rem;
+      background: var(--bg-input);
+      border-radius: 0.25rem;
+      font-size: 0.75rem;
+      color: #a5b4fc;
+      flex-shrink: 0;
+    }
+
+    .ai-input-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.375rem;
+      flex-shrink: 0;
+    }
+    .ai-input-row textarea {
+      flex: 1 1 0%;
+      background: var(--bg-input);
+      border: 0.0625rem solid var(--border-color);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      padding: 0.5rem 0.625rem;
+      font-family: var(--font-sans);
+      font-size: 0.83rem;
+      resize: none;
+      outline: none;
+      flex-shrink: 0;
+    }
+
+    .btn-attach {
+      background: var(--bg-input);
+      border: 0.0625rem solid var(--border-color);
+      color: var(--accent);
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .btn-attach:hover { background: var(--accent); color: #fff; }
+
+    .preview-bar {
+      height: 2.5rem;
+      background: var(--bg-panel);
+      border-bottom: 0.0625rem solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.625rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+    .preview-title { display: flex; align-items: center; gap: 0.375rem; font-weight: 600; color: var(--text-main); flex-shrink: 0; }
+    .device-controls { display: flex; gap: 0.1875rem; background: var(--bg-dark); padding: 0.125rem; border-radius: var(--radius-sm); border: 0.0625rem solid var(--border-color); flex-shrink: 0; }
+    .device-btn { border: none; background: transparent; color: var(--text-dim); padding: 0.1875rem 0.375rem; border-radius: 0.25rem; cursor: pointer; font-size: 0.75rem; flex-shrink: 0; }
+    .device-btn.active { background: var(--bg-card); color: var(--accent); flex-shrink: 0; }
+
+    .iframe-wrapper {
+      flex: 1 1 0%;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #090a0f;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+      flex-shrink: 0;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+      transition: width 0.25s, height 0.25s;
+      flex-shrink: 0;
+    }
+
+    .iframe-wrapper.device-mobile iframe { width: 23.4375rem; height: 41.6875rem; max-height: 95%; max-width: 95%; border-radius: 0.75rem; border: 0.5rem solid #222; flex-shrink: 0; }
+    .iframe-wrapper.device-tablet iframe { width: 48rem; height: 56.25rem; max-height: 95%; max-width: 95%; border-radius: 0.75rem; border: 0.5rem solid #222; flex-shrink: 0; }
+
+    .console-drawer {
+      height: 10rem;
+      background: var(--bg-dark);
+      border-top: 0.0625rem solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font-code);
+      font-size: 0.78rem;
+      transition: height 0.2s ease;
+      flex-shrink: 0;
+    }
+    .console-drawer.collapsed { height: 1.75rem; flex-shrink: 0; }
+    .console-header {
+      height: 1.75rem;
+      background: var(--bg-panel);
+      padding: 0 0.625rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 0.0625rem solid var(--border-color);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .console-title { display: flex; align-items: center; gap: 0.375rem; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); flex-shrink: 0; }
+    .console-logs { flex: 1 1 0%; overflow-y: auto; padding: 0.25rem 0.625rem; display: flex; flex-direction: column; gap: 0.1875rem; flex-shrink: 0; }
+    .log-item { display: flex; gap: 0.375rem; line-height: 1.35; border-bottom: 0.0625rem solid rgba(255,255,255,0.03); padding-bottom: 0.125rem; word-break: break-all; flex-shrink: 0; }
+    .log-item.error { color: #f87171; flex-shrink: 0; }
+    .log-item.warn { color: #fbbf24; flex-shrink: 0; }
+    .log-item.info { color: #60a5fa; flex-shrink: 0; }
+    .log-item.log { color: #cbd5e1; flex-shrink: 0; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(0.25rem);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      flex-shrink: 0;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      background: var(--bg-panel);
+      border: 0.0625rem solid var(--border-color);
+      border-radius: var(--radius-md);
+      width: 100%;
+      max-width: 31.25rem;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1.25rem 2.5rem rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .modal-header {
+      padding: 0.875rem 1.125rem;
+      border-bottom: 0.0625rem solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-dark);
+      flex-shrink: 0;
+    }
+    .modal-header h3 { font-size: 1rem; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+    .modal-close { background: transparent; border: none; color: var(--text-dim); font-size: 1.1rem; cursor: pointer; flex-shrink: 0; }
+    .modal-body { padding: 1.125rem; display: flex; flex-direction: column; gap: 0.875rem; max-height: 70vh; overflow-y: auto; flex-shrink: 0; }
+    .modal-footer { padding: 0.75rem 1.125rem; border-top: 0.0625rem solid var(--border-color); background: var(--bg-dark); display: flex; justify-content: flex-end; gap: 0.5rem; flex-shrink: 0; }
+
+    .form-group { display: flex; flex-direction: column; gap: 0.3125rem; flex-shrink: 0; }
+    .form-group label { font-size: 0.78rem; font-weight: 500; color: var(--text-muted); flex-shrink: 0; }
+    .form-input, .form-textarea, .form-select {
+      background: var(--bg-input);
+      border: 0.0625rem solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.625rem;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      outline: none;
+      flex-shrink: 0;
+    }
+    .form-textarea { font-family: var(--font-code); resize: vertical; min-height: 7.5rem; flex-shrink: 0; }
+
+    .statusbar {
+      height: var(--statusbar-height);
+      background: var(--bg-panel);
+      border-top: 0.0625rem solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.75rem;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+    .status-item { display: flex; align-items: center; gap: 0.375rem; flex-shrink: 0; }
+    .status-dot { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+
+    .toast {
+      position: fixed;
+      bottom: 2.25rem;
+      right: 1rem;
+      background: var(--bg-card);
+      color: #fff;
+      padding: 0.5rem 0.875rem;
+      border-radius: var(--radius-sm);
+      border: 0.0625rem solid var(--border-color);
+      box-shadow: 0 0.625rem 1.5625rem rgba(0,0,0,0.5);
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      z-index: 1000;
+      transform: translateY(6.25rem);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      flex-shrink: 0;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; flex-shrink: 0; }
+
+    .collab-chat-container {
+      display: flex;
+      flex-direction: column;
+      height: 12rem;
+      background: var(--bg-dark);
+      border-top: 0.0625rem solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .collab-chat-messages {
+      flex: 1 1 0%;
+      overflow-y: auto;
+      padding: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+    .collab-chat-input-row {
+      display: flex;
+      border-top: 0.0625rem solid var(--border-color);
+      background: var(--bg-panel);
+      flex-shrink: 0;
+    }
+    .collab-chat-input-row input {
+      flex: 1 1 0%;
+      background: transparent;
+      border: none;
+      color: #fff;
+      padding: 0.5rem;
+      font-size: 0.8rem;
+      outline: none;
+      flex-shrink: 0;
+    }
+
+    /* Loading Screen Overlay */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-dark);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      transition: opacity 0.4s ease;
+    }
+    #loading-overlay.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 3rem;
+      height: 3rem;
+      border: 0.25rem solid var(--border-color);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="unified-mode unified-preview">
+
+  <!-- LOADING SCREEN OVERLAY -->
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <div style="font-weight: 600; font-size: 1.1rem; color: var(--text-main);">Initializing ProStudio Web IDE...</div>
+    <div style="font-size: 0.8rem; color: var(--text-dim);" id="loading-status-text">Loading editors & sandbox modules</div>
+  </div>
+
+  <!-- MAIN MENU OVERLAY -->
+  <div id="main-menu-overlay" style="display: none;">
+    <div class="menu-container">
+      <div class="menu-header">
+        <h1>ProStudio Web IDE</h1>
+        <p style="color: var(--text-muted); font-size: 0.95rem;">High Performance In-Memory Development Studio & AI Assistant</p>
+      </div>
+
+      <div class="menu-buttons" id="menu-main-view">
+        <button class="btn btn-primary menu-btn" id="btn-launch-studio">
+          <i class="fa-solid fa-rocket"></i> Launch ProStudio
+        </button>
+        <button class="btn menu-btn" id="btn-show-about">
+          <i class="fa-solid fa-circle-info"></i> About ProStudio
+        </button>
+        <button class="btn menu-btn" id="btn-menu-import-session">
+          <i class="fa-solid fa-file-import"></i> Import Session (.zip)
+        </button>
+        <button class="btn menu-btn" id="btn-menu-backup-session">
+          <i class="fa-solid fa-file-zipper"></i> Backup Session (.zip)
+        </button>
+      </div>
+
+      <div class="about-section" id="menu-about-view">
+        <h2>1. Features & Security Fixes</h2>
+        <p>ProStudio is an advanced, fully isolated client-side Web IDE with HTML/CSS/JS/Python capabilities, isolated preview sandbox, and Gemini AI search RAG.</p>
+        
+        <h2>2. Privacy & Memory Safety</h2>
+        <ul>
+          <li>Zero persistent LocalStorage storage: All operational data remains strictly in-memory.</li>
+          <li>Hardened Sandboxed iFrames: Preview sandbox blocks same-origin access.</li>
+          <li>Peer Collaboration Verification: Remote updates require explicit manual confirmation.</li>
+        </ul>
+
+        <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+          <button class="btn" id="btn-about-import">Import Session</button>
+          <button class="btn" id="btn-about-backup">Backup Session</button>
+        </div>
+
+        <button class="btn btn-primary menu-btn" id="btn-about-back" style="margin-top: 1rem;">
+          <i class="fa-solid fa-arrow-left"></i> Back to Main Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <header>
+      <div class="header-left">
+        <div class="brand" id="brand-toggle">
+          <div id="brand-logo-view" style="display: flex; align-items: center; gap: 0.5rem;">
+            <div class="brand-icon"><i class="fa-solid fa-code"></i></div>
+            ProStudio <span>IDE</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="toolbar">
+        <button class="btn btn-accent-ghost" id="btn-main-menu" title="Main Menu & About">
+          <i class="fa-solid fa-bars"></i> <span>Menu</span>
+        </button>
+
+        <button class="btn btn-accent-ghost" id="btn-collab" title="Code with Partner">
+          <i class="fa-solid fa-users"></i> <span>Partner</span>
+        </button>
+
+        <button class="btn btn-accent-ghost" id="btn-import" title="Import HTML code & auto-split tags">
+          <i class="fa-solid fa-file-import"></i> <span>Import</span>
+        </button>
+
+        <button class="btn btn-accent-ghost" id="btn-copy-all" title="Copy All Code">
+          <i class="fa-solid fa-copy"></i> <span>Copy All</span>
+        </button>
+
+        <button class="btn btn-accent-ghost" id="btn-custom-paste" title="Paste Code at Cursor">
+          <i class="fa-solid fa-clipboard"></i> <span>Paste</span>
+        </button>
+
+        <button class="btn btn-icon-only" id="btn-settings" title="Ace Editor Settings">
+          <i class="fa-solid fa-gear" style="color: var(--accent);"></i>
+        </button>
+
+        <button class="btn btn-icon-only" id="btn-format" title="Format Active Editor Code">
+          <i class="fa-solid fa-wand-magic-sparkles" style="color: #a855f7;"></i>
+        </button>
+        
+        <button class="btn btn-accent-ghost" id="btn-toggle-preview">
+          <i class="fa-solid fa-eye"></i> <span id="preview-btn-text">Preview</span>
+        </button>
+
+        <button class="btn btn-primary" id="btn-export" title="Export HTML File & Copy Code">
+          <i class="fa-solid fa-download"></i> <span>Export Code</span>
+        </button>
+        
+        <button class="btn btn-accent-ghost" id="btn-copy-base64" title="Copy Code as Base64 String">
+          <i class="fa-solid fa-copy"></i> <span>Copy Base64</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="main-area">
+      <div class="editor-section">
+        <div class="tabs-header">
+          <button class="tab-btn active" data-tab="html">
+            <i class="fa-brands fa-html5 tab-icon"></i> HTML
+          </button>
+          <button class="tab-btn" data-tab="css">
+            <i class="fa-brands fa-css3-alt tab-icon"></i> CSS
+          </button>
+          <button class="tab-btn" data-tab="js">
+            <i class="fa-brands fa-js tab-icon"></i> JavaScript
+          </button>
+          <button class="tab-btn" data-tab="python">
+            <i class="fa-brands fa-python tab-icon"></i> Python
+          </button>
+          <button class="tab-btn" data-tab="assets">
+            <i class="fa-solid fa-folder-open tab-icon"></i> Assets
+            <span class="tab-badge" id="assets-count">0</span>
+          </button>
+          <button class="tab-btn" data-tab="ai">
+            <i class="fa-solid fa-brain tab-icon"></i> AI Studio
+          </button>
+        </div>
+
+        <div class="editor-layout-wrapper">
+          <div class="side-toolbar" id="side-toolbar">
+            <button class="side-tool-btn" id="tool-undo" title="Undo"><i class="fa-solid fa-rotate-left"></i></button>
+            <button class="side-tool-btn" id="tool-redo" title="Redo"><i class="fa-solid fa-rotate-right"></i></button>
+            <div class="side-divider"></div>
+            <button class="side-tool-btn" id="tool-find" title="Find/Replace"><i class="fa-solid fa-magnifying-glass"></i></button>
+            <button class="side-tool-btn" id="tool-beautify" title="Format File"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+            <div class="side-divider"></div>
+            <div class="zoom-meter-box">
+              <button class="side-tool-btn" id="tool-zoom-in" title="Zoom In">+</button>
+              <span class="zoom-val" id="zoom-level-indicator">14</span>
+              <button class="side-tool-btn" id="tool-zoom-out" title="Zoom Out">-</button>
+            </div>
+          </div>
+          <button class="side-toolbar-toggle" id="btn-toggle-sidetoolbar"><i class="fa-solid fa-chevron-left" id="sidetoolbar-icon"></i></button>
+
+          <div class="editor-container">
+            <div class="editor-pane active" id="pane-html"></div>
+            <div class="editor-pane" id="pane-css"></div>
+            <div class="editor-pane" id="pane-js"></div>
+            <div class="editor-pane" id="pane-python"></div>
+            
+            <div class="editor-pane" id="pane-preview-inline">
+              <div class="iframe-wrapper" style="height: 100%;">
+                <iframe id="preview-frame-inline" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+              </div>
+            </div>
+
+            <div class="editor-pane" id="pane-assets">
+              <div class="assets-container">
+                <div class="assets-toolbar">
+                  <div class="breadcrumbs" id="assets-breadcrumbs">Current Storage Engine: In-Memory Only</div>
+                  <div style="display: flex; gap: 0.375rem;">
+                    <button class="btn btn-primary" id="btn-upload-assets" style="padding:0.25rem 0.5rem; font-size:0.75rem;"><i class="fa-solid fa-upload"></i> Upload Asset</button>
+                  </div>
+                </div>
+
+                <div class="dropzone" id="asset-dropzone">
+                  <i class="fa-solid fa-cloud-arrow-up"></i>
+                  <p>Drag & drop images, videos, or media files</p>
+                  <sub>Assets reference using exact file name in code</sub>
+                  <input type="file" id="asset-file-input" multiple style="display: none;">
+                </div>
+
+                <div class="empty-assets-prompt" id="empty-assets-view">
+                  <i class="fa-solid fa-folder-open"></i>
+                  <p style="font-weight: 600;">No Assets Uploaded</p>
+                  <p style="font-size: 0.78rem; color: var(--text-muted);">Uploaded assets will be kept in memory and embedded in preview.</p>
+                </div>
+
+                <div class="assets-scroll-wrapper" id="assets-list-wrapper" style="display: none;"></div>
+              </div>
+            </div>
+
+            <div class="editor-pane" id="pane-ai">
+              <div class="ai-container">
+                <div class="ai-settings-bar">
+                  <div id="ai-settings-toggle" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+                    <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 0.375rem;">
+                      <i class="fa-solid fa-sliders" style="color: var(--accent);"></i> AI Models & Gemini RAG Config
+                    </span>
+                    <i id="ai-settings-chevron" class="fa-solid fa-chevron-down" style="font-size: 0.8rem; transition: transform 0.2s;"></i>
+                  </div>
+
+                  <div class="ai-settings-content" id="ai-settings-content">
+                    <div class="form-group">
+                      <label>Gemini API Keys (Paste one or multiple, line/comma separated):</label>
+                      <textarea id="ai-apiKeys" class="form-textarea" style="min-height: 3.125rem; font-size: 0.78rem;" placeholder="AIzaSy..."></textarea>
+                    </div>
+
+                    <div class="ai-settings-row">
+                      <label style="font-size: 0.78rem; color: var(--text-muted); width: 6.25rem;">Coder Model:</label>
+                      <input id="ai-modelName" type="text" class="form-input" value="gemini-1.5-flash" style="flex:1; min-width: 7.5rem;">
+                      <button class="btn" id="btn-save-ai-model">Save Coder Model</button>
+                    </div>
+
+                    <div class="ai-settings-row">
+                      <label style="font-size: 0.78rem; color: var(--text-muted); width: 6.25rem;">Embedding Model:</label>
+                      <input id="ai-embeddingModel" type="text" class="form-input" value="text-embedding-004" style="flex:1; min-width: 7.5rem;">
+                      <button class="btn" id="btn-save-embed-model">Save Embed Model</button>
+                    </div>
+
+                    <div class="ai-settings-row">
+                      <label class="toggle-switch-label" title="Enable RAG vector similarity search">
+                        <input type="checkbox" id="ai-rag-toggle" checked>
+                        <span class="toggle-switch-slider"></span>
+                        <span><i class="fa-solid fa-brain" style="color: #a855f7;"></i> RAG Vector Search</span>
+                      </label>
+
+                      <label class="toggle-switch-label" title="Enable Google Search Grounding with AI">
+                        <input type="checkbox" id="ai-websearch-toggle">
+                        <span class="toggle-switch-slider"></span>
+                        <span><i class="fa-solid fa-globe" style="color: #60a5fa;"></i> Web Search</span>
+                      </label>
+
+                      <label class="toggle-switch-label" title="Allow AI to inspect project files">
+                        <input type="checkbox" id="ai-read-code-perm" checked>
+                        <span class="toggle-switch-slider"></span>
+                        <span>Read Code</span>
+                      </label>
+
+                      <label class="toggle-switch-label" title="Allow AI to rewrite code panes directly">
+                        <input type="checkbox" id="ai-rewrite-code-perm" checked>
+                        <span class="toggle-switch-slider"></span>
+                        <span>Rewrite Code</span>
+                      </label>
+
+                      <button class="btn btn-accent-ghost" id="btn-reindex-rag" title="Force re-build RAG embeddings index in memory"><i class="fa-solid fa-rotate"></i> Re-Index Code</button>
+                      <button class="btn btn-accent-ghost" id="btn-clear-chat-hist" title="Clear Chat"><i class="fa-solid fa-broom"></i> Clear</button>
+                    </div>
+                    <div id="ai-status" style="font-size: 0.72rem; color: var(--text-dim); font-family: var(--font-code);">Status: Ready (In-Memory RAG Active)</div>
+                  </div>
+                </div>
+
+                <div class="ai-chat-box" id="ai-chat-box"></div>
+
+                <div class="ai-input-wrapper">
+                  <div class="attachment-preview-bar" id="attachment-preview-bar" style="display: none;">
+                    <span id="attachment-name">attached_file.png</span>
+                    <button class="btn btn-icon-only btn-danger" style="padding: 0.125rem 0.3125rem;" id="btn-remove-attachment">&times;</button>
+                  </div>
+
+                  <div class="ai-input-row">
+                    <button class="btn-attach" id="btn-media-attach" title="Attach Photo or Video for Multimodal AI Prompt">
+                      <i class="fa-solid fa-plus"></i>
+                    </button>
+                    <input type="file" id="ai-media-input" accept="image/*,video/*" style="display: none;">
+
+                    <textarea id="ai-prompt-input" placeholder="Ask AI to write code, design UI, or query codebase with Gemini Text Embeddings RAG..." rows="2"></textarea>
+                    
+                    <button class="btn btn-primary" id="btn-send-ai" style="height: 2.25rem;"><i class="fa-solid fa-paper-plane"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-section" id="desktop-preview-section">
+        <div class="preview-bar">
+          <div class="preview-title">
+            <i class="fa-solid fa-desktop" style="color: var(--accent);"></i>
+            <span>Live Preview</span>
+          </div>
+          
+          <div class="device-controls">
+            <button class="device-btn active" data-device="full" title="Responsive Full View"><i class="fa-solid fa-expand"></i></button>
+            <button class="device-btn" data-device="tablet" title="Tablet"><i class="fa-solid fa-tablet-screen-button"></i></button>
+            <button class="device-btn" data-device="mobile" title="Mobile"><i class="fa-solid fa-mobile-screen-button"></i></button>
+          </div>
+
+          <button class="btn btn-icon-only" id="btn-refresh-preview" title="Refresh Output">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+        </div>
+
+        <div class="iframe-wrapper" id="iframe-wrapper">
+          <iframe id="preview-frame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+        </div>
+
+        <div class="console-drawer" id="console-drawer">
+          <div class="console-header" id="console-header">
+            <div class="console-title">
+              <i class="fa-solid fa-terminal"></i> Live Output & Console
+              <span class="tab-badge" id="console-count">0</span>
+            </div>
+            <div style="display: flex; gap: 0.375rem;">
+              <button class="btn btn-icon-only" id="btn-clear-console" style="padding: 0.125rem 0.3125rem; font-size: 0.68rem;"><i class="fa-solid fa-trash-can"></i> Clear Console</button>
+              <i class="fa-solid fa-chevron-down" id="console-chevron" style="font-size: 0.75rem; color: var(--text-dim);"></i>
+            </div>
+          </div>
+          <div class="console-logs" id="console-logs"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <div class="status-item">
+        <div class="status-dot" id="db-status-dot"></div>
+        <span id="status-text">In-Memory Active</span>
+      </div>
+      <div class="status-item">
+        <span id="cursor-pos">Ln 1, Col 1</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="keyboard-spacer"></div>
+
+  <div class="modal-overlay" id="modal-collab">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-users" style="color: var(--accent);"></i> Code with Partner</h3>
+        <button class="modal-close" id="btn-close-modal-collab">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Your Peer ID (Share this with your partner):</label>
+          <div style="display: flex; gap: 0.5rem;">
+            <input type="text" id="collab-my-id" class="form-input" readonly style="flex: 1;">
+            <button class="btn" id="btn-copy-my-id"><i class="fa-solid fa-copy"></i> Copy</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Partner's Peer ID (Enter to connect):</label>
+          <div style="display: flex; gap: 0.5rem;">
+            <input type="text" id="collab-partner-id" class="form-input" placeholder="Paste partner's ID here..." style="flex: 1;">
+            <button class="btn btn-primary" id="btn-connect-partner"><i class="fa-solid fa-link"></i> Connect</button>
+          </div>
+        </div>
+        <div class="form-group" style="flex-direction: row; align-items: center; justify-content: space-between; margin-top: 0.5rem;">
+          <label><i class="fa-solid fa-microphone"></i> Audio Chat</label>
+          <button class="btn" id="btn-toggle-audio"><i class="fa-solid fa-microphone-slash"></i> Start Audio</button>
+        </div>
+        <div class="collab-chat-container">
+          <div class="collab-chat-messages" id="collab-chat-messages"></div>
+          <div class="collab-chat-input-row">
+            <input type="text" id="collab-chat-input" placeholder="Type a message to your partner...">
+            <button class="btn btn-primary" id="btn-send-collab-chat" style="border-radius: 0; padding: 0.5rem 1rem;"><i class="fa-solid fa-paper-plane"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="custom-dialog-modal">
+    <div class="modal-card" style="max-width: 26.25rem;">
+      <div class="modal-header">
+        <h3 id="custom-dialog-title"><i class="fa-solid fa-circle-info" style="color: var(--accent);"></i> Notice</h3>
+        <button class="modal-close" id="custom-dialog-close">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 1rem;">
+        <p id="custom-dialog-message" style="font-size: 0.88rem; color: var(--text-main); line-height: 1.45; white-space: pre-wrap;"></p>
+        <div id="custom-dialog-input-container" class="form-group" style="display: none; margin-top: 0.625rem;">
+          <input type="text" id="custom-dialog-input" class="form-input" value="">
+        </div>
+      </div>
+      <div class="modal-footer" style="padding: 0.625rem 1rem;">
+        <button class="btn" id="custom-dialog-cancel-btn">Cancel</button>
+        <button class="btn btn-primary" id="custom-dialog-confirm-btn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-splitter">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-file-import" style="color: var(--accent);"></i> Split & Import Code</h3>
+        <button class="modal-close" id="btn-close-modal-splitter">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Option 1: Upload HTML File</label>
+          <input type="file" id="splitter-file-input" accept=".html,.htm,.txt" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>Option 2: Paste Code (Auto-splits HTML, CSS, JavaScript)</label>
+          <textarea id="splitter-textarea" class="form-textarea" placeholder="Paste single-file or multi-tag code here..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btn-cancel-modal-splitter">Cancel</button>
+        <button class="btn btn-primary" id="btn-process-split"><i class="fa-solid fa-scissors"></i> Process & Import</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-custom-paste">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-clipboard" style="color: var(--accent);"></i> Paste Code at Cursor</h3>
+        <button class="modal-close" id="btn-close-modal-paste">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Enter or paste code to insert at the current cursor position:</label>
+          <textarea id="custom-paste-textarea" class="form-textarea" placeholder="Paste your code here..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btn-cancel-modal-paste">Cancel</button>
+        <button class="btn btn-primary" id="btn-execute-paste"><i class="fa-solid fa-paste"></i> Paste Code</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-settings">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-gear" style="color: var(--accent);"></i> Ace Editor Settings</h3>
+        <button class="modal-close" id="btn-close-modal-settings">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Layout Mode (Landscape Single-Screen Split)</label>
+          <select id="setting-layoutmode" class="form-select">
+            <option value="unified-preview">Unified Preview Only (Default)</option>
+            <option value="unified-code">Unified Code Only</option>
+            <option value="split">Split Screen (Side-by-Side)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Theme</label>
+          <select id="setting-theme" class="form-select">
+            <option value="ace/theme/one_dark">One Dark</option>
+            <option value="ace/theme/monokai">Monokai</option>
+            <option value="ace/theme/github">GitHub</option>
+            <option value="ace/theme/solarized_dark">Solarized Dark</option>
+            <option value="ace/theme/dracula">Dracula</option>
+            <option value="ace/theme/terminal">Green on Black (Terminal)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Font Size</label>
+          <input type="number" id="setting-fontsize" class="form-input" min="10" max="30" value="14">
+        </div>
+        <div class="form-group">
+          <label>Tab Size</label>
+          <select id="setting-tabsize" class="form-select">
+            <option value="2">2 spaces</option>
+            <option value="4">4 spaces</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Keybinding</label>
+          <select id="setting-keybinding" class="form-select">
+            <option value="default">Default</option>
+            <option value="vim">Vim</option>
+            <option value="emacs">Emacs</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex-direction: row; align-items: center; justify-content: space-between; margin-top: 0.3125rem;">
+          <label>Word Wrap</label>
+          <input type="checkbox" id="setting-wordwrap" checked style="width: 1rem; height: 1rem; cursor: pointer;">
+        </div>
+        <div class="form-group" style="flex-direction: row; align-items: center; justify-content: space-between;">
+          <label>Show Print Margin</label>
+          <input type="checkbox" id="setting-printmargin" style="width: 1rem; height: 1rem; cursor: pointer;">
+        </div>
+        <div class="form-group" style="flex-direction: row; align-items: center; justify-content: space-between;">
+          <label>Live Autocompletion</label>
+          <input type="checkbox" id="setting-autocomplete" checked style="width: 1rem; height: 1rem; cursor: pointer;">
+        </div>
+        <div class="form-group" style="flex-direction: row; align-items: center; justify-content: space-between;">
+          <label>Show Line Numbers</label>
+          <input type="checkbox" id="setting-linenumbers" checked style="width: 1rem; height: 1rem; cursor: pointer;">
+        </div>
+        <div class="form-group" style="flex-direction: row; align-items: center; justify-content: space-between;">
+          <label>Highlight Active Line</label>
+          <input type="checkbox" id="setting-activeline" checked style="width: 1rem; height: 1rem; cursor: pointer;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btn-cancel-modal-settings">Cancel</button>
+        <button class="btn btn-primary" id="btn-save-settings"><i class="fa-solid fa-floppy-disk"></i> Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="session-import-input" accept=".zip" style="display: none;">
+
+  <div class="toast" id="toast">
+    <i class="fa-solid fa-circle-check" style="color: var(--success);"></i>
+    <span id="toast-msg">Action completed</span>
+  </div>
+
+  <script>
+    function showToast(msg) {
+      try {
+        const toast = document.getElementById('toast');
+        const msgEl = document.getElementById('toast-msg');
+        if (msgEl) msgEl.innerText = msg;
+        if (toast) {
+          toast.classList.add('show');
+          setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+      } catch(err) {
+        console.error("Toast error:", err);
+      }
+    }
+
+    function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    function escapeHtml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+    window.addEventListener('scroll', () => {
+      if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo(0, 0);
+      }
+    });
+
+    document.addEventListener('focusin', () => {
+      window.scrollTo(0, 0);
+      document.body.scrollTop = 0;
+    });
+
+    function showCustomAlert(message, title = "Notification") {
+      return new Promise((resolve) => {
+        try {
+          const modal = document.getElementById('custom-dialog-modal');
+          const titleEl = document.getElementById('custom-dialog-title');
+          const msgEl = document.getElementById('custom-dialog-message');
+          const inputContainer = document.getElementById('custom-dialog-input-container');
+          const cancelBtn = document.getElementById('custom-dialog-cancel-btn');
+          const confirmBtn = document.getElementById('custom-dialog-confirm-btn');
+          const closeBtn = document.getElementById('custom-dialog-close');
+
+          titleEl.innerHTML = `<i class="fa-solid fa-circle-info" style="color: var(--accent);"></i> ${escapeHtml(title)}`;
+          msgEl.innerText = message;
+          inputContainer.style.display = 'none';
+          cancelBtn.style.display = 'none';
+          confirmBtn.innerText = 'OK';
+
+          modal.classList.add('active');
+
+          const cleanup = () => {
+            modal.classList.remove('active');
+            confirmBtn.onclick = null;
+            cancelBtn.onclick = null;
+            closeBtn.onclick = null;
+          };
+
+          confirmBtn.onclick = () => { cleanup(); resolve(); };
+          closeBtn.onclick = () => { cleanup(); resolve(); };
+        } catch(err) {
+          console.error("Alert error:", err);
+          resolve();
+        }
+      });
+    }
+
+    function showCustomConfirm(message, title = "Confirm Action") {
+      return new Promise((resolve) => {
+        try {
+          const modal = document.getElementById('custom-dialog-modal');
+          const titleEl = document.getElementById('custom-dialog-title');
+          const msgEl = document.getElementById('custom-dialog-message');
+          const inputContainer = document.getElementById('custom-dialog-input-container');
+          const cancelBtn = document.getElementById('custom-dialog-cancel-btn');
+          const confirmBtn = document.getElementById('custom-dialog-confirm-btn');
+          const closeBtn = document.getElementById('custom-dialog-close');
+
+          titleEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i> ${escapeHtml(title)}`;
+          msgEl.innerText = message;
+          inputContainer.style.display = 'none';
+          cancelBtn.style.display = 'inline-flex';
+          cancelBtn.innerText = 'Cancel';
+          confirmBtn.innerText = 'Confirm';
+
+          modal.classList.add('active');
+
+          const cleanup = () => {
+            modal.classList.remove('active');
+            confirmBtn.onclick = null;
+            cancelBtn.onclick = null;
+            closeBtn.onclick = null;
+          };
+
+          confirmBtn.onclick = () => { cleanup(); resolve(true); };
+          cancelBtn.onclick = () => { cleanup(); resolve(false); };
+          closeBtn.onclick = () => { cleanup(); resolve(false); };
+        } catch(err) {
+          console.error("Confirm error:", err);
+          resolve(false);
+        }
+      });
+    }
+
+    window.alert = function(msg) { showCustomAlert(msg); };
+
+    // IN-MEMORY STATE STORAGE
+    const DEFAULT_PROJECT = {
+      html: '<p id="fp">\n    hello there, its moi! and ive been waiting alot for us to meet here, in this website you will see everything that i coded myself!\n</p>\n<div id="py-output"></div>',
+      css: 'body {\n    overflow-y: scroll;\n    background-color: #000000;\n    padding: 1.25rem;\n}\n#fp {\n    font-family: futura, sans-serif;\n    text-align: start;\n    font-size: 1.5rem;\n    color: #adadad;\n}\n#py-output {\n    margin-top: 1rem;\n    font-family: monospace;\n    color: #60a5fa;\n}',
+      js: 'console.log("JavaScript live preview is active!");',
+      python: 'print("Hello from Python!")\nprint("Python calculation test: 5 * 5 =", 5 * 5)',
+      assets: [],
+      updatedAt: Date.now()
+    };
+
+    let currentProject = JSON.parse(JSON.stringify(DEFAULT_PROJECT));
+    let isProgrammaticChange = false;
+    let assetsList = [];
+    let inMemoryVectorDb = [];
+    let chatHistory = [];
+    let currentFontSize = 14;
+    let consoleLogsCount = 0;
+    let previewUpdateTimer = null;
+    let lastRemoteUpdateTimestamp = 0;
+    let aceBeautifyExt = null;
+    let resizeDebounceTimer = null;
+
+    let inMemorySettings = {
+      theme: "ace/theme/one_dark",
+      fontSize: 14,
+      tabSize: 4,
+      keybinding: "default",
+      wordWrap: true,
+      printMargin: false,
+      autocomplete: true,
+      lineNumbers: true,
+      activeLine: true,
+      layoutMode: "unified-preview"
+    };
+
+    let inMemoryAiConfig = {
+      apiKeys: '',
+      modelName: 'gemini-1.5-flash',
+      embeddingModel: 'text-embedding-004',
+      ragEnabled: true,
+      webSearch: false,
+      readCode: true,
+      rewriteCode: true
+    };
+
+    let editors = {};
+
+    const editorModes = {
+      html: "ace/mode/html",
+      css: "ace/mode/css",
+      js: "ace/mode/javascript",
+      python: "ace/mode/python"
+    };
+
+    function getEditorValue(lang) {
+      try {
+        return editors[lang] ? editors[lang].getValue() : '';
+      } catch(err) {
+        return '';
+      }
+    }
+
+    function setEditorValue(lang, val) {
+      try {
+        if (editors[lang]) {
+          editors[lang].setValue(val || '', -1);
+        }
+      } catch(err) {
+        console.error("Set editor value error:", err);
+      }
+    }
+
+    function getActiveEditor() {
+      try {
+        const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+        return editors[activeTab] || null;
+      } catch(err) {
+        return null;
+      }
+    }
+
+    function applyAceSettings(s) {
+      try {
+        currentFontSize = s.fontSize || 14;
+        const zoomInd = document.getElementById('zoom-level-indicator');
+        if (zoomInd) zoomInd.innerText = currentFontSize;
+
+        document.getElementById('setting-theme').value = s.theme || inMemorySettings.theme;
+        document.getElementById('setting-fontsize').value = currentFontSize;
+        document.getElementById('setting-tabsize').value = s.tabSize || 4;
+        document.getElementById('setting-keybinding').value = s.keybinding || 'default';
+        document.getElementById('setting-wordwrap').checked = s.wordWrap !== false;
+        document.getElementById('setting-printmargin').checked = !!s.printMargin;
+        document.getElementById('setting-autocomplete').checked = s.autocomplete !== false;
+        document.getElementById('setting-linenumbers').checked = s.lineNumbers !== false;
+        document.getElementById('setting-activeline').checked = s.activeLine !== false;
+        document.getElementById('setting-layoutmode').value = s.layoutMode || 'unified-preview';
+
+        const body = document.body;
+        body.classList.remove('unified-mode', 'unified-preview', 'unified-code', 'split-mode');
+        if (s.layoutMode === 'split') {
+          // split mode normal
+        } else if (s.layoutMode === 'unified-code') {
+          body.classList.add('unified-mode', 'unified-code');
+        } else {
+          body.classList.add('unified-mode', 'unified-preview');
+        }
+
+        Object.keys(editors).forEach(key => {
+          const ed = editors[key];
+          if (!ed) return;
+          ed.setTheme(s.theme || inMemorySettings.theme);
+          ed.session.setMode(editorModes[key]);
+          ed.setOptions({
+            enableBasicAutocompletion: s.autocomplete !== false,
+            enableLiveAutocompletion: s.autocomplete !== false,
+            enableSnippets: true,
+            showPrintMargin: !!s.printMargin,
+            wrap: s.wordWrap !== false,
+            fontSize: currentFontSize + "px",
+            fontFamily: "'Fira Code', monospace",
+            tabSize: s.tabSize || 4,
+            showLineNumbers: s.lineNumbers !== false,
+            highlightActiveLine: s.activeLine !== false
+          });
+
+          try {
+            if (s.keybinding === 'vim') {
+              ed.setKeyboardHandler("ace/keyboard/vim");
+            } else if (s.keybinding === 'emacs') {
+              ed.setKeyboardHandler("ace/keyboard/emacs");
+            } else {
+              ed.setKeyboardHandler(null);
+            }
+          } catch(e) {
+            ed.setKeyboardHandler(null);
+          }
+        });
+      } catch(err) {
+        console.error("Apply settings error:", err);
+      }
+    }
+
+    function initInMemoryEngine() {
+      try {
+        editors.html = ace.edit("pane-html");
+        editors.css = ace.edit("pane-css");
+        editors.js = ace.edit("pane-js");
+        editors.python = ace.edit("pane-python");
+
+        Object.keys(editors).forEach(key => {
+          const ed = editors[key];
+          if (!ed) return;
+
+          ed.session.on('change', () => {
+            if (isProgrammaticChange) return;
+            
+            clearTimeout(previewUpdateTimer);
+            previewUpdateTimer = setTimeout(updatePreview, 900);
+            
+            if (collabConnection && collabConnection.open) {
+              collabConnection.send({
+                type: 'code-update',
+                tab: key,
+                value: ed.getValue()
+              });
+            }
+          });
+
+          ed.on('focus', () => {
+            if (window.innerWidth <= 768) {
+              document.body.classList.add('keyboard-active');
+              window.scrollTo(0, 0);
+            }
+          });
+
+          ed.on('blur', () => {
+            document.body.classList.remove('keyboard-active');
+            window.scrollTo(0, 0);
+          });
+
+          ed.selection.on('changeCursor', () => {
+            try {
+              const pane = document.getElementById(`pane-${key}`);
+              if (pane && pane.classList.contains('active')) {
+                const pos = ed.getCursorPosition();
+                const cursorPosEl = document.getElementById('cursor-pos');
+                if (cursorPosEl) cursorPosEl.innerText = `Ln ${pos.row + 1}, Col ${pos.column + 1}`;
+              }
+            } catch(e) {}
+          });
+        });
+
+        applyAceSettings(inMemorySettings);
+        loadCurrentProjectIntoEditors();
+      } catch(err) {
+        console.error("In-memory init error:", err);
+      }
+    }
+
+    function loadCurrentProjectIntoEditors() {
+      try {
+        isProgrammaticChange = true;
+        setEditorValue('html', currentProject.html || '');
+        setEditorValue('css', currentProject.css || '');
+        setEditorValue('js', currentProject.js || '');
+        setEditorValue('python', currentProject.python || '');
+
+        assetsList = Array.isArray(currentProject.assets) ? currentProject.assets : [];
+
+        renderAssetsUI();
+        updatePreview();
+
+        setTimeout(() => {
+          isProgrammaticChange = false;
+        }, 150);
+      } catch(err) {
+        console.error("Load project into editors error:", err);
+      }
+    }
+
+    function buildProjectHTML(isExport = false) {
+      let html = getEditorValue('html');
+      let css = getEditorValue('css');
+      let js = getEditorValue('js');
+      let pythonCode = getEditorValue('python');
+
+      if (assetsList.length > 0) {
+        assetsList.forEach(asset => {
+          if (asset.dataUrl && asset.id) {
+            const regexId = new RegExp(escapeRegExp(asset.id), 'g');
+            html = html.replace(regexId, asset.dataUrl);
+            css = css.replace(regexId, asset.dataUrl);
+            js = js.replace(regexId, asset.dataUrl);
+          }
+        });
+      }
+
+      if (isExport) {
+        let styleTag = css.trim() ? `\n  <style>\n${css}\n  </style>` : '';
+        let scriptTag = js.trim() ? `\n  <script>\n${js}\n  <\/script>` : '';
+
+        if (styleTag) {
+          if (html.includes('</title>')) {
+            html = html.replace('</title>', '</title>' + styleTag);
+          } else if (html.includes('<head>')) {
+            html = html.replace('<head>', '<head>' + styleTag);
+          } else {
+            html = styleTag + '\n' + html;
+          }
+        }
+
+        if (scriptTag) {
+          if (html.includes('</body>')) {
+            html = html.replace('</body>', scriptTag + '\n</body>');
+          } else {
+            html = html + scriptTag;
+          }
+        }
+
+        return html;
+      }
+
+      const consoleInterceptor = `
+  <script>
+    (function() {
+      window.alert = function(msg) { console.log("[Alert] " + msg); };
+      window.confirm = function(msg) { console.log("[Confirm] " + msg); return true; };
+      window.prompt = function(msg, def) { console.log("[Prompt] " + msg); return def || null; };
+      
+      function formatArg(a) {
+        if (a === null) return 'null';
+        if (a === undefined) return 'undefined';
+        if (typeof a === 'object') {
+          try { return JSON.stringify(a, null, 2); } catch(e) { return String(a); }
+        }
+        return String(a);
+      }
+
+      function sendLog(type, args) {
+        try {
+          var msg = Array.from(args).map(formatArg).join(' ');
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ source: 'prostudio-frame', type: type, message: msg }, '${window.location.origin}');
+          }
+        } catch(e) {}
+      }
+
+      ['log', 'warn', 'error', 'info'].forEach(function(t) {
+        var orig = console[t];
+        console[t] = function() {
+          var args = Array.prototype.slice.call(arguments);
+          if (orig && orig.apply) orig.apply(console, args);
+          sendLog(t, args);
+        };
+      });
+
+      window.addEventListener('error', function(e) {
+        sendLog('error', [e.message + (e.lineno ? ' (Line ' + e.lineno + ')' : '')]);
+      });
+
+      window.addEventListener('unhandledrejection', function(e) {
+        sendLog('error', ['Unhandled Rejection: ' + (e.reason ? (e.reason.message || e.reason) : e)]);
+      });
+    })();
+  <\/script>`;
+
+      let pyScriptBlock = "";
+      if (pythonCode && pythonCode.trim() !== '') {
+        const safePyString = JSON.stringify(pythonCode);
+        pyScriptBlock = `
+  <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"><\/script>
+  <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"><\/script>
+  <script>
+    (function() {
+      function runPy() {
+        if (typeof Sk === 'undefined') {
+          setTimeout(runPy, 100);
+          return;
+        }
+        try {
+          Sk.configure({
+            output: function(text) {
+              if (text !== undefined && text !== null) {
+                console.log(text.replace(/\\n$/, ''));
+                var pyOutDiv = document.getElementById('py-output');
+                if (pyOutDiv) {
+                  pyOutDiv.innerText += text;
+                }
+              }
+            },
+            read: function(x) {
+              if (Sk.builtinFiles === undefined || Sk.builtinFiles["files"][x] === undefined)
+                throw "File not found: '" + x + "'";
+              return Sk.builtinFiles["files"][x];
+            }
+          });
+          var pyCode = ${safePyString};
+          var promise = Sk.misceval.asyncToPromise(function() {
+            return Sk.importMainWithBody("<stdin>", false, pyCode, true);
+          });
+          promise.then(function(mod) {}, function(err) {
+            console.error("[Python Error] " + err.toString());
+          });
+        } catch(err) {
+          console.error("[Python Exception] " + err.message);
+        }
+      }
+
+      if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        setTimeout(runPy, 150);
+      } else {
+        window.addEventListener('DOMContentLoaded', runPy);
+      }
+    })();
+  <\/script>`;
+      }
+
+      const safeJs = js && js.trim() ? `
+  <script>
+    try {
+      ${js.replace(/<\/script>/gi, '<\\/script>')}
+    } catch(err) {
+      console.error("[JS Error] " + err.message);
+    }
+  <\/script>` : '';
+
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProStudio App</title>
+  ${css.trim() ? `<style>\n${css}\n</style>` : ''}
+  ${consoleInterceptor}
+</head>
+<body>
+  ${html}
+  ${safeJs}
+  ${pyScriptBlock}
+</body>
+</html>`;
+    }
+
+    function generateFullCode() {
+      return buildProjectHTML(true);
+    }
+
+    function updatePreview() {
+      try {
+        clearConsoleUI();
+        const fullDocument = buildProjectHTML(false);
+        
+        const isInlineActive = document.getElementById('pane-preview-inline').classList.contains('active');
+        
+        if (isInlineActive) {
+          const iframeInline = document.getElementById('preview-frame-inline');
+          if (iframeInline) iframeInline.srcdoc = fullDocument;
+        } else {
+          const iframeDesktop = document.getElementById('preview-frame');
+          if (iframeDesktop) iframeDesktop.srcdoc = fullDocument;
+        }
+      } catch(err) {
+        console.error("Update preview error:", err);
+      }
+    }
+
+    window.addEventListener('message', (event) => {
+      try {
+        if (event.origin !== window.location.origin) return;
+        if (event.data && typeof event.data === 'object' && event.data.source === 'prostudio-frame') {
+          addConsoleLog(event.data.type, event.data.message);
+        }
+      } catch(e) {}
+    });
+
+    function addConsoleLog(type, msg) {
+      try {
+        const logsContainer = document.getElementById('console-logs');
+        if (!logsContainer) return;
+
+        while (logsContainer.children.length >= 200) {
+          for (let i = 0; i < 50 && logsContainer.firstChild; i++) {
+            logsContainer.removeChild(logsContainer.firstChild);
+          }
+        }
+
+        const item = document.createElement('div');
+        item.className = `log-item ${type}`;
+        let icon = 'fa-angle-right';
+        if (type === 'error') icon = 'fa-circle-xmark';
+        if (type === 'warn') icon = 'fa-triangle-exclamation';
+        
+        item.innerHTML = `<i class="fa-solid ${icon}" style="margin-top:0.125rem;"></i> <pre style="font-family:inherit; margin:0;">${escapeHtml(msg)}</pre>`;
+        logsContainer.appendChild(item);
+        logsContainer.scrollTop = logsContainer.scrollHeight;
+
+        consoleLogsCount = logsContainer.children.length;
+        const countEl = document.getElementById('console-count');
+        if (countEl) countEl.innerText = consoleLogsCount;
+      } catch(err) {
+        console.error("Add console log error:", err);
+      }
+    }
+
+    function clearConsoleUI() {
+      try {
+        const logsContainer = document.getElementById('console-logs');
+        if (logsContainer) logsContainer.innerHTML = '';
+        consoleLogsCount = 0;
+        const countEl = document.getElementById('console-count');
+        if (countEl) countEl.innerText = '0';
+      } catch(e) {}
+    }
+
+    document.getElementById('btn-clear-console').onclick = clearConsoleUI;
+
+    function copyToClipboard(text, e) {
+      try {
+        if (e && e.stopPropagation) e.stopPropagation();
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast('Copied to clipboard!'))
+            .catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      } catch(err) {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999rem';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copied to clipboard!');
+      } catch(err) {
+        console.error("Copy failed:", err);
+        showToast("Copy failed.");
+      }
+    }
+
+    document.getElementById('btn-export').onclick = () => {
+      try {
+        const fullCode = generateFullCode();
+        copyToClipboard(fullCode);
+
+        const blob = new Blob([fullCode], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'index.html';
+        a.click();
+        showToast('Code exported HTML & copied!');
+      } catch(err) {
+        console.error("Export error:", err);
+        showToast("Export failed.");
+      }
+    };
+
+    document.getElementById('btn-copy-base64').onclick = () => {
+      try {
+        const fullCode = generateFullCode();
+        const base64Str = btoa(unescape(encodeURIComponent(fullCode)));
+        copyToClipboard(base64Str);
+        showToast("Base64 string copied to clipboard!");
+      } catch(err) {
+        console.error("Base64 copy error:", err);
+        showToast("Could not encode to base64.");
+      }
+    };
+
+    document.getElementById('btn-copy-all').onclick = () => {
+      const activeEd = getActiveEditor();
+      if (activeEd) {
+        copyToClipboard(activeEd.getValue());
+      } else {
+        showToast("No active editor to copy from.");
+      }
+    };
+
+    function splitAndImportCode(rawCode) {
+      try {
+        if (!rawCode || !rawCode.trim()) return;
+
+        isProgrammaticChange = true;
+        let cssContent = '';
+        let jsContent = '';
+        let text = rawCode;
+
+        const htmlBlockMatch = text.match(/```html\s*([\s\S]*?)\s*```/i);
+        const cssBlockMatch = text.match(/```css\s*([\s\S]*?)\s*```/i);
+        const jsBlockMatch = text.match(/```(?:javascript|js)\s*([\s\S]*?)\s*```/i);
+        const pyBlockMatch = text.match(/```python\s*([\s\S]*?)\s*```/i);
+
+        if (htmlBlockMatch || cssBlockMatch || jsBlockMatch || pyBlockMatch) {
+          if (htmlBlockMatch) setEditorValue('html', htmlBlockMatch[1].trim());
+          if (cssBlockMatch) setEditorValue('css', cssBlockMatch[1].trim());
+          if (jsBlockMatch) setEditorValue('js', jsBlockMatch[1].trim());
+          if (pyBlockMatch) setEditorValue('python', pyBlockMatch[1].trim());
+          
+          setTimeout(() => { isProgrammaticChange = false; }, 100);
+          updatePreview();
+          showToast('Code imported into workspace!');
+          return;
+        }
+
+        let scriptLinks = [];
+        let htmlContent = text.replace(/<script\s+[^>]*src=["']([^"']+)["'][^>]*><\/script>/gi, (match) => {
+          scriptLinks.push(match);
+          return '';
+        });
+
+        htmlContent = htmlContent.replace(/<style[\s\S]*?>([\s\S]*?)<\/style>/gi, (match, p1) => {
+          cssContent += p1.trim() + '\n\n';
+          return '';
+        });
+
+        htmlContent = htmlContent.replace(/<script[\s\S]*?>([\s\S]*?)<\/script>/gi, (match, p1) => {
+          jsContent += p1.trim() + '\n\n';
+          return '';
+        });
+
+        if (scriptLinks.length > 0) {
+          htmlContent = scriptLinks.join('\n') + '\n\n' + htmlContent.trim();
+        }
+
+        setEditorValue('html', htmlContent.trim());
+        if (cssContent.trim()) setEditorValue('css', cssContent.trim());
+        if (jsContent.trim()) setEditorValue('js', jsContent.trim());
+
+        setTimeout(() => { isProgrammaticChange = false; }, 100);
+        updatePreview();
+        showToast('Code split into tabs!');
+      } catch(err) {
+        console.error("Split import error:", err);
+        showToast("Error parsing code.");
+      }
+    }
+
+    document.getElementById('btn-process-split').onclick = () => {
+      try {
+        const text = document.getElementById('splitter-textarea').value;
+        if (text.trim()) splitAndImportCode(text);
+        closeModal('modal-splitter');
+        document.getElementById('splitter-textarea').value = '';
+      } catch(err) {
+        console.error("Process split error:", err);
+      }
+    };
+
+    document.getElementById('splitter-file-input').onchange = (e) => {
+      try {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          document.getElementById('splitter-textarea').value = evt.target.result;
+        };
+        reader.readAsText(file);
+      } catch(err) {
+        console.error("File input error:", err);
+      }
+    };
+
+    document.getElementById('btn-custom-paste').onclick = () => {
+      document.getElementById('custom-paste-textarea').value = '';
+      openModal('modal-custom-paste');
+      setTimeout(() => document.getElementById('custom-paste-textarea').focus(), 50);
+    };
+
+    document.getElementById('btn-close-modal-paste').onclick = () => closeModal('modal-custom-paste');
+    document.getElementById('btn-cancel-modal-paste').onclick = () => closeModal('modal-custom-paste');
+
+    document.getElementById('btn-execute-paste').onclick = () => {
+      try {
+        const codeToPaste = document.getElementById('custom-paste-textarea').value;
+        if (!codeToPaste) {
+          closeModal('modal-custom-paste');
+          return;
+        }
+
+        const activeEd = getActiveEditor();
+        if (activeEd) {
+          activeEd.session.replace(activeEd.getSelectionRange(), codeToPaste);
+          activeEd.focus();
+          showToast("Pasted code at cursor!");
+        } else {
+          showToast("No active editor found to paste into.");
+        }
+
+        closeModal('modal-custom-paste');
+        document.getElementById('custom-paste-textarea').value = '';
+      } catch(err) {
+        console.error("Paste error:", err);
+        showToast("Failed to paste code.");
+      }
+    };
+
+    const dropzone = document.getElementById('asset-dropzone');
+    const fileInput = document.getElementById('asset-file-input');
+
+    if (dropzone && fileInput) {
+      dropzone.onclick = () => fileInput.click();
+      document.getElementById('btn-upload-assets').onclick = () => fileInput.click();
+
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        handleAssetFiles(e.dataTransfer.files);
+      });
+
+      fileInput.onchange = e => handleAssetFiles(e.target.files);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    function sanitizeSvgText(svgText) {
+      try {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(svgText, 'image/svg+xml');
+        const scripts = doc.querySelectorAll('script');
+        scripts.forEach(s => s.remove());
+        const allElems = doc.querySelectorAll('*');
+        allElems.forEach(el => {
+          for (let i = el.attributes.length - 1; i >= 0; i--) {
+            const attr = el.attributes[i];
+            if (attr.name.startsWith('on') || attr.value.toLowerCase().includes('javascript:')) {
+              el.removeAttribute(attr.name);
+            }
+          }
+        });
+        return new XMLSerializer().serializeToString(doc);
+      } catch(e) {
+        return '';
+      }
+    }
+
+    async function handleAssetFiles(files) {
+      try {
+        if (!files || !files.length) return;
+        for (let file of Array.from(files)) {
+          const sanitizedFilename = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          let dataUrl = '';
+
+          if (file.type === 'image/svg+xml' || sanitizedFilename.endsWith('.svg')) {
+            const svgText = await file.text();
+            const cleanSvg = sanitizeSvgText(svgText);
+            if (!cleanSvg) {
+              showToast(`SVG ${sanitizedFilename} failed validation.`);
+              continue;
+            }
+            dataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(cleanSvg)));
+          } else {
+            dataUrl = await fileToDataURL(file);
+          }
+
+          assetsList.push({
+            id: sanitizedFilename,
+            dataUrl: dataUrl,
+            type: file.type || 'application/octet-stream',
+            size: formatBytes(file.size)
+          });
+        }
+        renderAssetsUI();
+        updatePreview();
+        showToast('Assets loaded in-memory!');
+      } catch(err) {
+        console.error("Asset handling error:", err);
+        showToast("Asset upload failed.");
+      }
+    }
+
+    function fileToDataURL(file) {
+      return new Promise((resolve, reject) => {
+        try {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = (e) => reject(e);
+          reader.readAsDataURL(file);
+        } catch(err) {
+          reject(err);
+        }
+      });
+    }
+
+    function renderAssetsUI() {
+      try {
+        const listWrapper = document.getElementById('assets-list-wrapper');
+        const emptyView = document.getElementById('empty-assets-view');
+        const countEl = document.getElementById('assets-count');
+        if (countEl) countEl.innerText = assetsList.length;
+
+        if (!listWrapper || !emptyView) return;
+
+        if (assetsList.length === 0) {
+          emptyView.style.display = 'flex';
+          listWrapper.style.display = 'none';
+          return;
+        }
+
+        emptyView.style.display = 'none';
+        listWrapper.style.display = 'flex';
+        listWrapper.innerHTML = assetsList.map(a => `
+          <div class="asset-row-item">
+            <div class="asset-preview-box">
+              ${a.type.startsWith('image/') ? `<img src="${a.dataUrl}">` : 
+                a.type.startsWith('video/') ? `<video src="${a.dataUrl}"></video>` : 
+                `<i class="fa-solid fa-file"></i>`}
+            </div>
+            <div class="asset-info-content">
+              <div style="display:flex; gap:0.375rem; align-items:center;">
+                <span class="asset-id-code">${escapeHtml(a.id)}</span>
+                <button class="btn-copy-id" data-id="${escapeHtml(a.id)}">Copy Name</button>
+              </div>
+              <div style="font-size:0.7rem; color:var(--text-dim);">${a.size} &bull; ${escapeHtml(a.type)}</div>
+            </div>
+            <button class="btn btn-icon-only btn-danger btn-delete-asset" style="padding:0.125rem 0.375rem;" data-id="${escapeHtml(a.id)}"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        `).join('');
+      } catch(err) {
+        console.error("Render assets error:", err);
+      }
+    }
+
+    const assetsWrapperEl = document.getElementById('assets-list-wrapper');
+    if (assetsWrapperEl) {
+      assetsWrapperEl.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('.btn-copy-id');
+        if (copyBtn) {
+          const id = copyBtn.getAttribute('data-id');
+          if (id) copyToClipboard(id, e);
+          return;
+        }
+        const deleteBtn = e.target.closest('.btn-delete-asset');
+        if (deleteBtn) {
+          const id = deleteBtn.getAttribute('data-id');
+          if (id) deleteAsset(id);
+          return;
+        }
+      });
+    }
+
+    function deleteAsset(id) {
+      try {
+        assetsList = assetsList.filter(a => a.id !== id);
+        renderAssetsUI();
+        updatePreview();
+      } catch(err) {
+        console.error("Delete asset error:", err);
+      }
+    }
+
+    function cosineSimilarity(vecA, vecB) {
+      let dotProduct = 0.0;
+      let normA = 0.0;
+      let normB = 0.0;
+      for (let i = 0; i < vecA.length; i++) {
+        dotProduct += vecA[i] * vecB[i];
+        normA += vecA[i] * vecA[i];
+        normB += vecB[i] * vecB[i];
+      }
+      if (normA === 0 || normB === 0) return 0;
+      return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+    }
+
+    function generateProjectCodeChunks() {
+      const chunks = [];
+      const languages = ['html', 'css', 'js', 'python'];
+      
+      languages.forEach(lang => {
+        const val = getEditorValue(lang);
+        if (!val || !val.trim()) return;
+
+        const lines = val.split('\n');
+        let currentChunk = [];
+        let currentLen = 0;
+
+        lines.forEach((line, index) => {
+          currentChunk.push(line);
+          currentLen += line.length;
+
+          if ((currentLen >= 350 || index === lines.length - 1) && chunks.length < 20) {
+            chunks.push({
+              id: `${lang}_chunk_${chunks.length + 1}`,
+              lang: lang.toUpperCase(),
+              lineStart: index - currentChunk.length + 2,
+              lineEnd: index + 1,
+              content: currentChunk.join('\n').slice(0, 350)
+            });
+            currentChunk = [];
+            currentLen = 0;
+          }
+        });
+      });
+
+      assetsList.forEach(asset => {
+        if (chunks.length < 20) {
+          chunks.push({
+            id: `asset_${asset.id}`,
+            lang: 'ASSET',
+            lineStart: 1,
+            lineEnd: 1,
+            content: `Asset File Name: ${asset.id}, MIME Type: ${asset.type}, Size: ${asset.size}`
+          });
+        }
+      });
+
+      return chunks;
+    }
+
+    async function fetchGeminiEmbedding(text, apiKey, embedModel = "text-embedding-004") {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${embedModel}:embedContent?key=${apiKey}`;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: `models/${embedModel}`,
+          content: { parts: [{ text: text }] }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Embedding API Error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.embedding && data.embedding.values) {
+        return data.embedding.values;
+      }
+      throw new Error("Invalid embedding response");
+    }
+
+    async function getOrIndexRAGVectors(apiKey, embedModel) {
+      const chunks = generateProjectCodeChunks();
+      const updatedVectorDb = [];
+
+      for (let i = 0; i < chunks.length; i += 3) {
+        const batch = chunks.slice(i, i + 3);
+        const results = await Promise.all(batch.map(async (chunk) => {
+          const cached = inMemoryVectorDb.find(c => c.content === chunk.content && c.lang === chunk.lang);
+          if (cached && cached.embedding) {
+            return cached;
+          } else {
+            try {
+              const vec = await fetchGeminiEmbedding(chunk.content, apiKey, embedModel);
+              chunk.embedding = vec;
+              return chunk;
+            } catch(e) {
+              return null;
+            }
+          }
+        }));
+
+        results.forEach(res => {
+          if (res) updatedVectorDb.push(res);
+        });
+      }
+
+      inMemoryVectorDb = updatedVectorDb;
+      return inMemoryVectorDb;
+    }
+
+    async function retrieveRAGSnippets(userQuery, apiKey, embedModel, topK = 3) {
+      try {
+        const vectorDb = await getOrIndexRAGVectors(apiKey, embedModel);
+        if (!vectorDb || vectorDb.length === 0) return [];
+
+        const queryVector = await fetchGeminiEmbedding(userQuery, apiKey, embedModel);
+        
+        const scoredChunks = vectorDb.map(chunk => ({
+          chunk: chunk,
+          score: cosineSimilarity(queryVector, chunk.embedding)
+        }));
+
+        scoredChunks.sort((a, b) => b.score - a.score);
+        return scoredChunks.slice(0, topK).map(s => s.chunk);
+      } catch(err) {
+        console.error("RAG Retrieval Error:", err);
+        return [];
+      }
+    }
+
+    document.getElementById('btn-reindex-rag').onclick = async () => {
+      try {
+        const rawKeyText = document.getElementById('ai-apiKeys').value;
+        const keys = extractApiKeys(rawKeyText);
+        if (keys.length === 0) {
+          showToast("Please provide a Gemini API Key for RAG embedding!");
+          return;
+        }
+
+        const embedModel = document.getElementById('ai-embeddingModel').value.trim() || "text-embedding-004";
+        document.getElementById('ai-status').innerText = "Status: Indexing In-Memory RAG Embeddings...";
+        
+        inMemoryVectorDb = [];
+        const vectorDb = await getOrIndexRAGVectors(keys[0], embedModel);
+        
+        document.getElementById('ai-status').innerText = `Status: Ready (${vectorDb.length} vector chunks indexed in-memory)`;
+        showToast(`RAG Re-Indexed! ${vectorDb.length} vector chunks in memory.`);
+      } catch(err) {
+        console.error("Re-index error:", err);
+        document.getElementById('ai-status').innerText = "Status: RAG Indexing Failed";
+        showToast("RAG indexing failed.");
+      }
+    };
+
+    let attachedMediaBase64 = null;
+    let attachedMediaType = null;
+
+    const aiMediaInput = document.getElementById('ai-media-input');
+    if (aiMediaInput) {
+      document.getElementById('btn-media-attach').onclick = () => aiMediaInput.click();
+
+      aiMediaInput.onchange = async (e) => {
+        try {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          attachedMediaType = file.type;
+          const dataUrl = await fileToDataURL(file);
+          attachedMediaBase64 = dataUrl.split(',')[1];
+
+          document.getElementById('attachment-preview-bar').style.display = 'flex';
+          document.getElementById('attachment-name').innerText = file.name;
+          showToast("Media attached for AI");
+        } catch(err) {
+          console.error("AI attachment error:", err);
+        }
+      };
+    }
+
+    document.getElementById('btn-remove-attachment').onclick = () => {
+      attachedMediaBase64 = null;
+      attachedMediaType = null;
+      document.getElementById('attachment-preview-bar').style.display = 'none';
+      if (aiMediaInput) aiMediaInput.value = '';
+    };
+
+    document.getElementById('btn-save-ai-model').onclick = () => {
+      try {
+        inMemoryAiConfig.modelName = document.getElementById('ai-modelName').value.trim();
+        showToast("Coder Model Updated!");
+      } catch(err) {
+        console.error("Save AI model error:", err);
+      }
+    };
+
+    document.getElementById('btn-save-embed-model').onclick = () => {
+      try {
+        inMemoryAiConfig.embeddingModel = document.getElementById('ai-embeddingModel').value.trim();
+        showToast("Embedding Model Updated!");
+      } catch(err) {
+        console.error("Save Embedding model error:", err);
+      }
+    };
+
+    function extractApiKeys(text) {
+      if (!text) return [];
+      return Array.from(new Set(text.split(/[\s,\n]+/).map(k => k.trim()).filter(k => k.length >= 10)));
+    }
+
+    document.getElementById('btn-clear-chat-hist').onclick = () => {
+      chatHistory = [];
+      renderChatUI();
+      showToast("Chat history cleared");
+    };
+
+    function renderChatUI() {
+      try {
+        const box = document.getElementById('ai-chat-box');
+        if (!box) return;
+        box.innerHTML = '';
+
+        if (chatHistory.length === 0) {
+          box.innerHTML = `
+            <div style="margin: auto; text-align: center; color: var(--text-dim);">
+              <i class="fa-solid fa-brain" style="font-size: 2rem; color: var(--accent); margin-bottom: 0.5rem;"></i>
+              <p style="font-weight: 600; color: var(--text-main);">ProStudio AI Coder with Gemini RAG</p>
+              <p style="font-size: 0.78rem;">Ask for code generation or fixes. RAG retrieves relevant code chunks in-memory.</p>
+            </div>`;
+          return;
+        }
+
+        chatHistory.forEach((msg, idx) => {
+          const msgDiv = document.createElement('div');
+          msgDiv.className = `chat-msg ${msg.role}`;
+          
+          const header = document.createElement('div');
+          header.className = 'chat-msg-header';
+          header.innerHTML = msg.role === 'user' ? 'You <i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-brain" style="color:#8957e5;"></i> AI Coder (RAG Enabled)';
+
+          const body = document.createElement('div');
+          body.className = 'chat-msg-body';
+          body.innerText = msg.text;
+
+          msgDiv.appendChild(header);
+          msgDiv.appendChild(body);
+
+          if (msg.mediaUrl) {
+            const mediaDiv = document.createElement('div');
+            mediaDiv.className = 'chat-msg-media';
+            if (msg.mediaType.startsWith('image/')) {
+              mediaDiv.innerHTML = `<img src="${msg.mediaUrl}">`;
+            } else if (msg.mediaType.startsWith('video/')) {
+              mediaDiv.innerHTML = `<video src="${msg.mediaUrl}" controls></video>`;
+            }
+            msgDiv.appendChild(mediaDiv);
+          }
+
+          if (msg.role === 'assistant' && msg.text !== 'Thinking...') {
+            const actions = document.createElement('div');
+            actions.className = 'chat-msg-actions';
+            actions.innerHTML = `
+              <button class="chat-action-btn btn-copy-chat" data-idx="${idx}"><i class="fa-solid fa-copy"></i> Copy</button>
+              <button class="chat-action-btn primary btn-apply-chat" data-idx="${idx}"><i class="fa-solid fa-wand-magic-sparkles"></i> Apply Code</button>
+            `;
+            msgDiv.appendChild(actions);
+          }
+
+          box.appendChild(msgDiv);
+        });
+
+        box.scrollTop = box.scrollHeight;
+      } catch(err) {
+        console.error("Render chat error:", err);
+      }
+    }
+
+    const chatBoxEl = document.getElementById('ai-chat-box');
+    if (chatBoxEl) {
+      chatBoxEl.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('.btn-copy-chat');
+        if (copyBtn) {
+          const idx = parseInt(copyBtn.getAttribute('data-idx'));
+          if (!isNaN(idx) && chatHistory[idx]) copyToClipboard(chatHistory[idx].text, e);
+          return;
+        }
+        const applyBtn = e.target.closest('.btn-apply-chat');
+        if (applyBtn) {
+          const idx = parseInt(applyBtn.getAttribute('data-idx'));
+          if (!isNaN(idx) && chatHistory[idx]) {
+            splitAndImportCode(chatHistory[idx].text);
+            showToast("AI Code applied!");
+          }
+          return;
+        }
+      });
+    }
+
+    function saveAiConfig() {
+      inMemoryAiConfig = {
+        apiKeys: document.getElementById('ai-apiKeys').value,
+        modelName: document.getElementById('ai-modelName').value,
+        embeddingModel: document.getElementById('ai-embeddingModel').value,
+        ragEnabled: document.getElementById('ai-rag-toggle').checked,
+        webSearch: document.getElementById('ai-websearch-toggle').checked,
+        readCode: document.getElementById('ai-read-code-perm').checked,
+        rewriteCode: document.getElementById('ai-rewrite-code-perm').checked
+      };
+    }
+
+    async function sendAiMessage() {
+      try {
+        const rawKeyText = document.getElementById('ai-apiKeys').value;
+        const keys = extractApiKeys(rawKeyText);
+        saveAiConfig();
+        
+        if (keys.length === 0) {
+          showToast("Please paste at least one valid Gemini API key in AI Settings!");
+          return;
+        }
+
+        const input = document.getElementById('ai-prompt-input');
+        const userText = input.value.trim();
+        if (!userText && !attachedMediaBase64) return;
+
+        const currentMediaData = attachedMediaBase64;
+        const currentMediaType = attachedMediaType;
+        const mediaPreviewUrl = attachedMediaBase64 ? `data:${attachedMediaType};base64,${attachedMediaBase64}` : null;
+
+        chatHistory.push({
+          role: 'user',
+          text: userText,
+          mediaUrl: mediaPreviewUrl,
+          mediaType: currentMediaType
+        });
+
+        input.value = '';
+        document.getElementById('btn-remove-attachment').click();
+        renderChatUI();
+
+        document.getElementById('ai-status').innerText = "Status: AI is thinking...";
+
+        let systemPrompt = `You are an expert HTML/CSS/JavaScript/Python web developer. Return clean executable code.`;
+
+        const isRagEnabled = document.getElementById('ai-rag-toggle').checked;
+        const embedModel = document.getElementById('ai-embeddingModel').value.trim() || "text-embedding-004";
+
+        if (isRagEnabled && userText) {
+          document.getElementById('ai-status').innerText = "Status: Querying Gemini RAG Vector DB...";
+          const retrievedChunks = await retrieveRAGSnippets(userText, keys[0], embedModel, 4);
+
+          if (retrievedChunks.length > 0) {
+            systemPrompt += `\n\n[RAG RETRIEVED CONTEXT (Top Matching Project Snippets)]:\n` +
+              retrievedChunks.map((c, i) => `--- Snippet ${i + 1} (${c.lang}, Lines ${c.lineStart}-${c.lineEnd}) ---\n${c.content}`).join('\n\n');
+          }
+        }
+        
+        if (document.getElementById('ai-read-code-perm').checked && !isRagEnabled) {
+          systemPrompt += `\n\n[FULL PROJECT CODE]:\nHTML:\n${getEditorValue('html')}\nCSS:\n${getEditorValue('css')}\nJS:\n${getEditorValue('js')}\nPython:\n${getEditorValue('python')}`;
+        }
+
+        const parts = [{ text: systemPrompt + "\n\nUser Request: " + userText }];
+        if (currentMediaData) {
+          parts.push({
+            inlineData: {
+              mimeType: currentMediaType,
+              data: currentMediaData
+            }
+          });
+        }
+
+        const contents = [{ parts: parts }];
+        const userCoderModel = document.getElementById('ai-modelName').value.trim() || "gemini-1.5-flash";
+        const modelCandidates = Array.from(new Set([userCoderModel, "gemini-1.5-flash", "gemini-2.0-flash", "gemini-1.5-pro"]));
+
+        chatHistory.push({ role: 'assistant', text: 'Thinking...' });
+        const assistantIdx = chatHistory.length - 1;
+        renderChatUI();
+
+        let successResponse = null;
+        let lastErrorMsg = "";
+
+        keyLoop: for (let kIdx = 0; kIdx < keys.length; kIdx++) {
+          const apiKey = keys[kIdx];
+          
+          for (let mIdx = 0; mIdx < modelCandidates.length; mIdx++) {
+            const model = modelCandidates[mIdx];
+            const searchOptions = document.getElementById('ai-websearch-toggle').checked ? [true, false] : [false];
+
+            for (let isSearch of searchOptions) {
+              try {
+                const reqBody = {
+                  contents: contents,
+                  generationConfig: { temperature: 0.2 }
+                };
+
+                if (isSearch) {
+                  reqBody.tools = [{ "googleSearch": {} }];
+                }
+
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(reqBody)
+                });
+
+                if (res.status === 429 || res.status === 403 || res.status === 503) {
+                  lastErrorMsg = `Key #${kIdx + 1} (${model}) rate limited (${res.status}). Switching key...`;
+                  document.getElementById('ai-status').innerText = `Status: Rotating API key...`;
+                  break;
+                }
+
+                const data = await res.json();
+                if (data.error) {
+                  lastErrorMsg = data.error.message || "Gemini API Error";
+                  if (data.error.code === 429 || data.error.status === "RESOURCE_EXHAUSTED") {
+                    break;
+                  }
+                  continue;
+                }
+
+                if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+                  successResponse = data.candidates[0].content.parts.map(p => p.text).join('');
+                  break keyLoop;
+                }
+              } catch(e) {
+                lastErrorMsg = e.message;
+              }
+            }
+          }
+        }
+
+        if (successResponse) {
+          chatHistory[assistantIdx].text = successResponse;
+          renderChatUI();
+
+          if (document.getElementById('ai-rewrite-code-perm').checked) {
+            if (successResponse.includes('```') || successResponse.includes('<html') || successResponse.includes('<style>')) {
+              splitAndImportCode(successResponse);
+            }
+          }
+
+          document.getElementById('ai-status').innerText = "Status: Ready (RAG Active)";
+        } else {
+          chatHistory[assistantIdx].text = "Rate Limit or API Error: " + (lastErrorMsg || "All API keys quota exhausted. Please add multiple API keys.");
+          renderChatUI();
+          document.getElementById('ai-status').innerText = "Status: API Error";
+        }
+      } catch(err) {
+        console.error("Send AI message error:", err);
+        showToast("Failed to process AI request.");
+      }
+    }
+
+    document.getElementById('btn-send-ai').onclick = sendAiMessage;
+
+    let peer = null;
+    let collabConnection = null;
+    let collabCall = null;
+    let localStream = null;
+    let isMuted = true;
+
+    function initPeerJS() {
+      if (peer) return;
+      peer = new Peer();
+
+      peer.on('open', (id) => {
+        document.getElementById('collab-my-id').value = id;
+      });
+
+      peer.on('connection', (conn) => {
+        collabConnection = conn;
+        setupConnectionListeners();
+        showToast("Partner connected!");
+      });
+
+      peer.on('call', async (call) => {
+        const allowed = await showCustomConfirm("Incoming audio call from partner. Accept?", "Incoming Call");
+        if (allowed) {
+          navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+            localStream = stream;
+            call.answer(stream);
+            setupCallListeners(call);
+          });
+        }
+      });
+    }
+
+    function setupConnectionListeners() {
+      collabConnection.on('data', async (data) => {
+        if (data.type === 'tab-switch') {
+          document.querySelectorAll('.tab-btn').forEach(btn => {
+            if (btn.dataset.tab === data.tab && data.tab !== 'ai') {
+              btn.classList.add('locked');
+              btn.title = "Locked by partner";
+            } else if (btn.dataset.tab !== 'ai') {
+              btn.classList.remove('locked');
+            }
+          });
+        } else if (data.type === 'code-update') {
+          const now = Date.now();
+          if (now - lastRemoteUpdateTimestamp < 1000) return;
+          
+          const allowed = await showCustomConfirm(`Partner wants to update [${data.tab.toUpperCase()}] code. Allow?`, "Remote Code Update");
+          if (allowed) {
+            lastRemoteUpdateTimestamp = Date.now();
+            isProgrammaticChange = true;
+            setEditorValue(data.tab, data.value);
+            setTimeout(() => { isProgrammaticChange = false; }, 100);
+          }
+        } else if (data.type === 'chat') {
+          addCollabChatMessage(data.sender, data.message);
+        }
+      });
+
+      collabConnection.on('close', () => {
+        showToast("Partner disconnected.");
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('locked'));
+      });
+    }
+
+    function setupCallListeners(call) {
+      collabCall = call;
+      call.on('stream', (remoteStream) => {
+        const audio = document.createElement('audio');
+        audio.srcObject = remoteStream;
+        audio.play();
+      });
+    }
+
+    document.getElementById('btn-collab').onclick = () => {
+      initPeerJS();
+      openModal('modal-collab');
+    };
+
+    document.getElementById('btn-close-modal-collab').onclick = () => closeModal('modal-collab');
+
+    document.getElementById('btn-copy-my-id').onclick = () => {
+      copyToClipboard(document.getElementById('collab-my-id').value);
+    };
+
+    document.getElementById('btn-connect-partner').onclick = () => {
+      const partnerId = document.getElementById('collab-partner-id').value.trim();
+      if (!partnerId) return;
+      collabConnection = peer.connect(partnerId);
+      setupConnectionListeners();
+      showToast("Connecting to partner...");
+    };
+
+    document.getElementById('btn-toggle-audio').onclick = () => {
+      if (isMuted) {
+        navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+          localStream = stream;
+          const partnerId = document.getElementById('collab-partner-id').value.trim();
+          if (partnerId) {
+            const call = peer.call(partnerId, stream);
+            setupCallListeners(call);
+          }
+          document.getElementById('btn-toggle-audio').innerHTML = '<i class="fa-solid fa-microphone"></i> Mute Audio';
+          isMuted = false;
+        });
+      } else {
+        if (localStream) {
+          localStream.getTracks().forEach(track => track.stop());
+        }
+        document.getElementById('btn-toggle-audio').innerHTML = '<i class="fa-solid fa-microphone-slash"></i> Start Audio';
+        isMuted = true;
+      }
+    };
+
+    function addCollabChatMessage(sender, msg) {
+      const chatBox = document.getElementById('collab-chat-messages');
+      const msgDiv = document.createElement('div');
+      msgDiv.innerHTML = `<strong>${escapeHtml(sender)}:</strong> ${escapeHtml(msg)}`;
+      chatBox.appendChild(msgDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    document.getElementById('btn-send-collab-chat').onclick = () => {
+      const input = document.getElementById('collab-chat-input');
+      const msg = input.value.trim();
+      if (!msg || !collabConnection) return;
+
+      collabConnection.send({
+        type: 'chat',
+        sender: 'Partner',
+        message: msg
+      });
+
+      addCollabChatMessage('Me', msg);
+      input.value = '';
+    };
+
+    async function backupSession() {
+      try {
+        const zip = new JSZip();
+
+        zip.file("index.html", generateFullCode());
+
+        const assetsFolder = zip.folder("assets");
+        assetsList.forEach(asset => {
+          const base64Data = asset.dataUrl.split(',')[1];
+          if (base64Data) {
+            assetsFolder.file(asset.id, base64Data, { base64: true });
+          }
+        });
+
+        const memoryFolder = zip.folder("memory");
+        memoryFolder.file("settings.json", JSON.stringify(inMemorySettings));
+        memoryFolder.file("ai_config.json", JSON.stringify(inMemoryAiConfig));
+        memoryFolder.file("chat_history.json", JSON.stringify(chatHistory));
+
+        currentProject.html = getEditorValue('html');
+        currentProject.css = getEditorValue('css');
+        currentProject.js = getEditorValue('js');
+        currentProject.python = getEditorValue('python');
+        currentProject.assets = assetsList;
+        memoryFolder.file("project.json", JSON.stringify(currentProject));
+
+        const content = await zip.generateAsync({
+          type: "blob",
+          compression: "DEFLATE",
+          compressionOptions: { level: 6 }
+        });
+
+        const dateStr = new Date().toISOString().replace(/[:.]/g, '-');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(content);
+        a.download = `ProstudioSession_${dateStr}.zip`;
+        a.click();
+        showToast("Session backup exported!");
+      } catch(err) {
+        console.error("Backup session error:", err);
+        showToast("Backup failed.");
+      }
+    }
+
+    async function importSession(file) {
+      try {
+        const zip = await JSZip.loadAsync(file);
+        
+        let importedProj = null;
+        const projectFile = zip.file("memory/project.json");
+        if (projectFile) {
+          importedProj = JSON.parse(await projectFile.async("text"));
+        }
+
+        if (importedProj) {
+          currentProject = importedProj;
+          loadCurrentProjectIntoEditors();
+        }
+
+        const settingsFile = zip.file("memory/settings.json");
+        if (settingsFile) {
+          inMemorySettings = JSON.parse(await settingsFile.async("text"));
+          applyAceSettings(inMemorySettings);
+        }
+
+        const aiConfigFile = zip.file("memory/ai_config.json");
+        if (aiConfigFile) {
+          inMemoryAiConfig = JSON.parse(await aiConfigFile.async("text"));
+          document.getElementById('ai-apiKeys').value = inMemoryAiConfig.apiKeys || '';
+          document.getElementById('ai-modelName').value = inMemoryAiConfig.modelName || 'gemini-1.5-flash';
+          document.getElementById('ai-embeddingModel').value = inMemoryAiConfig.embeddingModel || 'text-embedding-004';
+          document.getElementById('ai-rag-toggle').checked = inMemoryAiConfig.ragEnabled !== false;
+          document.getElementById('ai-websearch-toggle').checked = !!inMemoryAiConfig.webSearch;
+          document.getElementById('ai-read-code-perm').checked = !!inMemoryAiConfig.readCode;
+          document.getElementById('ai-rewrite-code-perm').checked = !!inMemoryAiConfig.rewriteCode;
+        }
+
+        const chatHistoryFile = zip.file("memory/chat_history.json");
+        if (chatHistoryFile) {
+          chatHistory = JSON.parse(await chatHistoryFile.async("text"));
+          renderChatUI();
+        }
+
+        showToast("Session imported successfully!");
+        document.getElementById('main-menu-overlay').style.display = 'none';
+      } catch(err) {
+        console.error("Import session error:", err);
+        showToast("Import failed. Invalid session zip.");
+      }
+    }
+
+    document.getElementById('btn-menu-backup-session').onclick = backupSession;
+    document.getElementById('btn-about-backup').onclick = backupSession;
+
+    document.getElementById('btn-menu-import-session').onclick = () => {
+      document.getElementById('session-import-input').click();
+    };
+    document.getElementById('btn-about-import').onclick = () => {
+      document.getElementById('session-import-input').click();
+    };
+
+    document.getElementById('session-import-input').onchange = (e) => {
+      const file = e.target.files[0];
+      if (file) importSession(file);
+    };
+
+    document.getElementById('btn-launch-studio').onclick = () => {
+      document.getElementById('main-menu-overlay').style.display = 'none';
+    };
+
+    document.getElementById('btn-main-menu').onclick = () => {
+      document.getElementById('main-menu-overlay').style.display = 'flex';
+      document.getElementById('menu-main-view').style.display = 'flex';
+      document.getElementById('menu-about-view').style.display = 'none';
+    };
+
+    document.getElementById('btn-show-about').onclick = () => {
+      document.getElementById('menu-main-view').style.display = 'none';
+      document.getElementById('menu-about-view').style.display = 'flex';
+    };
+
+    document.getElementById('btn-about-back').onclick = () => {
+      document.getElementById('menu-main-view').style.display = 'flex';
+      document.getElementById('menu-about-view').style.display = 'none';
+    };
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        try {
+          document.querySelectorAll('.tab-btn, .editor-pane').forEach(e => e.classList.remove('active'));
+          btn.classList.add('active');
+          const tab = btn.dataset.tab;
+          const target = document.getElementById(`pane-${tab}`);
+          if (target) target.classList.add('active');
+
+          if (editors[tab]) {
+            editors[tab].resize();
+            editors[tab].focus();
+          }
+
+          if (collabConnection && collabConnection.open) {
+            collabConnection.send({
+              type: 'tab-switch',
+              tab: tab
+            });
+          }
+        } catch(err) {
+          console.error("Tab click error:", err);
+        }
+      };
+    });
+
+    let isInlinePreviewActive = false;
+    document.getElementById('btn-toggle-preview').onclick = () => {
+      const previewPane = document.getElementById('pane-preview-inline');
+      const activeTabBtn = document.querySelector('.tab-btn.active');
+      
+      if (!isInlinePreviewActive) {
+        document.querySelectorAll('.editor-pane').forEach(e => e.classList.remove('active'));
+        previewPane.classList.add('active');
+        document.getElementById('preview-btn-text').innerText = "Editor";
+        updatePreview();
+        isInlinePreviewActive = true;
+      } else {
+        document.querySelectorAll('.editor-pane').forEach(e => e.classList.remove('active'));
+        if (activeTabBtn) {
+          const tab = activeTabBtn.dataset.tab;
+          const target = document.getElementById(`pane-${tab}`);
+          if (target) target.classList.add('active');
+        }
+        document.getElementById('preview-btn-text').innerText = "Preview";
+        isInlinePreviewActive = false;
+      }
+    };
+
+    document.getElementById('btn-refresh-preview').onclick = () => {
+      updatePreview();
+      showToast("Preview updated!");
+    };
+
+    document.querySelectorAll('.device-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.device-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('iframe-wrapper').className = `iframe-wrapper device-${btn.dataset.device}`;
+      };
+    });
+
+    document.getElementById('btn-format').onclick = () => {
+      try {
+        const active = getActiveEditor();
+        if (active && window.ace) {
+          if (!aceBeautifyExt) {
+            aceBeautifyExt = ace.require("ace/ext/beautify");
+          }
+          if (aceBeautifyExt && aceBeautifyExt.beautify) {
+            aceBeautifyExt.beautify(active.session);
+            showToast("Formatted code!");
+          }
+        }
+      } catch(e) {
+        showToast("Format unavailable");
+      }
+    };
+
+    document.getElementById('tool-zoom-in').onclick = () => {
+      currentFontSize = Math.min(30, currentFontSize + 1);
+      document.getElementById('zoom-level-indicator').innerText = currentFontSize;
+      Object.values(editors).forEach(e => e.setFontSize(currentFontSize + "px"));
+    };
+
+    document.getElementById('tool-zoom-out').onclick = () => {
+      currentFontSize = Math.max(10, currentFontSize - 1);
+      document.getElementById('zoom-level-indicator').innerText = currentFontSize;
+      Object.values(editors).forEach(e => e.setFontSize(currentFontSize + "px"));
+    };
+
+    document.getElementById('tool-undo').onclick = () => getActiveEditor()?.undo();
+    document.getElementById('tool-redo').onclick = () => getActiveEditor()?.redo();
+    document.getElementById('tool-find').onclick = () => getActiveEditor()?.execCommand('find');
+    document.getElementById('tool-beautify').onclick = () => document.getElementById('btn-format').click();
+
+    const sideToolbar = document.getElementById('side-toolbar');
+    document.getElementById('btn-toggle-sidetoolbar').onclick = () => {
+      sideToolbar.classList.toggle('collapsed');
+      const icon = document.getElementById('sidetoolbar-icon');
+      if (sideToolbar.classList.contains('collapsed')) {
+        icon.className = 'fa-solid fa-chevron-right';
+      } else {
+        icon.className = 'fa-solid fa-chevron-left';
+      }
+    };
+
+    document.getElementById('ai-settings-toggle').onclick = () => {
+      document.querySelector('.ai-settings-bar').classList.toggle('collapsed');
+    };
+
+    document.getElementById('console-header').onclick = () => {
+      document.getElementById('console-drawer').classList.toggle('collapsed');
+    };
+
+    document.getElementById('btn-settings').onclick = () => openModal('modal-settings');
+    document.getElementById('btn-import').onclick = () => openModal('modal-splitter');
+
+    document.getElementById('btn-close-modal-splitter').onclick = () => closeModal('modal-splitter');
+    document.getElementById('btn-cancel-modal-splitter').onclick = () => closeModal('modal-splitter');
+    document.getElementById('btn-close-modal-settings').onclick = () => closeModal('modal-settings');
+    document.getElementById('btn-cancel-modal-settings').onclick = () => closeModal('modal-settings');
+
+    document.getElementById('btn-save-settings').onclick = () => {
+      try {
+        inMemorySettings = {
+          theme: document.getElementById('setting-theme').value,
+          fontSize: parseInt(document.getElementById('setting-fontsize').value) || 14,
+          tabSize: parseInt(document.getElementById('setting-tabsize').value) || 4,
+          keybinding: document.getElementById('setting-keybinding').value,
+          wordWrap: document.getElementById('setting-wordwrap').checked,
+          printMargin: document.getElementById('setting-printmargin').checked,
+          autocomplete: document.getElementById('setting-autocomplete').checked,
+          lineNumbers: document.getElementById('setting-linenumbers').checked,
+          activeLine: document.getElementById('setting-activeline').checked,
+          layoutMode: document.getElementById('setting-layoutmode').value
+        };
+
+        applyAceSettings(inMemorySettings);
+        closeModal('modal-settings');
+        showToast("Editor settings updated!");
+      } catch(err) {
+        console.error("Save settings error:", err);
+      }
+    };
+
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeDebounceTimer);
+      resizeDebounceTimer = setTimeout(() => {
+        try {
+          Object.values(editors).forEach(e => e.resize());
+        } catch(e) {}
+      }, 200);
+    });
+
+    window.addEventListener('load', () => {
+      const loadingStatus = document.getElementById('loading-status-text');
+      
+      const checkLibraries = () => {
+        if (typeof window.ace !== 'undefined' && typeof window.JSZip !== 'undefined') {
+          if (loadingStatus) loadingStatus.innerText = "Building user workspace...";
+          setTimeout(() => {
+            initInMemoryEngine();
+            renderChatUI();
+            
+            const loadingOverlay = document.getElementById('loading-overlay');
+            if (loadingOverlay) {
+              loadingOverlay.classList.add('fade-out');
+              setTimeout(() => {
+                loadingOverlay.style.display = 'none';
+              }, 400);
+            }
+          }, 300);
+        } else {
+          if (loadingStatus) loadingStatus.innerText = "Waiting for CDN libraries to load...";
+          setTimeout(checkLibraries, 200);
+        }
+      };
+
+      setTimeout(checkLibraries, 100);
+    });
+  </script>
+</body>
+</html>

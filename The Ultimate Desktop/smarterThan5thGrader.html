@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Are You Smarter Than a 5th Grader? - Multiplayer Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+:root {
+--board-bg: #1e3a2b;
+--board-border: #8b5a2b;
+--gold: #ffcc00;
+--gold-shadow: #c79c00;
+--blue-tv: #0088ff;
+--red-tv: #ff3333;
+--green-tv: #28a745;
+--purple-tv: #a855f7;
+--chalk-white: #f0f4f1;
+--wood-dark: #4a2c11;
+--wood-light: #6e431f;
+}
+
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+user-select: none;
+-webkit-user-select: none;
+}
+
+html, body {
+width: 100%;
+height: 100%;
+overflow: hidden;
+background: radial-gradient(circle at center, #1b2838 0%, #0a0f1d 100%);
+font-family: 'Fredoka', sans-serif;
+color: white;
+display: flex;
+justify-content: center;
+align-items: center;
+}
+
+#game-container {
+width: min(1050px, 98vw);
+height: min(760px, 98vh);
+background: #0f172a;
+border: clamp(4px, 1vw, 8px) solid #334155;
+border-radius: 20px;
+box-shadow: 0 0 50px rgba(0, 136, 255, 0.3), inset 0 0 20px rgba(0,0,0,0.8);
+display: flex;
+flex-direction: column;
+position: relative;
+overflow: hidden;
+}
+
+header {
+background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+padding: clamp(6px, 1.5vh, 12px) clamp(10px, 2vw, 20px);
+border-bottom: 4px solid var(--gold);
+display: flex;
+justify-content: space-between;
+align-items: center;
+z-index: 10;
+flex-shrink: 0;
+gap: 10px;
+}
+
+.logo {
+font-family: 'Luckiest Guy', cursive;
+font-size: clamp(14px, 2.2vw, 22px);
+color: var(--gold);
+text-shadow: 2px 2px 0px #000, -1px -1px 0 #000;
+letter-spacing: 1px;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.logo span {
+color: #fff;
+background: var(--blue-tv);
+padding: 2px 8px;
+border-radius: 6px;
+font-size: clamp(11px, 1.8vw, 16px);
+}
+
+.player-bar {
+display: flex;
+align-items: center;
+gap: 12px;
+font-size: clamp(11px, 1.6vw, 15px);
+font-weight: 700;
+}
+
+.player-pill {
+background: #1e293b;
+border: 2px solid #475569;
+padding: 4px 10px;
+border-radius: 20px;
+display: flex;
+align-items: center;
+gap: 6px;
+}
+
+.player-pill.active {
+border-color: var(--gold);
+box-shadow: 0 0 8px rgba(255, 204, 0, 0.5);
+background: #334155;
+}
+
+.player-pill .bank {
+color: var(--gold);
+}
+
+.screen {
+flex: 1;
+display: none;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: clamp(10px, 2vh, 20px);
+position: relative;
+overflow-y: auto;
+height: 100%;
+}
+
+.screen.active {
+display: flex;
+}
+
+.start-title {
+font-family: 'Luckiest Guy', cursive;
+font-size: clamp(28px, 5vw, 48px);
+text-align: center;
+color: var(--gold);
+text-shadow: 4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 0 20px rgba(255, 204, 0, 0.6);
+margin-bottom: 8px;
+line-height: 1.1;
+}
+
+.start-subtitle {
+font-size: clamp(13px, 2.2vw, 18px);
+color: #94a3b8;
+margin-bottom: 20px;
+text-align: center;
+}
+
+.menu-grid {
+display: flex;
+flex-direction: column;
+gap: 12px;
+width: min(380px, 90vw);
+}
+
+.btn-main {
+font-family: 'Luckiest Guy', cursive;
+font-size: clamp(16px, 2.5vw, 22px);
+padding: clamp(10px, 1.5vh, 14px) clamp(20px, 3vw, 30px);
+background: linear-gradient(180deg, #ffcc00 0%, #e6b800 100%);
+color: #000;
+border: 3px solid #fff;
+border-radius: 50px;
+cursor: pointer;
+box-shadow: 0 5px 0 var(--gold-shadow), 0 8px 15px rgba(0,0,0,0.5);
+transition: all 0.1s ease;
+text-transform: uppercase;
+text-align: center;
+width: 100%;
+}
+
+.btn-main:hover {
+transform: translateY(-2px);
+box-shadow: 0 7px 0 var(--gold-shadow), 0 10px 18px rgba(0,0,0,0.6);
+}
+
+.btn-main:active {
+transform: translateY(3px);
+box-shadow: 0 2px 0 var(--gold-shadow);
+}
+
+.btn-secondary {
+background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+box-shadow: 0 5px 0 #0369a1, 0 8px 15px rgba(0,0,0,0.5);
+color: #fff;
+}
+
+.btn-secondary:hover {
+box-shadow: 0 7px 0 #0369a1, 0 10px 18px rgba(0,0,0,0.6);
+}
+
+.btn-secondary:active {
+box-shadow: 0 2px 0 #0369a1;
+}
+
+.btn-purple {
+background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%);
+box-shadow: 0 5px 0 #7e22ce, 0 8px 15px rgba(0,0,0,0.5);
+color: #fff;
+}
+
+.classmate-grid {
+display: flex;
+flex-wrap: wrap;
+justify-content: center;
+gap: clamp(10px, 2vw, 20px);
+margin: clamp(10px, 2vh, 15px) 0;
+max-width: 100%;
+overflow-y: auto;
+}
+
+.classmate-card {
+background: #1e293b;
+border: 3px solid #475569;
+border-radius: 15px;
+padding: clamp(8px, 1.5vh, 12px);
+width: clamp(120px, 18vw, 150px);
+text-align: center;
+cursor: pointer;
+transition: all 0.2s;
+flex-shrink: 0;
+}
+
+.classmate-card:hover, .classmate-card.selected {
+border-color: var(--gold);
+transform: scale(1.03);
+background: #334155;
+box-shadow: 0 0 15px rgba(255, 204, 0, 0.4);
+}
+
+.classmate-avatar {
+font-size: clamp(36px, 5vw, 50px);
+margin-bottom: 4px;
+}
+
+.classmate-name {
+font-weight: 700;
+font-size: clamp(14px, 1.8vw, 18px);
+color: var(--gold);
+}
+
+.classmate-stat {
+font-size: clamp(10px, 1.3vw, 12px);
+color: #cbd5e1;
+margin-top: 4px;
+}
+
+.game-layout {
+display: grid;
+grid-template-columns: clamp(170px, 24vw, 230px) 1fr;
+gap: clamp(8px, 1.5vw, 15px);
+width: 100%;
+height: 100%;
+min-height: 0;
+}
+
+.sidebar {
+background: #1e293b;
+border-radius: 12px;
+padding: clamp(8px, 1.2vh, 12px);
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+border: 2px solid #334155;
+min-height: 0;
+overflow: hidden;
+}
+
+.lifelines-container {
+display: flex;
+justify-content: space-between;
+gap: 4px;
+margin-bottom: 8px;
+background: #0f172a;
+padding: 6px;
+border-radius: 10px;
+}
+
+.lifeline-btn {
+flex: 1;
+background: #334155;
+border: 2px solid #64748b;
+border-radius: 8px;
+padding: 6px 2px;
+text-align: center;
+cursor: pointer;
+transition: all 0.2s;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 2px;
+}
+
+.lifeline-btn.active {
+border-color: var(--gold);
+background: #1e293b;
+box-shadow: 0 0 8px rgba(255, 204, 0, 0.5);
+}
+
+.lifeline-btn.used {
+opacity: 0.3;
+cursor: not-allowed;
+border-color: #475569;
+filter: grayscale(1);
+}
+
+.lifeline-icon {
+font-size: clamp(14px, 2vw, 18px);
+}
+
+.lifeline-label {
+font-size: clamp(9px, 1.2vw, 11px);
+font-weight: 700;
+text-transform: uppercase;
+}
+
+.money-ladder {
+display: flex;
+flex-direction: column-reverse;
+gap: min(3px, 0.5vh);
+flex: 1;
+justify-content: space-between;
+min-height: 0;
+}
+
+.ladder-step {
+display: flex;
+justify-content: space-between;
+padding: clamp(2px, 0.5vh, 4px) clamp(6px, 1vw, 10px);
+background: #0f172a;
+border-radius: 6px;
+font-size: clamp(10px, 1.4vw, 13px);
+font-weight: 700;
+color: #64748b;
+border-left: 4px solid transparent;
+}
+
+.ladder-step.milestone {
+color: #38bdf8;
+}
+
+.ladder-step.active {
+background: #d97706;
+color: #fff;
+border-left-color: var(--gold);
+box-shadow: 0 0 10px rgba(217, 119, 6, 0.5);
+}
+
+.ladder-step.passed {
+color: var(--gold);
+}
+
+.stage {
+display: flex;
+flex-direction: column;
+gap: clamp(8px, 1.5vh, 15px);
+min-height: 0;
+height: 100%;
+}
+
+.turn-banner {
+background: #334155;
+color: var(--gold);
+text-align: center;
+font-weight: 700;
+padding: 4px 10px;
+border-radius: 8px;
+font-size: clamp(12px, 1.8vw, 15px);
+border: 1px solid var(--gold);
+}
+
+.chalkboard {
+background: var(--board-bg);
+border: clamp(6px, 1.2vw, 12px) solid var(--board-border);
+border-radius: 12px;
+padding: clamp(10px, 2vh, 18px);
+flex: 1;
+box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 8px 16px rgba(0,0,0,0.5);
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+position: relative;
+min-height: 0;
+overflow: hidden;
+}
+
+.chalkboard::after {
+content: '';
+position: absolute;
+bottom: -10px;
+left: -12px;
+right: -12px;
+height: 10px;
+background: var(--wood-dark);
+border-bottom: 2px solid #271406;
+border-radius: 0 0 4px 4px;
+}
+
+.board-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+border-bottom: 2px dashed rgba(255,255,255,0.2);
+padding-bottom: 6px;
+flex-shrink: 0;
+}
+
+.grade-badge {
+background: var(--gold);
+color: #000;
+padding: 2px 10px;
+border-radius: 20px;
+font-weight: 700;
+font-size: clamp(11px, 1.5vw, 14px);
+text-transform: uppercase;
+}
+
+.subject-badge {
+font-family: 'Permanent Marker', cursive;
+color: #38bdf8;
+font-size: clamp(13px, 2vw, 19px);
+}
+
+.question-text {
+font-family: 'Permanent Marker', cursive;
+font-size: clamp(15px, 2.3vw, 24px);
+color: var(--chalk-white);
+text-align: center;
+margin: clamp(6px, 1.2vh, 12px) 0;
+line-height: 1.3;
+text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+overflow-y: auto;
+flex: 1;
+display: flex;
+align-items: center;
+justify-content: center;
+}
+
+.options-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: clamp(6px, 1vw, 12px);
+flex-shrink: 0;
+}
+
+.option-btn {
+background: rgba(255, 255, 255, 0.08);
+border: 2px solid rgba(255, 255, 255, 0.2);
+border-radius: 8px;
+padding: clamp(6px, 1.2vh, 10px) clamp(8px, 1.2vw, 14px);
+color: var(--chalk-white);
+font-family: 'Fredoka', sans-serif;
+font-size: clamp(12px, 1.7vw, 17px);
+font-weight: 600;
+text-align: left;
+cursor: pointer;
+transition: all 0.2s;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.option-btn:hover {
+background: rgba(255, 255, 255, 0.2);
+border-color: var(--gold);
+}
+
+.option-btn.selected {
+background: rgba(255, 204, 0, 0.25);
+border-color: var(--gold);
+}
+
+.option-btn.correct {
+background: rgba(40, 167, 69, 0.6) !important;
+border-color: #28a745 !important;
+color: #fff;
+}
+
+.option-btn.wrong {
+background: rgba(255, 51, 51, 0.6) !important;
+border-color: var(--red-tv) !important;
+color: #fff;
+}
+
+.option-prefix {
+background: rgba(255,255,255,0.15);
+width: clamp(20px, 2.8vw, 26px);
+height: clamp(20px, 2.8vw, 26px);
+border-radius: 50%;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: clamp(10px, 1.4vw, 13px);
+flex-shrink: 0;
+}
+
+.controls-bar {
+display: flex;
+justify-content: space-between;
+align-items: center;
+background: #1e293b;
+padding: clamp(6px, 1vh, 10px) clamp(10px, 1.5vw, 18px);
+border-radius: 12px;
+border: 2px solid #334155;
+flex-shrink: 0;
+gap: 10px;
+}
+
+.classmate-status {
+display: flex;
+align-items: center;
+gap: clamp(6px, 1vw, 10px);
+min-width: 0;
+}
+
+.classmate-mini-avatar {
+font-size: clamp(18px, 2.8vw, 28px);
+background: #0f172a;
+padding: 2px 6px;
+border-radius: 8px;
+border: 1px solid #475569;
+flex-shrink: 0;
+}
+
+.classmate-bubble {
+font-size: clamp(10px, 1.4vw, 13px);
+background: #334155;
+padding: 4px 10px;
+border-radius: 12px;
+color: #e2e8f0;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.action-buttons {
+display: flex;
+gap: clamp(6px, 1vw, 10px);
+flex-shrink: 0;
+}
+
+.btn-action {
+font-family: 'Fredoka', sans-serif;
+font-weight: 700;
+font-size: clamp(11px, 1.6vw, 15px);
+padding: clamp(6px, 1vh, 9px) clamp(10px, 1.5vw, 18px);
+border-radius: 8px;
+border: none;
+cursor: pointer;
+transition: all 0.2s;
+}
+
+.btn-lock { background: var(--gold); color: #000; }
+.btn-lock:hover { background: #e6b800; }
+.btn-drop { background: #e11d48; color: #fff; }
+.btn-drop:hover { background: #be123c; }
+.btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.subject-select-overlay {
+position: absolute;
+inset: 0;
+background: rgba(15, 23, 42, 0.96);
+z-index: 20;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: clamp(15px, 3vw, 25px);
+}
+
+.subject-grid {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: clamp(8px, 1.5vw, 14px);
+width: 100%;
+max-width: 600px;
+margin-top: 15px;
+}
+
+.subject-card {
+background: #1e293b;
+border: 2px solid #475569;
+border-radius: 12px;
+padding: clamp(10px, 1.8vh, 14px);
+text-align: center;
+cursor: pointer;
+transition: all 0.2s;
+}
+
+.subject-card:hover {
+border-color: var(--gold);
+background: #334155;
+transform: translateY(-2px);
+}
+
+.subject-card .grade {
+font-size: clamp(10px, 1.3vw, 12px);
+color: var(--gold);
+text-transform: uppercase;
+font-weight: 700;
+}
+
+.subject-card .title {
+font-size: clamp(13px, 1.8vw, 17px);
+font-weight: 700;
+margin-top: 4px;
+}
+
+.modal {
+position: absolute;
+inset: 0;
+background: rgba(0,0,0,0.85);
+display: none;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+z-index: 30;
+padding: 20px;
+}
+
+.modal.active { display: flex; }
+
+.modal-box {
+background: #1e293b;
+border: 4px solid var(--gold);
+border-radius: 16px;
+padding: clamp(15px, 3vh, 25px);
+max-width: 520px;
+width: 92%;
+text-align: center;
+box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+}
+
+.modal-title {
+font-family: 'Luckiest Guy', cursive;
+font-size: clamp(22px, 3.5vw, 30px);
+color: var(--gold);
+margin-bottom: 10px;
+}
+
+.modal-desc {
+font-size: clamp(13px, 1.8vw, 16px);
+margin-bottom: 15px;
+line-height: 1.4;
+color: #cbd5e1;
+}
+
+.input-box {
+width: 100%;
+padding: 10px 14px;
+border-radius: 8px;
+border: 2px solid #475569;
+background: #0f172a;
+color: #fff;
+font-family: 'Fredoka', sans-serif;
+font-size: 16px;
+margin-bottom: 15px;
+text-align: center;
+}
+
+.input-box:focus {
+outline: none;
+border-color: var(--gold);
+}
+
+.shame-box {
+background: #000;
+border: 4px solid var(--red-tv);
+padding: clamp(10px, 2vh, 18px);
+border-radius: 12px;
+margin: 15px 0;
+}
+
+.shame-text {
+font-family: 'Luckiest Guy', cursive;
+font-size: clamp(18px, 3.5vw, 32px);
+color: var(--red-tv);
+text-transform: uppercase;
+text-align: center;
+}
+
+.win-box {
+background: #000;
+border: 4px solid var(--gold);
+padding: clamp(10px, 2vh, 18px);
+border-radius: 12px;
+margin: 15px 0;
+}
+
+.win-text {
+font-family: 'Luckiest Guy', cursive;
+font-size: clamp(18px, 3.5vw, 32px);
+color: var(--gold);
+text-transform: uppercase;
+text-align: center;
+}
+
+.peek-answer {
+font-family: 'Permanent Marker', cursive;
+font-size: clamp(18px, 3vw, 28px);
+color: #38bdf8;
+margin: 10px 0;
+background: #0f172a;
+padding: 8px;
+border-radius: 8px;
+}
+
+.badge-list {
+display: flex;
+gap: 8px;
+justify-content: center;
+margin-bottom: 12px;
+flex-wrap: wrap;
+}
+
+.user-tag {
+background: #334155;
+border: 1px solid var(--gold);
+padding: 3px 8px;
+border-radius: 12px;
+font-size: 12px;
+color: var(--gold);
+}
+
+@media (max-width: 640px) {
+.game-layout {
+grid-template-columns: 1fr;
+grid-template-rows: auto 1fr;
+}
+.sidebar {
+flex-direction: row;
+align-items: center;
+gap: 10px;
+}
+.lifelines-container {
+margin-bottom: 0;
+flex: 1;
+}
+.money-ladder {
+display: none;
+}
+.options-grid {
+grid-template-columns: 1fr;
+}
+}
+
+@keyframes pulse {
+0% { transform: scale(1); }
+50% { transform: scale(1.03); }
+100% { transform: scale(1); }
+}
+.pulse { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+<!-- Top Header -->
+<header>
+<div class="logo">
+ARE YOU SMARTER THAN A <span>5TH GRADER?</span>
+</div>
+<div class="player-bar" id="player-bar-container">
+<div class="player-pill active" id="pill-p1">
+<span id="p1-name-display">Player 1</span>:
+<span class="bank" id="p1-bank-display">$0</span>
+</div>
+<div class="player-pill" id="pill-p2" style="display: none;">
+<span id="p2-name-display">Opponent</span>:
+<span class="bank" id="p2-bank-display">$0</span>
+</div>
+</div>
+</header>
+
+<!-- SCREEN 1: Start Menu -->
+<div id="screen-start" class="screen active">
+<h1 class="start-title">ARE YOU SMARTER<br>THAN A 5TH GRADER?</h1>
+<p class="start-subtitle">Multiplayer & Online Edition - Prove your elementary knowledge!</p>
+
+<div class="badge-list">
+<span class="user-tag" id="current-user-tag">User: Guest</span>
+<span class="user-tag" id="user-stats-tag">Record: 0 W / 0 L</span>
+</div>
+
+<div class="menu-grid">
+<button class="btn-main pulse" onclick="game.startSoloMode()">Solo Campaign</button>
+<button class="btn-main btn-secondary" onclick="game.openOpponentModal('local')">Local Pass & Play (2P)</button>
+<button class="btn-main btn-purple" onclick="game.openOpponentModal('online')">Online Match / Search</button>
+<button class="btn-main" style="background: linear-gradient(180deg, #64748b 0%, #334155 100%); color: #fff; box-shadow: 0 5px 0 #1e293b;" onclick="game.openProfileModal()">Change Username / Stats</button>
+</div>
+</div>
+
+<!-- SCREEN 2: Classmate Selection -->
+<div id="screen-classmate" class="screen">
+<h2 style="font-family: 'Luckiest Guy'; font-size: clamp(20px, 3.5vw, 30px); color: var(--gold); margin-bottom: 5px; text-align: center;">
+PICK YOUR CLASSMATE HELP
+</h2>
+<p style="color: #94a3b8; margin-bottom: 10px; text-align: center; font-size: clamp(11px, 1.8vw, 15px);">Choose a classmate to help you cheat when stuck!</p>
+<div class="classmate-grid" id="classmate-list"></div>
+
+<button class="btn-main" id="btn-start-game" style="margin-top: 10px; display: none; width: auto;" onclick="game.confirmClassmateSelection()">
+Continue to Quiz
+</button>
+</div>
+
+<!-- SCREEN 3: Gameplay Stage -->
+<div id="screen-game" class="screen" style="padding: clamp(8px, 1.5vw, 15px);">
+<div class="game-layout">
+<!-- Sidebar -->
+<div class="sidebar">
+<div>
+<div style="font-size: clamp(9px, 1.2vw, 11px); font-weight: 700; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase;">
+Cheats / Lifelines
+</div>
+<div class="lifelines-container">
+<div id="ll-peek" class="lifeline-btn active" onclick="game.usePeek()">
+<span class="lifeline-icon">👁️</span>
+<span class="lifeline-label">Peek</span>
+</div>
+<div id="ll-copy" class="lifeline-btn active" onclick="game.useCopy()">
+<span class="lifeline-icon">📝</span>
+<span class="lifeline-label">Copy</span>
+</div>
+<div id="ll-save" class="lifeline-btn active" style="cursor: default;">
+<span class="lifeline-icon">🛡️</span>
+<span class="lifeline-label">Save</span>
+</div>
+</div>
+</div>
+
+<div class="money-ladder" id="money-ladder"></div>
+</div>
+
+<!-- Stage -->
+<div class="stage">
+<div class="turn-banner" id="turn-banner" style="display: none;">
+CURRENT TURN: <span id="turn-player-name">Player 1</span>
+</div>
+
+<div class="chalkboard">
+<div class="board-header">
+<span class="grade-badge" id="board-grade">1st Grade</span>
+<span class="subject-badge" id="board-subject">Math</span>
+</div>
+
+<div class="question-text" id="board-question">
+Loading Question...
+</div>
+
+<div class="options-grid" id="board-options"></div>
+</div>
+
+<div class="controls-bar">
+<div class="classmate-status">
+<div class="classmate-mini-avatar" id="active-classmate-avatar">👦🏼</div>
+<div class="classmate-bubble" id="active-classmate-status">
+Ready to help!
+</div>
+</div>
+
+<div class="action-buttons">
+<button class="btn-action btn-drop" onclick="game.confirmDropOut()">Drop Out</button>
+<button class="btn-action btn-lock" id="btn-lock-in" disabled onclick="game.submitAnswer()">Lock In</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Subject Overlay -->
+<div id="subject-select-modal" class="subject-select-overlay" style="display: none;">
+<h2 style="font-family: 'Luckiest Guy'; font-size: clamp(22px, 3.5vw, 32px); color: var(--gold); text-align: center;">
+SELECT A SUBJECT
+</h2>
+<p style="color: #cbd5e1; font-size: clamp(12px, 1.8vw, 15px); text-align: center;" id="subject-turn-desc">
+Choose the topic for your next question:
+</p>
+<div class="subject-grid" id="subject-grid"></div>
+</div>
+</div>
+
+<!-- SCREEN 4: Results -->
+<div id="screen-result" class="screen">
+<h2 id="result-title" style="font-family: 'Luckiest Guy'; font-size: clamp(26px, 4.5vw, 38px); color: var(--gold); text-align: center;">
+GAME OVER
+</h2>
+
+<div id="result-banner"></div>
+
+<div id="result-scores-detail" style="margin-bottom: 20px; text-align: center;"></div>
+
+<button class="btn-main" style="width: auto;" onclick="game.reset()">Play Again</button>
+</div>
+
+<!-- MODALS -->
+<!-- Peek Modal -->
+<div id="modal-peek" class="modal">
+<div class="modal-box">
+<div class="modal-title">PEEK CHEAT</div>
+<p class="modal-desc">Here is what your classmate wrote down on their paper:</p>
+<div class="peek-answer" id="peek-answer-text">"Option A"</div>
+<p style="font-size: clamp(11px, 1.6vw, 13px); color: #94a3b8; margin-bottom: 15px;">
+You can choose to lock in this answer or pick your own!
+</p>
+<button class="btn-main" style="font-size: clamp(14px, 2vw, 18px); padding: 8px 24px; width: auto;" onclick="game.closePeekModal()">OK, Got It</button>
+</div>
+</div>
+
+<!-- Username Profile Modal -->
+<div id="modal-profile" class="modal">
+<div class="modal-box">
+<div class="modal-title">PLAYER PROFILE</div>
+<p class="modal-desc">Set your username to save stats on this device!</p>
+<input type="text" id="username-input" class="input-box" placeholder="Enter Username..." maxlength="15">
+<button class="btn-main" style="width: auto; font-size: 18px;" onclick="game.saveProfile()">Save Profile</button>
+<button class="btn-main btn-secondary" style="width: auto; font-size: 16px; margin-top: 8px;" onclick="game.closeProfileModal()">Cancel</button>
+</div>
+</div>
+
+<!-- Opponent Match Modal -->
+<div id="modal-opponent" class="modal">
+<div class="modal-box">
+<div class="modal-title" id="opponent-modal-title">OPPONENT SEARCH</div>
+<p class="modal-desc" id="opponent-modal-desc">Enter your opponent's username to challenge them:</p>
+<input type="text" id="opponent-input" class="input-box" placeholder="Opponent Username..." maxlength="15">
+<button class="btn-main" style="width: auto; font-size: 18px;" onclick="game.startMultiplayerMatch()">Start Match</button>
+<button class="btn-main btn-secondary" style="width: auto; font-size: 16px; margin-top: 8px;" onclick="game.closeOpponentModal()">Cancel</button>
+</div>
+</div>
+</div>
+
+<script>
+/* Sound Effects Synthesizer */
+class SoundFX {
+constructor() {
+this.ctx = null;
+}
+
+init() {
+if (!this.ctx) {
+this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+}
+}
+
+playTone(freq, type, duration) {
+if (!this.ctx) return;
+try {
+const osc = this.ctx.createOscillator();
+const gain = this.ctx.createGain();
+osc.type = type;
+osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+osc.connect(gain);
+gain.connect(this.ctx.destination);
+osc.start();
+osc.stop(this.ctx.currentTime + duration);
+} catch(e) {}
+}
+
+correct() {
+this.init();
+[523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+setTimeout(() => this.playTone(freq, 'triangle', 0.2), idx * 80);
+});
+}
+
+wrong() {
+this.init();
+this.playTone(150, 'sawtooth', 0.4);
+setTimeout(() => this.playTone(110, 'sawtooth', 0.5), 150);
+}
+
+click() {
+this.init();
+this.playTone(800, 'sine', 0.05);
+}
+
+cheat() {
+this.init();
+this.playTone(600, 'sine', 0.1);
+setTimeout(() => this.playTone(900, 'sine', 0.15), 100);
+}
+
+win() {
+this.init();
+[440, 554.37, 659.25, 880, 1108.73, 1318.51].forEach((freq, idx) => {
+setTimeout(() => this.playTone(freq, 'square', 0.3), idx * 100);
+});
+}
+}
+
+const sfx = new SoundFX();
+
+/* EXPANDED DYNAMIC QUESTION BANK (Multi-subject, Grade Specific) */
+const QUESTION_DATABASE = [
+// 1st Grade
+{ id: "1_m1", grade: 1, subject: "Math", q: "How many sides does a hexagon have?", options: ["5", "6", "7", "8"], correct: 1 },
+{ id: "1_m2", grade: 1, subject: "Math", q: "What is 14 minus 6?", options: ["6", "7", "8", "9"], correct: 2 },
+{ id: "1_s1", grade: 1, subject: "Animal Science", q: "What type of animal is a frog?", options: ["Reptile", "Mammal", "Amphibian", "Bird"], correct: 2 },
+{ id: "1_s2", grade: 1, subject: "Biology", q: "What part of a plant absorbs water from the soil?", options: ["Leaves", "Roots", "Stem", "Flowers"], correct: 1 },
+{ id: "1_e1", grade: 1, subject: "Spelling", q: "Which of these words is spelled correctly?", options: ["Aniaml", "Animal", "Animal", "Anemil"], correct: 1 },
+{ id: "1_g1", grade: 1, subject: "Social Studies", q: "Which color on a standard map usually represents water?", options: ["Green", "Brown", "Blue", "Yellow"], correct: 2 },
+
+// 2nd Grade
+{ id: "2_g1", grade: 2, subject: "US Geography", q: "Which state is the largest in area in the United States?", options: ["Texas", "California", "Alaska", "Florida"], correct: 2 },
+{ id: "2_g2", grade: 2, subject: "World Geography", q: "How many continents are there on Earth?", options: ["5", "6", "7", "8"], correct: 2 },
+{ id: "2_l1", grade: 2, subject: "Grammar", q: "What is the plural form of the word 'child'?", options: ["Childs", "Children", "Childrens", "Childes"], correct: 1 },
+{ id: "2_l2", grade: 2, subject: "Grammar", q: "Which word in this sentence is a verb: 'The dog ran fast'?", options: ["Dog", "Ran", "Fast", "The"], correct: 1 },
+{ id: "2_m1", grade: 2, subject: "Math", q: "What is 45 plus 37?", options: ["72", "81", "82", "92"], correct: 2 },
+{ id: "2_s1", grade: 2, subject: "Weather", q: "Water falling from clouds in liquid form is called what?", options: ["Snow", "Hail", "Rain", "Sleet"], correct: 2 },
+
+// 3rd Grade
+{ id: "3_s1", grade: 3, subject: "Earth Science", q: "What force pulls objects towards the center of the Earth?", options: ["Magnetism", "Friction", "Gravity", "Inertia"], correct: 2 },
+{ id: "3_s2", grade: 3, subject: "Astronomy", q: "Which celestial body is at the center of our solar system?", options: ["Moon", "Earth", "Sun", "Jupiter"], correct: 2 },
+{ id: "3_h1", grade: 3, subject: "US History", q: "Who was the first President of the United States?", options: ["Thomas Jefferson", "George Washington", "Abraham Lincoln", "John Adams"], correct: 1 },
+{ id: "3_h2", grade: 3, subject: "History", q: "Which document declared American independence from Britain in 1776?", options: ["Constitution", "Declaration of Independence", "Bill of Rights", "Magna Carta"], correct: 1 },
+{ id: "3_m1", grade: 3, subject: "Math", q: "What is 9 multiplied by 7?", options: ["54", "56", "63", "72"], correct: 2 },
+{ id: "3_l1", grade: 3, subject: "Literature", q: "A story about a person's life written by that person is called an:", options: ["Autobiography", "Biography", "Novel", "Essay"], correct: 0 },
+
+// 4th Grade
+{ id: "4_s1", grade: 4, subject: "Geology", q: "Which layer of the Earth lies directly beneath the outer crust?", options: ["Inner Core", "Mantle", "Outer Core", "Magma Chamber"], correct: 1 },
+{ id: "4_s2", grade: 4, subject: "Physics", q: "What state of matter has a definite volume but no fixed shape?", options: ["Solid", "Liquid", "Gas", "Plasma"], correct: 1 },
+{ id: "4_m1", grade: 4, subject: "Math", q: "What is 15 multiplied by 8?", options: ["110", "120", "130", "140"], correct: 1 },
+{ id: "4_m2", grade: 4, subject: "Geometry", q: "An angle that measures exactly 90 degrees is called what?", options: ["Acute", "Obtuse", "Right", "Straight"], correct: 2 },
+{ id: "4_h1", grade: 4, subject: "World History", q: "Which empire built the Colosseum in Rome?", options: ["Greek Empire", "Roman Empire", "Ottoman Empire", "British Empire"], correct: 1 },
+{ id: "4_g1", grade: 4, subject: "US Geography", q: "What mountain range spans along the eastern United States?", options: ["Rockies", "Appalachian", "Sierra Nevada", "Cascades"], correct: 1 },
+
+// 5th Grade
+{ id: "5_s1", grade: 5, subject: "Astronomy", q: "Which planet in our solar system is famous for its bright, prominent rings?", options: ["Jupiter", "Uranus", "Saturn", "Neptune"], correct: 2 },
+{ id: "5_s2", grade: 5, subject: "Human Body", q: "What is the primary gas humans inhale for cellular respiration?", options: ["Carbon Dioxide", "Nitrogen", "Oxygen", "Hydrogen"], correct: 2 },
+{ id: "5_h1", grade: 5, subject: "World History", q: "Which ancient civilization constructed the Pyramids of Giza?", options: ["Romans", "Greeks", "Mayans", "Egyptians"], correct: 3 },
+{ id: "5_h2", grade: 5, subject: "US History", q: "In what year did the American Civil War begin?", options: ["1776", "1812", "1861", "1914"], correct: 2 },
+{ id: "5_m1", grade: 5, subject: "Math", q: "What is the average (mean) of 10, 20, 30, and 40?", options: ["20", "25", "30", "35"], correct: 1 },
+{ id: "5_l1", grade: 5, subject: "Vocabulary", q: "What is a word that means the opposite of another word?", options: ["Synonym", "Antonym", "Homonym", "Acronym"], correct: 1 },
+
+// Million Dollar Question Level (11th step)
+{ id: "10_m1", grade: 5, subject: "Chemistry", q: "How many chemical elements are currently identified on the Periodic Table?", options: ["108", "118", "124", "112"], correct: 1 },
+{ id: "10_h1", grade: 5, subject: "World History", q: "Who was the first human to travel into outer space in 1961?", options: ["Neil Armstrong", "Yuri Gagarin", "Buzz Aldrin", "John Glenn"], correct: 1 },
+{ id: "10_s1", grade: 5, subject: "Biology", q: "What power-producing organelle is known as the powerhouse of the cell?", options: ["Ribosome", "Mitochondria", "Nucleus", "Golgi Apparatus"], correct: 1 }
+];
+
+const CLASSMATES = [
+{ id: 0, name: "Lucas", avatar: "👦🏼", specialty: "Science", accuracy: 0.9 },
+{ id: 1, name: "Maya", avatar: "👧🏽", specialty: "Math", accuracy: 0.9 },
+{ id: 2, name: "Ethan", avatar: "👦🏽", specialty: "History", accuracy: 0.85 },
+{ id: 3, name: "Chloe", avatar: "👧🏼", specialty: "Grammar", accuracy: 0.85 }
+];
+
+const MONEY_LEVELS = [
+1000, 2000, 5000, 10000, 25000,
+50000, 100000, 175000, 300000, 500000, 1000000
+];
+
+/* Local Storage & Profile Management */
+class StorageController {
+static getUser() {
+return localStorage.getItem("5th_grader_user") || "Guest"
+}
+static setUser(name) {
+localStorage.setItem("5th_grader_user", name);
+}
+static getStats() {
+const data = localStorage.getItem("5th_grader_stats");
+return data ? JSON.parse(data) : { wins: 0, losses: 0, earnings: 0 };
+}
+static addWin(amount) {
+const stats = this.getStats();
+stats.wins++;
+stats.earnings += amount;
+localStorage.setItem("5th_grader_stats", JSON.stringify(stats));
+}
+static addLoss() {
+const stats = this.getStats();
+stats.losses++;
+localStorage.setItem("5th_grader_stats", JSON.stringify(stats));
+}
+}
+
+/* BroadcastChannel for Tab-to-Tab Online Multiplayer */
+class NetworkController {
+constructor(gameRef) {
+this.game = gameRef;
+this.channel = null;
+try {
+this.channel = new BroadcastChannel("5th_grader_multiplayer_channel");
+this.channel.onmessage = (e) => this.handleMessage(e.data);
+} catch(err) {
+console.log("BroadcastChannel not available.");
+}
+}
+
+sendMessage(type, payload) {
+if (this.channel) {
+this.channel.postMessage({ type, sender: StorageController.getUser(), payload });
+}
+}
+
+handleMessage(data) {
+if (!data || data.sender === StorageController.getUser()) return;
+if (data.type === "CHALLENGE" && data.payload.target === StorageController.getUser()) {
+if (confirm(`Challenge received from ${data.sender}! Accept?`)) {
+this.game.setupOnlineMatch(data.sender, false);
+this.sendMessage("ACCEPT", { target: data.sender });
+}
+} else if (data.type === "ACCEPT" && data.payload.target === StorageController.getUser()) {
+alert(`${data.sender} accepted your challenge! Starting game...`);
+this.game.setupOnlineMatch(data.sender, true);
+}
+}
+}
+
+/* Main Game Engine */
+class Game {
+constructor() {
+this.mode = "solo" // "solo", "local", "online"
+this.currentPlayerTurn = 1; // 1 or 2
+// Player states
+this.players = {
+1: { name: "Player 1", bank: 0, level: 0, active: true, classmate: null, lifelines: { peek: true, copy: true, save: true } },
+2: { name: "Opponent", bank: 0, level: 0, active: true, classmate: null, lifelines: { peek: true, copy: true, save: true } }
+};
+
+this.selectedOptionIndex = null;
+this.activeQuestion = null;
+this.usedQuestionIds = new Set(); // Prevent question repetition!
+
+this.net = new NetworkController(this);
+this.initUI();
+}
+
+initUI() {
+this.updateProfileBadge();
+this.renderClassmates();
+this.renderLadder();
+}
+
+updateProfileBadge() {
+const user = StorageController.getUser();
+const stats = StorageController.getStats();
+document.getElementById("current-user-tag").textContent = `User: ${user}`;
+document.getElementById("user-stats-tag").textContent = `Record: ${stats.wins} W / ${stats.losses} L ($${stats.earnings.toLocaleString()})`;
+document.getElementById("pill-p1").querySelector("#p1-name-display").textContent = user;
+}
+
+/* Profile & Opponent Modals */
+openProfileModal() {
+sfx.click();
+document.getElementById("username-input").value = StorageController.getUser();
+document.getElementById("modal-profile").classList.add("active");
+}
+closeProfileModal() {
+sfx.click();
+document.getElementById("modal-profile").classList.remove("active");
+}
+saveProfile() {
+sfx.click();
+const name = document.getElementById("username-input").value.trim() || "Guest"
+StorageController.setUser(name);
+this.players[1].name = name;
+this.updateProfileBadge();
+this.closeProfileModal();
+}
+
+openOpponentModal(modeType) {
+sfx.click();
+this.pendingMode = modeType;
+document.getElementById("opponent-modal-title").textContent = modeType === "online" ? "ONLINE OPPONENT SEARCH" : "LOCAL 2-PLAYER SETUP"
+document.getElementById("opponent-modal-desc").textContent = modeType === "online" ? "Enter online opponent username to search/challenge:" : "Enter Player 2 Username:"
+document.getElementById("modal-opponent").classList.add("active");
+}
+closeOpponentModal() {
+sfx.click();
+document.getElementById("modal-opponent").classList.remove("active");
+}
+
+startMultiplayerMatch() {
+sfx.click();
+const oppName = document.getElementById("opponent-input").value.trim() || "Opponent"
+this.closeOpponentModal();
+
+if (this.pendingMode === "online") {
+this.net.sendMessage("CHALLENGE", { target: oppName });
+alert(`Challenge sent to ${oppName}! If they are open on another tab/window, the game will sync. Starting local versus mode as fallback!`);
+this.setupOnlineMatch(oppName, true);
+} else {
+this.setupLocalMatch(oppName);
+}
+}
+
+setupLocalMatch(oppName) {
+this.mode = "local"
+this.players[1].name = StorageController.getUser();
+this.players[2].name = oppName;
+this.startMatchSetup();
+}
+
+setupOnlineMatch(oppName, isHost) {
+this.mode = "online"
+this.players[1].name = isHost ? StorageController.getUser() : oppName;
+this.players[2].name = isHost ? oppName : StorageController.getUser();
+this.startMatchSetup();
+}
+
+startSoloMode() {
+sfx.click();
+this.mode = "solo"
+this.players[1].name = StorageController.getUser();
+this.startMatchSetup();
+}
+
+startMatchSetup() {
+// Reset player states
+this.usedQuestionIds.clear();
+this.currentPlayerTurn = 1;
+[1, 2].forEach(p => {
+this.players[p].bank = 0;
+this.players[p].level = 0;
+this.players[p].active = true;
+this.players[p].lifelines = { peek: true, copy: true, save: true };
+});
+
+// Update Header Player Display
+document.getElementById("pill-p1").querySelector("#p1-name-display").textContent = this.players[1].name;
+document.getElementById("p1-bank-display").textContent = "$0"
+
+if (this.mode !== "solo") {
+document.getElementById("pill-p2").style.display = "flex"
+document.getElementById("pill-p2").querySelector("#p2-name-display").textContent = this.players[2].name;
+document.getElementById("p2-bank-display").textContent = "$0"
+document.getElementById("turn-banner").style.display = "block"
+} else {
+document.getElementById("pill-p2").style.display = "none"
+document.getElementById("turn-banner").style.display = "none"
+}
+
+this.showScreen("screen-classmate");
+}
+
+renderClassmates() {
+const list = document.getElementById("classmate-list");
+list.innerHTML = ""
+CLASSMATES.forEach(c => {
+const card = document.createElement("div");
+card.className = "classmate-card"
+card.onclick = () => this.selectClassmate(c.id, card);
+card.innerHTML = `
+<div class="classmate-avatar">${c.avatar}</div>
+<div class="classmate-name">${c.name}</div>
+<div class="classmate-stat">Best at: ${c.specialty}</div>
+`;
+list.appendChild(card);
+});
+}
+
+selectClassmate(id, element) {
+sfx.click();
+document.querySelectorAll(".classmate-card").forEach(el => el.classList.remove("selected"));
+element.classList.add("selected");
+this.players[this.currentPlayerTurn].classmate = CLASSMATES[id];
+document.getElementById("btn-start-game").style.display = "inline-block"
+}
+
+confirmClassmateSelection() {
+sfx.click();
+if (this.mode !== "solo" && this.currentPlayerTurn === 1) {
+// Turn to pick for Player 2
+this.currentPlayerTurn = 2;
+alert(`${this.players[2].name}, select your classmate!`);
+document.querySelectorAll(".classmate-card").forEach(el => el.classList.remove("selected"));
+document.getElementById("btn-start-game").style.display = "none"
+return;
+}
+
+this.currentPlayerTurn = 1;
+this.showScreen("screen-game");
+this.updateTurnUI();
+this.promptSubjectSelection();
+}
+
+updateTurnUI() {
+const curP = this.players[this.currentPlayerTurn];
+document.getElementById("turn-player-name").textContent = curP.name;
+// Highlight header pill
+if (this.currentPlayerTurn === 1) {
+document.getElementById("pill-p1").classList.add("active");
+document.getElementById("pill-p2").classList.remove("active");
+} else {
+document.getElementById("pill-p2").classList.add("active");
+document.getElementById("pill-p1").classList.remove("active");
+}
+
+// Update active classmate UI
+document.getElementById("active-classmate-avatar").textContent = curP.classmate.avatar;
+document.getElementById("active-classmate-status").textContent = `${curP.classmate.name} is ready!`;
+
+this.updateLifelineUI();
+this.renderLadder();
+}
+
+promptSubjectSelection() {
+const curP = this.players[this.currentPlayerTurn];
+if (curP.level >= 10) {
+this.loadMillionDollarQuestion();
+return;
+}
+
+const targetGrade = Math.min(5, Math.floor(curP.level / 2) + 1);
+// Get available unused questions for target grade
+let availableQ = QUESTION_DATABASE.filter(q => q.grade === targetGrade && !this.usedQuestionIds.has(q.id));
+// Safety fallback if questions ran out
+if (availableQ.length < 2) {
+availableQ = QUESTION_DATABASE.filter(q => q.grade === targetGrade);
+}
+
+// Randomize distinct topics/questions
+availableQ.sort(() => Math.random() - 0.5);
+const choices = availableQ.slice(0, Math.min(4, availableQ.length));
+
+const grid = document.getElementById("subject-grid");
+grid.innerHTML = ""
+
+document.getElementById("subject-turn-desc").textContent = `${curP.name}'s turn! Choose your subject:`;
+
+choices.forEach(q => {
+const card = document.createElement("div");
+card.className = "subject-card"
+card.innerHTML = `
+<div class="grade">${q.grade}${this.getOrdinal(q.grade)} Grade</div>
+<div class="title">${q.subject}</div>
+`;
+card.onclick = () => {
+sfx.click();
+document.getElementById("subject-select-modal").style.display = "none"
+this.loadQuestion(q);
+};
+grid.appendChild(card);
+});
+
+document.getElementById("subject-select-modal").style.display = "flex"
+}
+
+loadMillionDollarQuestion() {
+let millionQ = QUESTION_DATABASE.filter(q => q.id.startsWith("10_") && !this.usedQuestionIds.has(q.id));
+if (millionQ.length === 0) millionQ = QUESTION_DATABASE.filter(q => q.id.startsWith("10_"));
+const q = millionQ[Math.floor(Math.random() * millionQ.length)];
+this.loadQuestion(q);
+}
+
+loadQuestion(qData) {
+this.activeQuestion = qData;
+this.usedQuestionIds.add(qData.id); // Mark question as used so it never repeats in this round!
+this.selectedOptionIndex = null;
+document.getElementById("btn-lock-in").disabled = true;
+
+document.getElementById("board-grade").textContent = `${qData.grade}${this.getOrdinal(qData.grade)} Grade`;
+document.getElementById("board-subject").textContent = qData.subject;
+document.getElementById("board-question").textContent = qData.q;
+
+const optsContainer = document.getElementById("board-options");
+optsContainer.innerHTML = ""
+
+const letters = ["A", "B", "C", "D"];
+qData.options.forEach((opt, idx) => {
+const btn = document.createElement("button");
+btn.className = "option-btn"
+btn.onclick = () => this.selectOption(idx);
+btn.innerHTML = `
+<div class="option-prefix">${letters[idx]}</div>
+<div>${opt}</div>
+`;
+optsContainer.appendChild(btn);
+});
+
+this.renderLadder();
+}
+
+getOrdinal(n) {
+return ["th", "st", "nd", "rd", "th", "th"][n] || "th"
+}
+
+selectOption(idx) {
+sfx.click();
+this.selectedOptionIndex = idx;
+const btns = document.querySelectorAll(".option-btn");
+btns.forEach((b, i) => {
+if (i === idx) b.classList.add("selected");
+else b.classList.remove("selected");
+});
+document.getElementById("btn-lock-in").disabled = false;
+}
+
+submitAnswer() {
+if (this.selectedOptionIndex === null) return;
+
+const curP = this.players[this.currentPlayerTurn];
+const isCorrect = this.selectedOptionIndex === this.activeQuestion.correct;
+const btns = document.querySelectorAll(".option-btn");
+
+btns[this.selectedOptionIndex].classList.remove("selected");
+
+if (isCorrect) {
+btns[this.selectedOptionIndex].classList.add("correct");
+sfx.correct();
+this.handleCorrectAnswer();
+} else {
+btns[this.selectedOptionIndex].classList.add("wrong");
+if (curP.lifelines.save) {
+this.triggerSave(btns);
+} else {
+btns[this.activeQuestion.correct].classList.add("correct");
+sfx.wrong();
+setTimeout(() => this.handleIncorrectAnswer(), 1500);
+}
+}
+}
+
+handleCorrectAnswer() {
+const curP = this.players[this.currentPlayerTurn];
+curP.bank = MONEY_LEVELS[curP.level];
+curP.level++;
+
+this.updateBankDisplays();
+
+setTimeout(() => {
+if (curP.level >= MONEY_LEVELS.length) {
+this.finishGame();
+} else {
+this.switchOrContinueTurn();
+}
+}, 1500);
+}
+
+handleIncorrectAnswer() {
+const curP = this.players[this.currentPlayerTurn];
+curP.active = false;
+
+// Safety net calculation
+if (curP.level >= 5) {
+curP.bank = 25000;
+} else {
+curP.bank = 0;
+}
+this.updateBankDisplays();
+
+if (this.mode === "solo") {
+this.finishGame();
+} else {
+// Check if both players are out or game finished
+if (!this.players[1].active && !this.players[2].active) {
+this.finishGame();
+} else {
+alert(`${curP.name} is out!`);
+this.switchOrContinueTurn();
+}
+}
+}
+
+switchOrContinueTurn() {
+if (this.mode !== "solo") {
+// Alternate turns if other player is active
+const otherPlayer = this.currentPlayerTurn === 1 ? 2 : 1;
+if (this.players[otherPlayer].active) {
+this.currentPlayerTurn = otherPlayer;
+}
+}
+
+this.updateTurnUI();
+this.promptSubjectSelection();
+}
+
+getClassmateChoice() {
+const curP = this.players[this.currentPlayerTurn];
+const roll = Math.random();
+const isSubjectMatch = this.activeQuestion.subject.toLowerCase().includes(curP.classmate.specialty.toLowerCase());
+const accuracy = isSubjectMatch ? 0.98 : curP.classmate.accuracy;
+
+if (roll < accuracy) {
+return this.activeQuestion.correct;
+} else {
+const wrongOpts = [0, 1, 2, 3].filter(i => i !== this.activeQuestion.correct);
+return wrongOpts[Math.floor(Math.random() * wrongOpts.length)];
+}
+}
+
+usePeek() {
+const curP = this.players[this.currentPlayerTurn];
+if (!curP.lifelines.peek) return;
+sfx.cheat();
+curP.lifelines.peek = false;
+this.updateLifelineUI();
+
+const choice = this.getClassmateChoice();
+document.getElementById("peek-answer-text").textContent = `"${this.activeQuestion.options[choice]}"`;
+document.getElementById("modal-peek").classList.add("active");
+}
+
+closePeekModal() {
+sfx.click();
+document.getElementById("modal-peek").classList.remove("active");
+}
+
+useCopy() {
+const curP = this.players[this.currentPlayerTurn];
+if (!curP.lifelines.copy) return;
+sfx.cheat();
+curP.lifelines.copy = false;
+this.updateLifelineUI();
+
+const choice = this.getClassmateChoice();
+this.selectOption(choice);
+document.getElementById("active-classmate-status").textContent = `${curP.classmate.name} copied their paper for you!`;
+setTimeout(() => this.submitAnswer(), 800);
+}
+
+triggerSave(btns) {
+const curP = this.players[this.currentPlayerTurn];
+curP.lifelines.save = false;
+this.updateLifelineUI();
+
+const choice = this.getClassmateChoice();
+if (choice === this.activeQuestion.correct) {
+sfx.correct();
+btns[this.activeQuestion.correct].classList.add("correct");
+document.getElementById("active-classmate-status").textContent = `SAVED BY ${curP.classmate.name.toUpperCase()}!`;
+setTimeout(() => this.handleCorrectAnswer(), 1800);
+} else {
+btns[this.activeQuestion.correct].classList.add("correct");
+sfx.wrong();
+document.getElementById("active-classmate-status").textContent = `${curP.classmate.name} also got it wrong!`;
+setTimeout(() => this.handleIncorrectAnswer(), 1800);
+}
+}
+
+confirmDropOut() {
+const curP = this.players[this.currentPlayerTurn];
+if (confirm(`${curP.name}, drop out and keep $${curP.bank.toLocaleString()}?`)) {
+sfx.click();
+curP.active = false;
+if (this.mode === "solo" || (!this.players[1].active && !this.players[2].active)) {
+this.finishGame();
+} else {
+this.switchOrContinueTurn();
+}
+}
+}
+
+updateLifelineUI() {
+const curP = this.players[this.currentPlayerTurn];
+document.getElementById("ll-peek").className = curP.lifelines.peek ? "lifeline-btn active" : "lifeline-btn used"
+document.getElementById("ll-copy").className = curP.lifelines.copy ? "lifeline-btn active" : "lifeline-btn used"
+document.getElementById("ll-save").className = curP.lifelines.save ? "lifeline-btn active" : "lifeline-btn used"
+}
+
+updateBankDisplays() {
+document.getElementById("p1-bank-display").textContent = `$${this.players[1].bank.toLocaleString()}`;
+document.getElementById("p2-bank-display").textContent = `$${this.players[2].bank.toLocaleString()}`;
+}
+
+renderLadder() {
+const curP = this.players[this.currentPlayerTurn];
+const ladder = document.getElementById("money-ladder");
+ladder.innerHTML = ""
+
+MONEY_LEVELS.forEach((val, idx) => {
+const step = document.createElement("div");
+step.className = "ladder-step"
+if (idx === 4) step.classList.add("milestone");
+if (idx === curP.level) {
+step.classList.add("active");
+} else if (idx < curP.level) {
+step.classList.add("passed");
+}
+
+step.innerHTML = `<span>${idx + 1}.</span><span>$${val.toLocaleString()}</span>`;
+ladder.appendChild(step);
+});
+}
+
+showScreen(id) {
+document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+finishGame() {
+const p1 = this.players[1];
+const p2 = this.players[2];
+
+let winnerText = ""
+if (this.mode === "solo") {
+if (p1.bank >= 1000000) {
+sfx.win();
+StorageController.addWin(1000000);
+winnerText = "I AM SMARTER THAN A 5TH GRADER!"
+} else {
+sfx.wrong();
+StorageController.addLoss();
+winnerText = "I AM NOT SMARTER THAN A 5TH GRADER!"
+}
+} else {
+if (p1.bank > p2.bank) {
+sfx.win();
+winnerText = `${p1.name.toUpperCase()} WINS!`;
+StorageController.addWin(p1.bank);
+} else if (p2.bank > p1.bank) {
+sfx.win();
+winnerText = `${p2.name.toUpperCase()} WINS!`;
+StorageController.addLoss();
+} else {
+winnerText = "IT'S A TIE!"
+}
+}
+
+document.getElementById("result-title").textContent = "RESULTS"
+const banner = document.getElementById("result-banner");
+banner.innerHTML = `
+<div class="${p1.bank >= 1000000 || (this.mode !== 'solo' && p1.bank >= p2.bank) ? 'win-box' : 'shame-box'}">
+<div class="${p1.bank >= 1000000 || (this.mode !== 'solo' && p1.bank >= p2.bank) ? 'win-text' : 'shame-text'}">
+${winnerText}
+</div>
+</div>
+`;
+
+const details = document.getElementById("result-scores-detail");
+if (this.mode === "solo") {
+details.innerHTML = `<p style="font-size: 20px; font-weight:700;">Final Bank: $${p1.bank.toLocaleString()}</p>`;
+} else {
+details.innerHTML = `
+<p style="font-size: 18px; font-weight:700;">${p1.name}: $${p1.bank.toLocaleString()}</p>
+<p style="font-size: 18px; font-weight:700; color: var(--gold);">${p2.name}: $${p2.bank.toLocaleString()}</p>
+`;
+}
+
+this.updateProfileBadge();
+this.showScreen("screen-result");
+}
+
+reset() {
+sfx.click();
+this.showScreen("screen-start");
+}
+}
+
+const game = new Game();
+</script>
+</body>
+</html>

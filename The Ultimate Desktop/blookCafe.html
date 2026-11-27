@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <title>
+            Blook Cafe - Math Restock Edition
+        </title>
+        <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+        <script src="https://js.puter.com/v2/"></script>
+        <style>
+    :root{--primary:#0b63f6;--primary-dark:#0046b8;--accent:#f59e0b;--accent-dark:#d97706;--success:#10b981;--danger:#ef4444;--purple:#8b5cf6;--bg:#e0f2fe;--card-bg:#ffffff;--text:#1e293b}
+    *{box-sizing:border-box;user-select:none;font-family:'Fredoka',sans-serif;margin:0;padding:0}
+    body{background-color:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:15px;overflow-x:hidden}
+    header{width:100%;max-width:1050px;background:white;border-radius:20px;padding:15px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 8px 0 #cbd5e1;margin-bottom:20px}
+   .brand{display:flex;align-items:center;gap:10px;font-size:1.5rem;font-weight:700;color:var(--primary)}
+   .stats-container{display:flex;flex-wrap:wrap;gap:10px}
+   .stat-badge{background:#f1f5f9;padding:6px 14px;border-radius:12px;font-size:1.1rem;font-weight:700;display:flex;align-items:center;gap:6px;border:2px solid #e2e8f0}
+   .stat-badge.money{color:#16a34a;background:#dcfce7;border-color:#86efac}.stat-badge.level{color:var(--purple);background:#f3e8ff;border-color:#d8b4fe}.stat-badge.timer{color:#d97706;background:#fef3c7;border-color:#fde68a}
+   .header-actions{display:flex;gap:10px}
+   .btn{background:var(--primary);color:white;border:none;padding:10px 18px;border-radius:14px;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 5px 0 var(--primary-dark);transition:all 0.1s ease;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+   .btn-shop{background:var(--purple);box-shadow:0 5px 0 #6d28d9}.btn-global-restock{background:var(--accent);box-shadow:0 5px 0 var(--accent-dark);width:100%;padding:14px;font-size:1.2rem;margin-bottom:15px}
+   .btn-serve{background:var(--success);box-shadow:0 5px 0 #047857;min-width:100px}.btn-serve:disabled{background:#cbd5e1;box-shadow:0 5px 0 #94a3b8;cursor:not-allowed;transform:none}
+   .game-area{width:100%;max-width:1050px;display:grid;grid-template-columns:1fr;gap:20px}@media(min-width:850px){.game-area{grid-template-columns:1fr 1.2fr}}
+   .panel{background:white;border-radius:20px;padding:20px;box-shadow:0 8px 0 #cbd5e1}
+   .panel-title{font-size:1.3rem;font-weight:700;margin-bottom:15px;display:flex;justify-content:space-between;align-items:center;color:#334155}
+   .customer-list{display:flex;flex-direction:column;gap:15px;min-height:380px}
+   .customer-card{background:#f8fafc;border:3px solid #e2e8f0;border-radius:16px;padding:12px 15px;display:flex;flex-direction:column;gap:10px;animation:popIn 0.3s cubic-bezier(0.175,0.885,0.32,1.275)}
+   .customer-header{display:flex;align-items:center;justify-content:space-between;width:100%}.customer-info{display:flex;align-items:center;gap:12px}
+   .blook-avatar{font-size:2.5rem;background:#e2e8f0;width:55px;height:55px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+   .order-container{display:flex;flex-wrap:wrap;gap:6px}.order-bubble{background:white;border:2px solid #cbd5e1;padding:4px 8px;border-radius:10px;font-weight:700;font-size:1.1rem;display:flex;gap:4px;box-shadow:0 2px 0 #cbd5e1}
+   .patience-bar-container{width:100%;height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden;margin-top:4px}.patience-bar{height:100%;background:var(--success);width:100%;transition:width 0.1s linear}
+   .food-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:500px){.food-grid{grid-template-columns:repeat(2,1fr)}}
+   .food-card{background:#f8fafc;border:3px solid #e2e8f0;border-radius:16px;padding:10px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:space-between;position:relative}
+   .food-card.locked{opacity:0.5;filter:grayscale(0.8)}.food-level-badge{position:absolute;top:6px;right:6px;background:#f3e8ff;color:var(--purple);border:1.5px solid #d8b4fe;font-size:0.75rem;font-weight:700;padding:1px 6px;border-radius:8px}.food-level-badge.max{background:#fef3c7;color:#d97706;border-color:#fde68a}
+   .food-icon{font-size:2.2rem;margin:2px 0}.food-name{font-weight:700;font-size:0.95rem}.food-value{font-size:0.85rem;color:#16a34a;font-weight:700}.food-stock{font-size:0.8rem;color:#64748b;font-weight:600;margin-top:2px}.stock-tag{background:#e2e8f0;padding:2px 6px;border-radius:6px;color:#334155;font-weight:700}
+   .btn-food-upgrade{margin-top:8px;width:100%;padding:6px 4px;font-size:0.8rem;border-radius:10px;background:var(--purple);box-shadow:0 3px 0 #6d28d9}.btn-food-upgrade:disabled{background:#cbd5e1;box-shadow:0 3px 0 #94a3b8;cursor:not-allowed;transform:none}
+   .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.75);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity 0.2s ease}.modal-overlay.active{opacity:1;pointer-events:auto}
+   .modal{background:white;border-radius:24px;padding:25px;width:90%;max-width:450px;text-align:center;transform:scale(0.8);transition:transform 0.2s cubic-bezier(0.175,0.885,0.32,1.275)}.modal-overlay.active.modal{transform:scale(1)}
+   .math-question{font-size:2.2rem;font-weight:700;margin:15px 0;color:var(--primary);background:#eff6ff;padding:15px;border-radius:16px;border:2px dashed #bfdbfe}
+   .options-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:15px}
+   .btn-option{background:#f1f5f9;color:#334155;border:3px solid #cbd5e1;font-size:1.3rem;padding:12px;border-radius:14px;cursor:pointer;font-weight:700;box-shadow:0 4px 0 #cbd5e1}
+   .shop-list{display:flex;flex-direction:column;gap:12px;margin:15px 0;max-height:320px;overflow-y:auto}.shop-item{display:flex;align-items:center;justify-content:space-between;background:#f8fafc;padding:10px 12px;border-radius:12px;border:2px solid #e2e8f0}.shop-item-title{font-weight:700}.shop-item-desc{font-size:0.8rem;color:#64748b}
+   .summary-stats{display:flex;flex-direction:column;gap:10px;margin:20px 0;background:#f8fafc;padding:15px;border-radius:16px;border:2px solid #e2e8f0}.summary-row{display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem}
+    @keyframes popIn{0%{transform:scale(0.5);opacity:0}100%{transform:scale(1);opacity:1}}.empty-state{text-align:center;color:#94a3b8;margin:auto;font-weight:600}
+  </style>
+    </head>
+    <body>
+        <header>
+            <div class="brand">
+                <span>
+                    🐱
+                </span>
+                Blook Cafe
+            </div>
+            <div class="stats-container">
+                <div class="stat-badge money">
+                    💵 $
+                    <span id="money-display">
+                        0
+                    </span>
+                </div>
+                <div class="stat-badge level">
+                    🌟 Lv.
+                    <span id="cafe-level-display">
+                        1
+                    </span>
+                </div>
+                <div class="stat-badge timer">
+                    ⏱️
+                    <span id="timer-display">
+                        05:00
+                    </span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-shop" id="open-shop-btn">
+                    🛒 Shop
+                </button>
+                <button class="btn" id="reset-save-btn" style="background:#64748b;box-shadow:0 5px 0 #475569;">
+                    Reset
+                </button>
+            </div>
+        </header>
+        <main class="game-area">
+            <section class="panel">
+                <div class="panel-title">
+                    <span>
+                        Customers Line
+                    </span>
+                    <span id="customer-count">
+                        0 / 3
+                    </span>
+                </div>
+                <div class="customer-list" id="customer-list">
+                    <div class="empty-state">
+                        Waiting for hungry Blooks...
+                    </div>
+                </div>
+            </section>
+            <section class="panel">
+                <div class="panel-title">
+                    <span>
+                        Kitchen Pantry
+                    </span>
+                    <span id="save-status" style="font-size:0.8rem;color:#10b981;">
+                        ● Saved
+                    </span>
+                </div>
+                <button class="btn btn-global-restock" id="global-restock-btn">
+                    ⚡ RESTOCK ALL (+1 Supply)
+                </button>
+                <div class="food-grid" id="food-grid">
+                </div>
+            </section>
+        </main>
+        <div class="modal-overlay" id="math-modal">
+            <div class="modal">
+                <h2>
+                    Restock All Supplies! 📦
+                </h2>
+                <div class="math-question" id="math-question">
+                    12 + 15 =?
+                </div>
+                <div class="options-grid" id="options-grid">
+                </div>
+            </div>
+        </div>
+        <div class="modal-overlay" id="shop-modal">
+            <div class="modal">
+                <h2>
+                    Cafe Upgrades
+                </h2>
+                <div class="shop-list" id="shop-list">
+                </div>
+                <button class="btn" style="width:100%;background:#64748b;box-shadow:0 5px 0 #475569;" id="close-shop-btn">
+                    Close
+                </button>
+            </div>
+        </div>
+        <div class="modal-overlay" id="summary-modal">
+            <div class="modal">
+                <h2>
+                    🎉 Shift Complete!
+                </h2>
+                <div class="summary-stats">
+                    <div class="summary-row">
+                        <span>
+                            Total Money:
+                        </span>
+                        <span id="summary-money">
+                            $0
+                        </span>
+                    </div>
+                    <div class="summary-row">
+                        <span>
+                            Customers Served:
+                        </span>
+                        <span id="summary-served">
+                            0
+                        </span>
+                    </div>
+                    <div class="summary-row">
+                        <span>
+                            Math Solved:
+                        </span>
+                        <span id="summary-math">
+                            0
+                        </span>
+                    </div>
+                    <div class="summary-row">
+                        <span>
+                            Final Level:
+                        </span>
+                        <span id="summary-level">
+                            1
+                        </span>
+                    </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <button class="btn" style="background:var(--success);box-shadow:0 5px 0 #047857;" id="continue-infinite-btn">
+                        ♾️ Continue Endless
+                    </button>
+                    <button class="btn" id="restart-game-btn">
+                        🔄 Play Again
+                    </button>
+                </div>
+            </div>
+        </div>
+        <script>
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(t){try{if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);const n=audioCtx.currentTime;if(t==='click'){o.frequency.setValueAtTime(400,n);g.gain.setValueAtTime(0.1,n);g.gain.exponentialRampToValueAtTime(0.01,n+0.05);o.start(n);o.stop(n+0.05)}else if(t==='correct'){o.type='triangle';o.frequency.setValueAtTime(523.25,n);o.frequency.setValueAtTime(659.25,n+0.08);g.gain.setValueAtTime(0.15,n);g.gain.exponentialRampToValueAtTime(0.01,n+0.25);o.start(n);o.stop(n+0.25)}else if(t==='wrong'){o.type='sawtooth';o.frequency.setValueAtTime(180,n);o.frequency.setValueAtTime(140,n+0.08);g.gain.setValueAtTime(0.2,n);g.gain.exponentialRampToValueAtTime(0.01,n+0.25);o.start(n);o.stop(n+0.25)}else if(t==='serve'){o.type='sine';o.frequency.setValueAtTime(587.33,n);o.frequency.setValueAtTime(880,n+0.08);g.gain.setValueAtTime(0.2,n);g.gain.exponentialRampToValueAtTime(0.01,n+0.3);o.start(n);o.stop(n+0.3)}}catch(e){}}
+let money=0,cafeLevel=1,priceMultiplier=1.0,maxCustomers=3,restockAmount=1,totalEarned=0,customersServed=0,mathSolved=0,shiftDuration=300,timeRemaining=300,isInfinite=false,timerInterval=null;
+const blookAvatars=['🐶','🐱','🦊','🐼','🐨','🐯','🐸','🦄','🐰','🦁','🐥','🐷','🐻','🐵','🐙'];
+const foods={toast:{id:'toast',name:'Toast',emoji:'🍞',stock:5,max:10,basePrice:5,level:1,maxLevel:5,unlocked:true},coffee:{id:'coffee',name:'Coffee',emoji:'☕',stock:5,max:10,basePrice:10,level:1,maxLevel:5,unlocked:true},muffin:{id:'muffin',name:'Muffin',emoji:'🧁',stock:3,max:10,basePrice:15,level:1,maxLevel:5,unlocked:false},donut:{id:'donut',name:'Donut',emoji:'🍩',stock:3,max:10,basePrice:20,level:1,maxLevel:5,unlocked:false},pancake:{id:'pancake',name:'Pancakes',emoji:'🥞',stock:0,max:10,basePrice:30,level:1,maxLevel:5,unlocked:false},pizza:{id:'pizza',name:'Pizza',emoji:'🍕',stock:0,max:10,basePrice:45,level:1,maxLevel:5,unlocked:false},burger:{id:'burger',name:'Burger',emoji:'🍔',stock:0,max:10,basePrice:60,level:1,maxLevel:5,unlocked:false},cake:{id:'cake',name:'Cake',emoji:'🍰',stock:0,max:10,basePrice:80,level:1,maxLevel:5,unlocked:false},boba:{id:'boba',name:'Boba',emoji:'🧋',stock:0,max:10,basePrice:100,level:1,maxLevel:5,unlocked:false}};
+const levelMultipliers=[1,1.8,2.8,4.0,5.5]; function getFoodPrice(f){return Math.floor(f.basePrice*levelMultipliers[f.level-1])} function getFoodUpgradeCost(f){return Math.floor(f.basePrice*3.5*Math.pow(1.6,f.level-1))}
+const upgrades=[{id:'cafe_level_up',name:'Cafe Level Up 🌟',desc:'Price +30% ALL',getCost:()=>Math.floor(40*Math.pow(1.8,cafeLevel-1)),bought:false,action:()=>{cafeLevel++;priceMultiplier+=0.3}},{id:'unlock_muffin',name:'Unlock Muffin 🧁',desc:'Muffins $15',cost:30,bought:false,action:()=>{foods.muffin.unlocked=true}},{id:'unlock_donut',name:'Unlock Donut 🍩',desc:'Donuts $20',cost:50,bought:false,action:()=>{foods.donut.unlocked=true}},{id:'unlock_pancake',name:'Unlock Pancakes 🥞',desc:'Pancakes $30',cost:80,bought:false,action:()=>{foods.pancake.unlocked=true}},{id:'unlock_pizza',name:'Unlock Pizza 🍕',desc:'Pizza $45',cost:120,bought:false,action:()=>{foods.pizza.unlocked=true}},{id:'unlock_burger',name:'Unlock Burger 🍔',desc:'Burgers $60',cost:180,bought:false,action:()=>{foods.burger.unlocked=true}},{id:'unlock_cake',name:'Unlock Cake 🍰',desc:'Cake $80',cost:250,bought:false,action:()=>{foods.cake.unlocked=true}},{id:'unlock_boba',name:'Unlock Boba 🧋',desc:'Boba $100',cost:350,bought:false,action:()=>{foods.boba.unlocked=true}},{id:'expand_counter',name:'Expand Counter 🪑',desc:'+1 customer',cost:60,bought:false,action:()=>{maxCustomers+=1}},{id:'restock_plus',name:'Bulk Restock 📦',desc:'Restock +2 per math',cost:100,bought:false,action:()=>{restockAmount+=1}},{id:'max_capacity',name:'Bigger Pantry 🧊',desc:'Max stock 20',cost:150,bought:false,action:()=>{Object.keys(foods).forEach(k=>foods[k].max=20)}}];
+
+// PERSISTENCE
+const SAVE_KEY='blook-cafe-save-v1'; const IDB_DB='BlookCafeDB'; const IDB_STORE='saves';
+function getSaveData(){return {money,cafeLevel,priceMultiplier,maxCustomers,restockAmount,totalEarned,customersServed,mathSolved,foods,upgradesBought:upgrades.map(u=>({id:u.id,bought:u.bought})),ts:Date.now(),v:2};}
+function applySaveData(d){if(!d)return;money=d.money??money;cafeLevel=d.cafeLevel??cafeLevel;priceMultiplier=d.priceMultiplier??priceMultiplier;maxCustomers=d.maxCustomers??maxCustomers;restockAmount=d.restockAmount??restockAmount;totalEarned=d.totalEarned??totalEarned;customersServed=d.customersServed??customersServed;mathSolved=d.mathSolved??mathSolved;if(d.foods){Object.keys(d.foods).forEach(k=>{if(foods[k])Object.assign(foods[k],d.foods[k])})}if(d.upgradesBought){d.upgradesBought.forEach(s=>{const u=upgrades.find(x=>x.id===s.id);if(u)u.bought=s.bought})}}
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(IDB_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(IDB_STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function saveToIDB(){try{const db=await idbOpen();db.transaction(IDB_STORE,'readwrite').objectStore(IDB_STORE).put(getSaveData(),SAVE_KEY);document.getElementById('save-status').textContent='● Saved to Device'}catch(e){}}
+async function loadFromIDB(){try{const db=await idbOpen();return await new Promise(r=>{const q=db.transaction(IDB_STORE).objectStore(IDB_STORE).get(SAVE_KEY);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
+function getPuterInstance(){try{if(window.parent&&window.parent!==window&&window.parent.puter?.kv)return window.parent.puter}catch(e){}return window.puter}
+async function saveToPuterKV(){try{if(location.protocol==='file:')return;const p=getPuterInstance();if(!p?.kv)return;await p.kv.set(SAVE_KEY,JSON.stringify(getSaveData()));document.getElementById('save-status').textContent='● Synced to Puter Cloud'}catch(e){}}
+async function loadFromPuterKV(){try{if(location.protocol==='file:')return null;const p=getPuterInstance();if(!p?.kv)return null;const v=await p.kv.get(SAVE_KEY);return v?JSON.parse(v):null}catch(e){return null}}
+function saveAll(){saveToIDB();saveToPuterKV()}
+
+// GAME
+let customers=[],currentMathAnswer=null,nextCustomerId=1;
+function startTimer(){if(timerInterval)clearInterval(timerInterval);timerInterval=setInterval(()=>{if(!isInfinite&&timeRemaining>0){timeRemaining--;updateTimerDisplay();if(timeRemaining<=0)endShift()}},1000)}
+function updateTimerDisplay(){const el=document.getElementById('timer-display');if(isInfinite){el.innerText="Infinite";return}const m=Math.floor(timeRemaining/60),s=timeRemaining%60;el.innerText=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}
+function endShift(){clearInterval(timerInterval);document.getElementById('summary-money').innerText=`$${money}`;document.getElementById('summary-served').innerText=customersServed;document.getElementById('summary-math').innerText=mathSolved;document.getElementById('summary-level').innerText=cafeLevel;document.getElementById('summary-modal').classList.add('active');saveAll()}
+function spawnCustomer(){if(customers.length>=maxCustomers)return;const av=Object.keys(foods).filter(k=>foods[k].unlocked);if(!av.length)return;const avatar=blookAvatars[Math.floor(Math.random()*blookAvatars.length)];let maxI=1;if(customersServed>=5)maxI=2;if(customersServed>=15)maxI=3;const c=Math.floor(Math.random()*maxI)+1;const order=[];for(let i=0;i<c;i++)order.push(av[Math.floor(Math.random()*av.length)]);customers.push({id:nextCustomerId++,avatar,order,patience:100});renderCustomers()}
+setInterval(()=>{let ch=false;for(let i=customers.length-1;i>=0;i--){customers[i].patience-=0.4;if(customers[i].patience<=0){customers.splice(i,1);playSound('wrong');ch=true}}if(ch)renderCustomers();else updatePatienceBars()},100);
+setInterval(()=>{if(Math.random()<0.75)spawnCustomer()},3200);
+function renderStats(){document.getElementById('money-display').innerText=money;document.getElementById('cafe-level-display').innerText=cafeLevel}
+function canServeOrder(a){const c={};a.forEach(k=>c[k]=(c[k]||0)+1);for(let k in c)if(foods[k].stock<c[k])return false;return true}
+function renderCustomers(){const list=document.getElementById('customer-list');document.getElementById('customer-count').innerText=`${customers.length} / ${maxCustomers}`;if(!customers.length){list.innerHTML=`<div class="empty-state">Waiting for hungry Blooks...</div>`;return}list.innerHTML='';customers.forEach(c=>{const can=canServeOrder(c.order);const counts={};c.order.forEach(k=>counts[k]=(counts[k]||0)+1);let oh='';Object.keys(counts).forEach(k=>{oh+=`<div class="order-bubble"><span>${foods[k].emoji}</span>${counts[k]>1?`<span style="color:var(--primary);">x${counts[k]}</span>`:''}</div>`});const card=document.createElement('div');card.className='customer-card';card.innerHTML=`<div class="customer-header"><div class="customer-info"><div class="blook-avatar">${c.avatar}</div><div class="order-container">${oh}</div></div><button class="btn btn-serve" ${!can?'disabled':''} onclick="serveCustomer(${c.id})">${can?'Serve!':'Need Stock'}</button></div><div class="patience-bar-container"><div class="patience-bar" id="patience-${c.id}" style="width:${c.patience}%"></div></div>`;list.appendChild(card)})}
+function updatePatienceBars(){customers.forEach(c=>{const b=document.getElementById(`patience-${c.id}`);if(b){b.style.width=`${c.patience}%`;if(c.patience<30)b.style.backgroundColor='var(--danger)';else if(c.patience<60)b.style.backgroundColor='var(--accent)'}})}
+function renderFoodGrid(){const g=document.getElementById('food-grid');g.innerHTML='';Object.keys(foods).forEach(k=>{const f=foods[k];const card=document.createElement('div');card.className=`food-card ${!f.unlocked?'locked':''}`;if(!f.unlocked){card.innerHTML=`<div class="food-icon">🔒</div><div class="food-name">${f.name}</div><div class="food-stock">Locked</div>`}else{const p=getFoodPrice(f),up=getFoodUpgradeCost(f),max=f.level>=f.maxLevel;card.innerHTML=`<div class="food-level-badge ${max?'max':''}">${max?'⭐ MAX':'Lv. '+f.level}</div><div class="food-icon">${f.emoji}</div><div class="food-name">${f.name}</div><div class="food-value">💵 $${p}</div><div class="food-stock">Stock: <span class="stock-tag">${f.stock} / ${f.max}</span></div><button class="btn btn-food-upgrade" ${max||money<up?'disabled':''} onclick="upgradeFood('${f.id}')">${max?'Maxed Out':'⬆️ Lv.'+(f.level+1)+' ($'+up+')'}</button>`}g.appendChild(card)})}
+function upgradeFood(id){const f=foods[id];if(!f||!f.unlocked||f.level>=f.maxLevel)return;const cost=getFoodUpgradeCost(f);if(money>=cost){money-=cost;f.level++;playSound('serve');renderStats();renderFoodGrid();renderCustomers();saveAll()}}
+function serveCustomer(id){const i=customers.findIndex(c=>c.id===id);if(i===-1)return;const cust=customers[i];if(!canServeOrder(cust.order))return;let earn=0;cust.order.forEach(k=>{foods[k].stock--;earn+=Math.round(getFoodPrice(foods[k])*priceMultiplier)});money+=earn;totalEarned+=earn;customersServed++;playSound('serve');renderStats();customers.splice(i,1);renderCustomers();renderFoodGrid();saveAll()}
+document.getElementById('global-restock-btn').onclick=()=>{playSound('click');generateMathQuestion();document.getElementById('math-modal').classList.add('active')};
+function closeMathModal(){document.getElementById('math-modal').classList.remove('active')}
+function generateMathQuestion(){let a,b,ans;const t=['+','-'];if(cafeLevel>=2)t.push('*');const op=t[Math.floor(Math.random()*t.length)];if(op==='+'){a=Math.floor(Math.random()*(15*Math.min(cafeLevel,5)))+5;b=Math.floor(Math.random()*(15*Math.min(cafeLevel,5)))+5;ans=a+b}else if(op==='-'){a=Math.floor(Math.random()*(20*Math.min(cafeLevel,5)))+10;b=Math.floor(Math.random()*a)+1;ans=a-b}else{a=Math.floor(Math.random()*9)+2;b=Math.floor(Math.random()*9)+2;ans=a*b}currentMathAnswer=ans;document.getElementById('math-question').innerText=`${a} ${op==='*'?'×':op} ${b} =?`;const ch=new Set([ans]);while(ch.size<4){let d=(Math.floor(Math.random()*5)+1)*(Math.random()<0.5?1:-1);let w=ans+d;if(w>=0)ch.add(w)}const sh=Array.from(ch).sort(()=>Math.random()-0.5);const g=document.getElementById('options-grid');g.innerHTML='';sh.forEach(c=>{const btn=document.createElement('button');btn.className='btn-option';btn.innerText=c;btn.onclick=()=>handleMathAnswer(c);g.appendChild(btn)})}
+function handleMathAnswer(s){if(s===currentMathAnswer){playSound('correct');mathSolved++;Object.keys(foods).forEach(k=>{if(foods[k].unlocked)foods[k].stock=Math.min(foods[k].max,foods[k].stock+restockAmount)});renderFoodGrid();renderCustomers();closeMathModal();saveAll()}else{playSound('wrong');const q=document.getElementById('math-question');q.style.color='var(--danger)';setTimeout(()=>q.style.color='var(--primary)',500);generateMathQuestion()}}
+function renderShop(){const l=document.getElementById('shop-list');l.innerHTML='';upgrades.forEach(u=>{const cost=u.getCost?u.getCost():u.cost;const d=document.createElement('div');d.className='shop-item';d.innerHTML=`<div class="shop-item-info"><div class="shop-item-title">${u.name}</div><div class="shop-item-desc">${u.desc}</div></div><button class="btn" ${u.bought||money<cost?'disabled':''} onclick="buyUpgrade('${u.id}')">${u.bought?'Purchased':'$'+cost}</button>`;l.appendChild(d)})}
+function buyUpgrade(id){const u=upgrades.find(x=>x.id===id);const cost=u.getCost?u.getCost():u.cost;if(u&&!u.bought&&money>=cost){money-=cost;if(!u.getCost)u.bought=true;u.action();playSound('serve');renderStats();renderShop();renderFoodGrid();renderCustomers();saveAll()}}
+document.getElementById('open-shop-btn').onclick=()=>{playSound('click');renderShop();document.getElementById('shop-modal').classList.add('active')};
+document.getElementById('close-shop-btn').onclick=()=>{playSound('click');document.getElementById('shop-modal').classList.remove('active')};
+document.getElementById('continue-infinite-btn').onclick=()=>{playSound('click');isInfinite=true;updateTimerDisplay();document.getElementById('summary-modal').classList.remove('active');saveAll()};
+document.getElementById('restart-game-btn').onclick=()=>location.reload();
+document.getElementById('reset-save-btn').onclick=async()=>{if(confirm('Reset all progress?')){try{const db=await idbOpen();db.transaction(IDB_STORE,'readwrite').objectStore(IDB_STORE).delete(SAVE_KEY)}catch(e){}try{const p=getPuterInstance();if(p?.kv&&location.protocol!=='file:')await p.kv.del(SAVE_KEY)}catch(e){}location.reload()}};
+
+async function init(){const idb=await loadFromIDB();const cloud=await loadFromPuterKV();let data=null;if(idb&&cloud)data=(cloud.ts||0)>(idb.ts||0)?cloud:idb;else data=idb||cloud;if(data)applySaveData(data);renderStats();renderFoodGrid();spawnCustomer();spawnCustomer();startTimer();setInterval(saveAll,2000)}
+init();
+</script>
+    </body>
+</html>

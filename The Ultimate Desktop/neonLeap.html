@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>NEON LEAP: OVERDRIVE</title>
+    <style>
+        html,body{ margin:0; padding:0; width:100%; height:100%; background:#020205; overflow:hidden; }
+        body{
+            position:fixed; top:0; left:0; right:0; bottom:0;
+            color:#0ff; font-family:Futura,"Avenir Next",Avenir,sans-serif;
+            display:flex; flex-direction:column; text-transform:uppercase;
+            -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+        }
+     .hud{
+            padding:12px 20px; padding-top:max(12px,env(safe-area-inset-top));
+            background:#050510; display:flex; justify-content:space-between; align-items:center;
+            border-bottom:2px solid #0ff; flex-shrink:0; z-index:10;
+        }
+     .stat-box{ display:flex; flex-direction:column; }
+     .label{ font-size:10px; color:rgba(0,255,255,0.5); letter-spacing:2px; }
+     .value{ font-size:22px; font-weight:900; text-shadow:0 0 10px #0ff; }
+        #game-container{
+            flex:1; position:relative; width:100%; overflow:hidden;
+            background:radial-gradient(circle at center,#0a0a1a 0%,#020205 100%);
+            display:flex; align-items:center; justify-content:center;
+        }
+        canvas{ background:#020205; display:block; }
+     .overlay{
+            position:absolute; left:0; top:0; right:0; bottom:0;
+            background:rgba(2,2,5,0.92); display:none; flex-direction:column;
+            align-items:center; justify-content:center; z-index:100;
+        }
+     .death-title{ color:#ff3366; font-size:40px; font-weight:900; margin:10px; text-shadow:0 0 20px #ff3366; text-align:center; }
+     .controls{
+            display:flex; justify-content:center; gap:40px;
+            padding:15px 0; padding-bottom:max(15px,env(safe-area-inset-bottom));
+            background:#000; border-top:1px solid #111; flex-shrink:0; z-index:10;
+        }
+     .btn{
+            width:90px; height:90px; background:#001111; border:3px solid #0ff; color:#0ff;
+            font-weight:900; border-radius:50%; display:flex; align-items:center; justify-content:center;
+            cursor:pointer; font-size:14px; touch-action:manipulation;
+        }
+     .btn-dash{ border-color:#ff3366; color:#ff3366; background:#110005; }
+     .btn:active{ transform:scale(0.92); background:rgba(0,255,255,0.2); }
+     .btn-dash:active{ background:rgba(255,51,102,0.2); }
+     .reboot-btn{ margin-top:20px; padding:14px 36px; background:#000; color:#ff3366; border:2px solid #ff3366; font-weight:900; cursor:pointer; letter-spacing:2px; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <div class="stat-box"><span class="label">DISTANCE</span><span class="value" id="dist">0</span></div>
+        <div class="stat-box"><span class="label">BEST</span><span class="value" id="best">0</span></div>
+    </div>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div id="deathScreen" class="overlay">
+            <div class="death-title">VOID REACHED</div>
+            <button class="reboot-btn" id="rebootBtn">RE-INITIALIZE</button>
+        </div>
+    </div>
+    <div class="controls">
+        <div class="btn" id="jumpBtn">JUMP</div>
+        <div class="btn btn-dash" id="dashBtn">DASH</div>
+    </div>
+<script>
+var canvas = document.getElementById("gameCanvas");
+var ctx = canvas.getContext("2d");
+var wrap = document.getElementById("game-container");
+var LOG_W = 400, LOG_H = 700;
+canvas.width = LOG_W; canvas.height = LOG_H;
+
+function resizeCanvas(){
+    var aw = wrap.clientWidth;
+    var ah = wrap.clientHeight;
+    if(!aw || ah < 50){ aw = window.innerWidth; ah = window.innerHeight * 0.7; }
+    var scale = Math.min((aw-12)/LOG_W, (ah-12)/LOG_H);
+    if(scale > 1.8) scale = 1.8;
+    canvas.style.width = Math.floor(LOG_W * scale) + "px";
+    canvas.style.height = Math.floor(LOG_H * scale) + "px";
+}
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', function(){ setTimeout(resizeCanvas, 200); });
+setTimeout(resizeCanvas, 50);
+setTimeout(resizeCanvas, 400);
+
+var gameRunning = true;
+var score = 0;
+var highScore = 0;
+try{ highScore = localStorage.getItem("neonLeapHighV4") || 0; }catch(e){}
+document.getElementById("best").innerHTML = highScore;
+
+var gravity = 0.8;
+var gameSpeed = 8;
+var cameraOffset = 0;
+var player = { x:120, y:300, w:45, h:45, vy:0, jumpStr:-19, jumps:0, maxJumps:2, dashTime:0, trail:[] };
+var platforms = [];
+var particles = [];
+
+// ===== SOUND - SAFARI SAFE =====
+var audioCtx, masterGain;
+function initAudio(){
+    try{
+        if(!audioCtx){
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if(AC){ audioCtx = new AC(); masterGain = audioCtx.createGain(); masterGain.gain.value = 0.25; masterGain.connect(audioCtx.destination); }
+        }
+        if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }catch(e){}
+}
+function playNeonBeep(freq, duration, type, vol){
+    if(!audioCtx) return;
+    try{
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type || 'square';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain); gain.connect(masterGain);
+        osc.start(); osc.stop(audioCtx.currentTime + duration);
+    }catch(e){}
+}
+function playJumpSound(){
+    initAudio(); if(!audioCtx) return;
+    try{
+        var osc = audioCtx.createOscillator(); var gain = audioCtx.createGain();
+        osc.type='triangle'; osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime+0.15);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.15);
+        osc.connect(gain); gain.connect(masterGain); osc.start(); osc.stop(audioCtx.currentTime+0.15);
+    }catch(e){}
+}
+function playDoubleJumpSound(){ initAudio(); playNeonBeep(600,0.1,'triangle',0.18); setTimeout(function(){ playNeonBeep(1000,0.12,'triangle',0.15); },60); }
+function playDashSound(){
+    initAudio(); if(!audioCtx) return;
+    try{
+        var osc = audioCtx.createOscillator(); var gain = audioCtx.createGain();
+        osc.type='sawtooth'; osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime+0.2);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.2);
+        osc.connect(gain); gain.connect(masterGain); osc.start(); osc.stop(audioCtx.currentTime+0.2);
+    }catch(e){}
+}
+function playLandSound(){ initAudio(); playNeonBeep(150,0.08,'sine',0.15); }
+function playCrashSound(){
+    initAudio(); if(!audioCtx) return;
+    try{
+        var osc = audioCtx.createOscillator(); var gain = audioCtx.createGain();
+        osc.type='sawtooth'; osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime+0.7);
+        gain.gain.setValueAtTime(0.4, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.8);
+        osc.connect(gain); gain.connect(masterGain); osc.start(); osc.stop(audioCtx.currentTime+0.8);
+        var bufferSize = audioCtx.sampleRate * 0.4;
+        var buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        var data = buffer.getChannelData(0);
+        for(var i=0;i<bufferSize;i++) data[i]=Math.random()*2-1;
+        var noise = audioCtx.createBufferSource(); var noiseGain = audioCtx.createGain();
+        noise.buffer=buffer; noiseGain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.4);
+        noise.connect(noiseGain); noiseGain.connect(masterGain); noise.start();
+    }catch(e){}
+}
+function playClickSound(){ initAudio(); playNeonBeep(1100,0.06,'square',0.12); }
+
+function initPlatforms(){
+    platforms = [{ x:0, y:LOG_H-100, w:800, h:20, color:"#0ff" }];
+    for(var i=0;i<5;i++) createPlatform();
+}
+function createPlatform(){
+    var last = platforms[platforms.length-1];
+    var x = last.x + last.w + 200 + Math.random()*300;
+    var y = last.y + (Math.random()*300-150);
+    if(y<200) y=200; if(y>LOG_H-100) y=LOG_H-100;
+    platforms.push({ x:x, y:y, w:250+Math.random()*200, h:20, color:"#0ff" });
+}
+function spawnExplosion(x,y,color){ for(var i=0;i<15;i++) particles.push({x:x,y:y,vx:(Math.random()-0.5)*15,vy:(Math.random()-0.5)*15,life:1,color:color}); }
+
+function handleJump(){
+    if(!gameRunning) return;
+    if(player.jumps < player.maxJumps){
+        player.vy = player.jumpStr; player.jumps++;
+        if(player.jumps===1) playJumpSound(); else playDoubleJumpSound();
+        spawnExplosion(player.x+22, player.y+45, "#0ff");
+    }
+}
+function handleDash(){
+    if(!gameRunning || player.dashTime>0) return;
+    player.dashTime=20; playDashSound(); spawnExplosion(player.x, player.y+22, "#ff3366");
+}
+
+function update(){
+    if(!gameRunning) return;
+    if(player.dashTime>0){ cameraOffset+=gameSpeed*2.5; player.dashTime--; player.vy=0; }
+    else { cameraOffset+=gameSpeed; player.vy+=gravity; player.y+=player.vy; }
+    gameSpeed+=0.001; score=Math.floor(cameraOffset/50); document.getElementById("dist").innerHTML=score;
+    player.trail.push({x:player.x,y:player.y,dash:player.dashTime>0}); if(player.trail.length>10) player.trail.shift();
+    var wasOnGround = player.jumps===0; var landed=false;
+    for(var i=0;i<platforms.length;i++){
+        var p=platforms[i]; var px=p.x-cameraOffset;
+        if(player.x+player.w>px && player.x<px+p.w){
+            if(player.vy>0 && player.y+player.h>=p.y && player.y+player.h<=p.y+p.h+player.vy){
+                player.y=p.y-player.h; player.vy=0; player.jumps=0; if(!wasOnGround) landed=true;
+            }
+        }
+    }
+    if(landed) playLandSound();
+    if(platforms.length && platforms[0].x-cameraOffset+platforms[0].w < -200){ platforms.shift(); createPlatform(); }
+    if(player.y>LOG_H){
+        gameRunning=false; playCrashSound();
+        if(score>highScore){ highScore=score; try{ localStorage.setItem("neonLeapHighV4", highScore); }catch(e){} document.getElementById("best").innerHTML=highScore; }
+        document.getElementById("deathScreen").style.display="flex";
+    }
+    for(var j=particles.length-1;j>=0;j--){ var pr=particles[j]; pr.x+=pr.vx; pr.y+=pr.vy; pr.life-=0.03; if(pr.life<=0) particles.splice(j,1); }
+    handleGamepad();
+}
+function drawCharacter(p){
+    ctx.save(); ctx.shadowBlur=15; ctx.shadowColor=p.dashTime>0?"#ff3366":"#0ff";
+    ctx.fillStyle=p.dashTime>0?"#ff3366":"#0ff"; ctx.fillRect(p.x,p.y,p.w,p.h);
+    ctx.fillStyle="#000"; ctx.fillRect(p.x+10,p.y+12,p.w-20,8);
+    ctx.fillStyle="#fff"; ctx.fillRect(p.x+p.w-18,p.y+14,4,4); ctx.restore();
+}
+function draw(){
+    ctx.fillStyle="#020205"; ctx.fillRect(0,0,LOG_W,LOG_H);
+    for(var i=0;i<platforms.length;i++){ var p=platforms[i]; var px=p.x-cameraOffset; ctx.shadowBlur=10; ctx.shadowColor=p.color; ctx.fillStyle=p.color; ctx.fillRect(px,p.y,p.w,p.h); } ctx.shadowBlur=0;
+    for(var t=0;t<player.trail.length;t++){ ctx.globalAlpha=t/10; ctx.fillStyle=player.trail[t].dash?"#ff3366":"#0ff"; ctx.fillRect(player.trail[t].x, player.trail[t].y, player.w, player.h); } ctx.globalAlpha=1;
+    drawCharacter(player);
+    for(var k=0;k<particles.length;k++){ var pa=particles[k]; ctx.globalAlpha=pa.life; ctx.fillStyle=pa.color; ctx.fillRect(pa.x, pa.y, 4,4); } ctx.globalAlpha=1;
+    update(); requestAnimationFrame(draw);
+}
+
+// CONTROLS - SAFARI + STRAFING + PC + CONTROLLER
+var holdJump=null, holdDash=null, keysHeld={};
+function startJumpHold(){ handleJump(); clearInterval(holdJump); holdJump=setInterval(handleJump,180); }
+function startDashHold(){ handleDash(); clearInterval(holdDash); holdDash=setInterval(handleDash,250); }
+function stopHolds(){ clearInterval(holdJump); clearInterval(holdDash); holdJump=null; holdDash=null; }
+
+function bindBtn(id, fnStart){
+    var el=document.getElementById(id);
+    el.addEventListener('touchstart', function(e){ e.preventDefault(); initAudio(); fnStart(); }, false);
+    el.addEventListener('mousedown', function(e){ e.preventDefault(); initAudio(); fnStart(); }, false);
+}
+bindBtn('jumpBtn', startJumpHold);
+bindBtn('dashBtn', startDashHold);
+
+document.addEventListener('touchend', stopHolds, false);
+document.addEventListener('mouseup', stopHolds, false);
+document.addEventListener('touchcancel', stopHolds, false);
+
+document.addEventListener('keydown', function(e){
+    var code = e.code || e.key;
+    if(keysHeld[code]) return; keysHeld[code]=true; initAudio();
+    if(code==='Space' || code==='ArrowUp' || code==='KeyW' || code===' ' || e.keyCode===32 || e.keyCode===38 || e.keyCode===87){
+        e.preventDefault(); startJumpHold();
+    }
+    if(code==='ShiftLeft' || code==='ShiftRight' || code==='KeyD' || code==='ArrowRight' || e.keyCode===16 || e.keyCode===68 || e.keyCode===39){
+        e.preventDefault(); startDashHold();
+    }
+    if((e.keyCode===32 || e.keyCode===13) &&!gameRunning){ reboot(); }
+}, false);
+document.addEventListener('keyup', function(e){
+    var code = e.code || e.key;
+    keysHeld[code]=false;
+    if(code==='Space' || code==='ArrowUp' || code==='KeyW' || code===' ' || e.keyCode===32 || e.keyCode===38 || e.keyCode===87) clearInterval(holdJump);
+    if(code==='ShiftLeft' || code==='ShiftRight' || code==='KeyD' || code==='ArrowRight' || e.keyCode===16 || e.keyCode===68) clearInterval(holdDash);
+}, false);
+
+// Controller
+var lastGP=0;
+function handleGamepad(){
+    var gps = navigator.getGamepads? navigator.getGamepads() : null;
+    if(!gps) return;
+    var gp = gps[0]; if(!gp) return;
+    var now = Date.now(); if(now-lastGP<120) return;
+    var b0 = gp.buttons[0] && gp.buttons[0].pressed;
+    var b1 = gp.buttons[1] && gp.buttons[1].pressed;
+    var b2 = gp.buttons[2] && gp.buttons[2].pressed;
+    var b5 = gp.buttons[5] && gp.buttons[5].pressed;
+    var b9 = gp.buttons[9] && gp.buttons[9].pressed;
+    if((b0||b1) && gameRunning){ lastGP=now; handleJump(); }
+    if((b2||b5) && gameRunning){ lastGP=now; handleDash(); }
+    if(b9 &&!gameRunning){ lastGP=now; reboot(); }
+}
+
+function reboot(){
+    playClickSound(); player.y=300; player.vy=0; cameraOffset=0; gameSpeed=8;
+    player.trail=[]; player.jumps=0; player.dashTime=0; initPlatforms();
+    gameRunning=true; document.getElementById("deathScreen").style.display="none";
+}
+document.getElementById("rebootBtn").addEventListener('touchstart', function(e){ e.preventDefault(); reboot(); }, false);
+document.getElementById("rebootBtn").addEventListener('click', function(e){ e.preventDefault(); reboot(); }, false);
+
+// Prevent Safari scroll/zoom
+document.addEventListener('touchmove', function(e){ e.preventDefault(); }, false);
+document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, false);
+
+initPlatforms();
+draw();
+</script>
+</body>
+</html>

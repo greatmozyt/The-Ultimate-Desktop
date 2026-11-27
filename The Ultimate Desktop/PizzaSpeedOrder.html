@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Papa's Slice Shop - Speed Order</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: #1a0f0a;
+      color: #333;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      max-width: 430px;
+      height: 100vh;
+      max-height: 880px;
+      background: #fdf6e7;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* HUD Header */
+    #hud {
+      height: 60px;
+      background: #d32f2f;
+      border-bottom: 4px solid #9a0007;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 15px;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .hud-card {
+      background: #fff;
+      padding: 6px 14px;
+      border-radius: 25px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 18px;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #money-display { color: #2e7d32; }
+    #timer-display { color: #c62828; }
+
+    /* Main Play Area */
+    #play-area {
+      flex: 1;
+      position: relative;
+      background: linear-gradient(to bottom, #e3f2fd 0%, #bbdefb 45%, #d7ccc8 45%, #a1887f 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* 3 Customers Container */
+    #customers-container {
+      position: relative;
+      height: 310px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      padding: 0 5px;
+    }
+
+    .customer-slot {
+      position: relative;
+      width: 32%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      border-radius: 12px;
+      transition: background 0.2s;
+    }
+
+    .customer-slot.drag-over .customer-avatar {
+      transform: scale(1.08);
+      filter: drop-shadow(0 0 8px #ffeb3b);
+    }
+
+    /* Speech Bubble */
+    .speech-bubble {
+      position: absolute;
+      top: 10px;
+      background: #fff;
+      border: 3px solid #333;
+      border-radius: 12px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+      z-index: 5;
+      width: 82px;
+      animation: pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 10px 8px 0 8px;
+      border-style: solid;
+      border-color: #fff transparent;
+      display: block;
+      width: 0;
+      z-index: 1;
+    }
+
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 12px 10px 0 10px;
+      border-style: solid;
+      border-color: #333 transparent;
+      display: block;
+      width: 0;
+      z-index: 0;
+    }
+
+    .speech-bubble span {
+      font-size: 9px;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: #666;
+    }
+
+    /* Patience Bar */
+    .patience-container {
+      position: absolute;
+      top: 105px;
+      width: 75px;
+      height: 10px;
+      background: rgba(255,255,255,0.9);
+      border-radius: 6px;
+      border: 2px solid #333;
+      overflow: hidden;
+      z-index: 6;
+    }
+
+    .patience-bar {
+      height: 100%;
+      width: 100%;
+      background: #4caf50;
+      transition: width 0.1s linear, background-color 0.2s;
+    }
+
+    /* Human Customer Styling */
+    .customer-avatar {
+      position: relative;
+      width: 95px;
+      height: 135px;
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s;
+      transform: translateY(180px);
+      opacity: 0;
+    }
+
+    .customer-avatar.entering {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .customer-avatar.leaving-happy {
+      transform: translateY(-20px) scale(1.1);
+      opacity: 0;
+    }
+
+    .customer-avatar.leaving-angry {
+      transform: translateY(80px) rotate(15deg);
+      opacity: 0;
+    }
+
+    .head {
+      position: absolute;
+      top: 5px;
+      left: 17px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #ffdbac;
+      z-index: 2;
+    }
+
+    .hair {
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      width: 66px;
+      height: 32px;
+      background: #4a3728;
+      border-radius: 30px 30px 0 0;
+      z-index: 3;
+    }
+
+    .hair.style-2 {
+      height: 42px;
+      border-radius: 20px;
+      background: #e6be8a;
+    }
+
+    .hair.style-3 {
+      height: 25px;
+      border-radius: 8px 30px 0 0;
+      background: #b55239;
+    }
+
+    .eyes {
+      position: absolute;
+      top: 26px;
+      left: 12px;
+      width: 36px;
+      display: flex;
+      justify-content: space-between;
+      z-index: 4;
+    }
+
+    .eye {
+      width: 8px;
+      height: 8px;
+      background: #222;
+      border-radius: 50%;
+    }
+
+    .mouth {
+      position: absolute;
+      top: 42px;
+      left: 21px;
+      width: 18px;
+      height: 8px;
+      background: #c62828;
+      border-radius: 0 0 10px 10px;
+      z-index: 4;
+      transition: all 0.2s;
+    }
+
+    .happy .mouth {
+      height: 12px;
+      border-radius: 0 0 12px 12px;
+    }
+
+    .angry .mouth {
+      height: 4px;
+      border-radius: 6px 6px 0 0;
+      transform: translateY(3px);
+      background: #333;
+    }
+
+    .angry .eye {
+      height: 3px;
+      margin-top: 3px;
+    }
+
+    .body {
+      position: absolute;
+      bottom: 0;
+      left: 7px;
+      width: 80px;
+      height: 70px;
+      background: #2980b9;
+      border-radius: 25px 25px 0 0;
+      z-index: 1;
+    }
+
+    /* Counter Divider */
+    #counter-top {
+      height: 24px;
+      background: #8d6e63;
+      border-top: 4px solid #5d4037;
+      border-bottom: 3px solid #3e2723;
+      z-index: 6;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+      flex-shrink: 0;
+    }
+
+    /* Pizza Station */
+    #boxes-area {
+      height: 220px;
+      background: #4e342e;
+      display: flex;
+      justify-content: space-evenly;
+      align-items: center;
+      padding: 5px;
+      z-index: 7;
+      flex-shrink: 0;
+    }
+
+    .pizza-box {
+      width: 31%;
+      max-width: 125px;
+      height: 180px;
+      background: #d7ccc8;
+      border: 3px solid #8d6e63;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.15), 0 5px 0 #2c1d11;
+    }
+
+    .box-label {
+      font-family: 'Fredoka One', cursive;
+      font-size: 13px;
+      color: #5d4037;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    /* CSS Pizza Renderings */
+    .pizza {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #e67e22;
+      border: 6px solid #d35400;
+      position: relative;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.25);
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .pizza-cheese {
+      position: absolute;
+      top: 3px; left: 3px; right: 3px; bottom: 3px;
+      background: #f1c40f;
+      border-radius: 50%;
+      overflow: hidden;
+    }
+
+    .pepperoni-topping {
+      position: absolute;
+      width: 14px; height: 14px;
+      background: #c0392b;
+      border: 1px solid #962d22;
+      border-radius: 50%;
+    }
+
+    .mushroom-topping {
+      position: absolute;
+      width: 12px; height: 10px;
+      background: #795548;
+      border-radius: 50% 50% 20% 20%;
+    }
+    .mushroom-topping::after {
+      content: '';
+      position: absolute;
+      bottom: -3px; left: 4px;
+      width: 4px; height: 4px;
+      background: #d7ccc8;
+    }
+
+    /* Floating Ghost Element */
+    .drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.1);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+    }
+
+    /* Floating Feedback Text */
+    .floating-text {
+      position: absolute;
+      font-family: 'Fredoka One', cursive;
+      font-size: 26px;
+      animation: floatUp 0.8s forwards ease-out;
+      z-index: 100;
+      pointer-events: none;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      50% { transform: translateY(-30px) scale(1.1); }
+      100% { opacity: 0; transform: translateY(-60px) scale(1); }
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0); }
+      80% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    /* Overlay Screen */
+    .overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(26, 15, 10, 0.92);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .overlay h1 {
+      font-family: 'Fredoka One', cursive;
+      font-size: 38px;
+      color: #ffeb3b;
+      text-shadow: 3px 3px 0 #d32f2f;
+      margin-bottom: 12px;
+      line-height: 1.1;
+    }
+
+    .overlay p {
+      font-size: 16px;
+      margin-bottom: 22px;
+      max-width: 320px;
+      line-height: 1.4;
+      color: #f0f0f0;
+    }
+
+    .btn {
+      font-family: 'Fredoka One', cursive;
+      font-size: 24px;
+      padding: 12px 36px;
+      background: #4caf50;
+      color: white;
+      border: none;
+      border-bottom: 5px solid #2e7d32;
+      border-radius: 40px;
+      cursor: pointer;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+      transition: transform 0.1s;
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+      border-bottom-width: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-wrapper">
+    <!-- HUD Header -->
+    <div id="hud">
+      <div class="hud-card" id="money-display">💵 $0</div>
+      <div class="hud-card" id="timer-display">⏳ 30s</div>
+    </div>
+
+    <!-- Main Game Screen -->
+    <div id="play-area">
+      <!-- 3 Customer Slots -->
+      <div id="customers-container">
+        <!-- Slot 0 -->
+        <div class="customer-slot" data-slot="0">
+          <div class="speech-bubble" id="bubble-0">
+            <span>Want:</span>
+            <div class="order-preview" id="preview-0"></div>
+          </div>
+          <div class="patience-container" id="patience-box-0">
+            <div class="patience-bar" id="patience-bar-0"></div>
+          </div>
+          <div class="customer-avatar" id="avatar-0">
+            <div class="head" id="head-0">
+              <div class="hair" id="hair-0"></div>
+              <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+              <div class="mouth"></div>
+            </div>
+            <div class="body" id="body-0"></div>
+          </div>
+        </div>
+
+        <!-- Slot 1 -->
+        <div class="customer-slot" data-slot="1">
+          <div class="speech-bubble" id="bubble-1">
+            <span>Want:</span>
+            <div class="order-preview" id="preview-1"></div>
+          </div>
+          <div class="patience-container" id="patience-box-1">
+            <div class="patience-bar" id="patience-bar-1"></div>
+          </div>
+          <div class="customer-avatar" id="avatar-1">
+            <div class="head" id="head-1">
+              <div class="hair" id="hair-1"></div>
+              <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+              <div class="mouth"></div>
+            </div>
+            <div class="body" id="body-1"></div>
+          </div>
+        </div>
+
+        <!-- Slot 2 -->
+        <div class="customer-slot" data-slot="2">
+          <div class="speech-bubble" id="bubble-2">
+            <span>Want:</span>
+            <div class="order-preview" id="preview-2"></div>
+          </div>
+          <div class="patience-container" id="patience-box-2">
+            <div class="patience-bar" id="patience-bar-2"></div>
+          </div>
+          <div class="customer-avatar" id="avatar-2">
+            <div class="head" id="head-2">
+              <div class="hair" id="hair-2"></div>
+              <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+              <div class="mouth"></div>
+            </div>
+            <div class="body" id="body-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="counter-top"></div>
+
+      <!-- Pizza Ingredient / Box Station -->
+      <div id="boxes-area">
+        <!-- Pepperoni Box -->
+        <div class="pizza-box">
+          <div class="box-label">Pepperoni</div>
+          <div class="pizza" data-type="pepperoni">
+            <div class="pizza-cheese">
+              <div class="pepperoni-topping" style="top:12px; left:12px;"></div>
+              <div class="pepperoni-topping" style="top:12px; right:12px;"></div>
+              <div class="pepperoni-topping" style="bottom:12px; left:12px;"></div>
+              <div class="pepperoni-topping" style="bottom:12px; right:12px;"></div>
+              <div class="pepperoni-topping" style="top:27px; left:27px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mushroom Box -->
+        <div class="pizza-box">
+          <div class="box-label">Mushroom</div>
+          <div class="pizza" data-type="mushroom">
+            <div class="pizza-cheese">
+              <div class="mushroom-topping" style="top:15px; left:15px;"></div>
+              <div class="mushroom-topping" style="top:12px; right:18px;"></div>
+              <div class="mushroom-topping" style="bottom:15px; left:20px;"></div>
+              <div class="mushroom-topping" style="bottom:18px; right:12px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cheese Box -->
+        <div class="pizza-box">
+          <div class="box-label">Cheese</div>
+          <div class="pizza" data-type="cheese">
+            <div class="pizza-cheese"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start / Game Over Overlays -->
+    <div id="start-overlay" class="overlay">
+      <h1>PAPA'S SLICE SHOP</h1>
+      <p><b>FAST PACED!</b> 3 hungry customers are waiting at once!<br><br>Drag pizza to the matching order before patience runs out!</p>
+      <button class="btn" id="start-btn">RUSH HOUR!</button>
+    </div>
+
+    <div id="gameover-overlay" class="overlay" style="display: none;">
+      <h1>TIME'S UP!</h1>
+      <p id="final-score-text">You earned $0</p>
+      <button class="btn" id="restart-btn">TRY AGAIN</button>
+    </div>
+  </div>
+
+  <script>
+    // Audio Synthesizer
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+    }
+
+    function playSound(type) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'correct') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      } else if (type === 'wrong') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.setValueAtTime(130, now + 0.1);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      } else if (type === 'pop') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.06);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+    }
+
+    // Game Constants & State
+    const PIZZA_TYPES = ['pepperoni', 'mushroom', 'cheese'];
+    const CUSTOMER_SKINS = ['#ffdbac', '#fec09c', '#8d5524', '#c68642', '#e0ac69'];
+    const CUSTOMER_SHIRTS = ['#e74c3c', '#3498db', '#2ecc71', '#9b59b6', '#e67e22', '#1abc9c'];
+    const HAIR_COLORS = ['#2c1b18', '#b55239', '#e6be8a', '#4a3728', '#111111'];
+
+    let money = 0;
+    let timeLeft = 30; // Faster 30s game
+    let gameInterval = null;
+    let gameState = 'IDLE';
+
+    // Array of 3 active customer slots
+    const customers = [
+      { id: 0, order: null, patience: 100, timer: null, active: false, leaving: false },
+      { id: 1, order: null, patience: 100, timer: null, active: false, leaving: false },
+      { id: 2, order: null, patience: 100, timer: null, active: false, leaving: false }
+    ];
+
+    // DOM Elements
+    const moneyDisplay = document.getElementById('money-display');
+    const timerDisplay = document.getElementById('timer-display');
+    const startOverlay = document.getElementById('start-overlay');
+    const gameoverOverlay = document.getElementById('gameover-overlay');
+    const finalScoreText = document.getElementById('final-score-text');
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+
+    function startGame() {
+      initAudio();
+      money = 0;
+      timeLeft = 30;
+      gameState = 'PLAYING';
+
+      moneyDisplay.textContent = `💵 $${money}`;
+      timerDisplay.textContent = `⏳ ${timeLeft}s`;
+
+      startOverlay.style.display = 'none';
+      gameoverOverlay.style.display = 'none';
+
+      clearInterval(gameInterval);
+      gameInterval = setInterval(updateTimer, 1000);
+
+      // Spawn all 3 customers with small staggered delay
+      customers.forEach((c, index) => {
+        c.active = false;
+        c.leaving = false;
+        clearInterval(c.timer);
+        setTimeout(() => spawnCustomer(index), index * 250);
+      });
+    }
+
+    function updateTimer() {
+      timeLeft--;
+      timerDisplay.textContent = `⏳ ${timeLeft}s`;
+
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }
+
+    function endGame() {
+      gameState = 'GAMEOVER';
+      clearInterval(gameInterval);
+
+      customers.forEach(c => {
+        clearInterval(c.timer);
+        const avatar = document.getElementById(`avatar-${c.id}`);
+        avatar.className = 'customer-avatar';
+      });
+
+      finalScoreText.textContent = `You earned $${money}!`;
+      gameoverOverlay.style.display = 'flex';
+    }
+
+    // Spawn customer in a specific slot index
+    function spawnCustomer(index) {
+      if (gameState !== 'PLAYING') return;
+
+      const c = customers[index];
+      c.leaving = false;
+      c.active = true;
+
+      const avatar = document.getElementById(`avatar-${index}`);
+      const head = document.getElementById(`head-${index}`);
+      const hair = document.getElementById(`hair-${index}`);
+      const body = document.getElementById(`body-${index}`);
+      const preview = document.getElementById(`preview-${index}`);
+
+      avatar.className = 'customer-avatar';
+
+      // Visual Customization
+      const skin = CUSTOMER_SKINS[Math.floor(Math.random() * CUSTOMER_SKINS.length)];
+      const shirt = CUSTOMER_SHIRTS[Math.floor(Math.random() * CUSTOMER_SHIRTS.length)];
+      const hairColor = HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)];
+      const hairStyle = Math.floor(Math.random() * 3) + 1;
+
+      head.style.background = skin;
+      body.style.background = shirt;
+      hair.style.background = hairColor;
+      hair.className = `hair style-${hairStyle}`;
+
+      // Pick Random Pizza Order
+      c.order = PIZZA_TYPES[Math.floor(Math.random() * PIZZA_TYPES.length)];
+
+      // Mini Order Preview
+      preview.innerHTML = '';
+      const samplePizza = document.querySelector(`.pizza[data-type="${c.order}"]`).cloneNode(true);
+      samplePizza.style.transform = 'scale(0.35)';
+      samplePizza.style.margin = '-26px';
+      samplePizza.style.cursor = 'default';
+      preview.appendChild(samplePizza);
+
+      // Animate Entrance
+      setTimeout(() => {
+        avatar.classList.add('entering');
+        playSound('pop');
+        startPatience(index);
+      }, 50);
+    }
+
+    // Faster Patience Timer per Customer (6.5 seconds total patience)
+    function startPatience(index) {
+      const c = customers[index];
+      clearInterval(c.timer);
+
+      const patienceBox = document.getElementById(`patience-box-${index}`);
+      const patienceBar = document.getElementById(`patience-bar-${index}`);
+
+      patienceBox.style.display = 'block';
+      c.patience = 100;
+      patienceBar.style.width = '100%';
+      patienceBar.style.backgroundColor = '#4caf50';
+
+      const totalDuration = 6500; // 6.5s per customer for high speed
+      const intervalTime = 80;
+      const decrement = (intervalTime / totalDuration) * 100;
+
+      c.timer = setInterval(() => {
+        if (gameState !== 'PLAYING') {
+          clearInterval(c.timer);
+          return;
+        }
+
+        c.patience -= decrement;
+        patienceBar.style.width = `${Math.max(0, c.patience)}%`;
+
+        if (c.patience < 50 && c.patience > 20) {
+          patienceBar.style.backgroundColor = '#ff9800';
+        } else if (c.patience <= 20) {
+          patienceBar.style.backgroundColor = '#f44336';
+        }
+
+        if (c.patience <= 0) {
+          clearInterval(c.timer);
+          handleCustomerLeave(index, false, true); // Timeout
+        }
+      }, intervalTime);
+    }
+
+    function handleCustomerLeave(index, isSuccess, isTimeout = false) {
+      const c = customers[index];
+      if (c.leaving) return;
+      c.leaving = true;
+      c.active = false;
+
+      clearInterval(c.timer);
+
+      const avatar = document.getElementById(`avatar-${index}`);
+      const patienceBox = document.getElementById(`patience-box-${index}`);
+      patienceBox.style.display = 'none';
+
+      if (isSuccess) {
+        money += 10;
+        avatar.classList.add('happy', 'leaving-happy');
+        showFloatingText('+$10', '#2e7d32', index);
+        playSound('correct');
+      } else {
+        money -= 5;
+        avatar.classList.add('angry', 'leaving-angry');
+        showFloatingText(isTimeout ? 'Time! -$5' : 'Wrong! -$5', '#c62828', index);
+        playSound('wrong');
+      }
+
+      moneyDisplay.textContent = `💵 $${money}`;
+
+      // Quickly spawn next customer in this slot
+      setTimeout(() => {
+        if (gameState === 'PLAYING') {
+          spawnCustomer(index);
+        }
+      }, 500);
+    }
+
+    function showFloatingText(text, color, slotIndex) {
+      const el = document.createElement('div');
+      el.className = 'floating-text';
+      el.textContent = text;
+      el.style.color = color;
+
+      const slotEl = document.querySelectorAll('.customer-slot')[slotIndex];
+      const rect = slotEl.getBoundingClientRect();
+
+      el.style.left = `${rect.left + rect.width / 2 - 30}px`;
+      el.style.top = `${rect.top + 80}px`;
+
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 800);
+    }
+
+    // Drag and Drop Logic
+    let activeDragEl = null;
+    let dragPizzaType = null;
+
+    document.querySelectorAll('.pizza').forEach(pizzaEl => {
+      pizzaEl.addEventListener('pointerdown', onPointerDown);
+    });
+
+    function onPointerDown(e) {
+      if (gameState !== 'PLAYING') return;
+
+      e.preventDefault();
+      dragPizzaType = e.currentTarget.getAttribute('data-type');
+
+      activeDragEl = e.currentTarget.cloneNode(true);
+      activeDragEl.classList.add('drag-ghost');
+      document.body.appendChild(activeDragEl);
+
+      moveGhost(e.clientX, e.clientY);
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+    }
+
+    function onPointerMove(e) {
+      if (!activeDragEl) return;
+      moveGhost(e.clientX, e.clientY);
+
+      // Check hover over slots
+      const slots = document.querySelectorAll('.customer-slot');
+      slots.forEach((slot, idx) => {
+        const rect = slot.getBoundingClientRect();
+        if (
+          e.clientX >= rect.left &&
+          e.clientX <= rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY <= rect.bottom
+        ) {
+          slot.classList.add('drag-over');
+        } else {
+          slot.classList.remove('drag-over');
+        }
+      });
+    }
+
+    function onPointerUp(e) {
+      if (!activeDragEl) return;
+
+      const slots = document.querySelectorAll('.customer-slot');
+      slots.forEach((slot, idx) => {
+        slot.classList.remove('drag-over');
+
+        const rect = slot.getBoundingClientRect();
+        if (
+          e.clientX >= rect.left &&
+          e.clientX <= rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY <= rect.bottom
+        ) {
+          // Serve customer at idx if active
+          const c = customers[idx];
+          if (c.active && !c.leaving) {
+            if (dragPizzaType === c.order) {
+              handleCustomerLeave(idx, true);
+            } else {
+              handleCustomerLeave(idx, false);
+            }
+          }
+        }
+      });
+
+      activeDragEl.remove();
+      activeDragEl = null;
+      dragPizzaType = null;
+
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    }
+
+    function moveGhost(x, y) {
+      if (activeDragEl) {
+        activeDragEl.style.left = `${x}px`;
+        activeDragEl.style.top = `${y}px`;
+      }
+    }
+  </script>
+</body>
+</html>

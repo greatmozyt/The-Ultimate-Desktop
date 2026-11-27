@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CipherVault Pro — Base64 & AES Encryption Suite</title>
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-surface: #111827;
+      --bg-surface-elevated: #1f2937;
+      --bg-input: #0d1322;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: #6366f1;
+      
+      --accent-primary: #6366f1;
+      --accent-primary-hover: #4f46e5;
+      --accent-secondary: #06b6d4;
+      --accent-success: #10b981;
+      --accent-danger: #f43f5e;
+      --accent-warning: #f59e0b;
+
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      
+      --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+      --transition-fast: 0.15s ease;
+      --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem;
+      line-height: 1.5;
+    }
+
+    /* Container */
+    .app-container {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+    }
+
+    .brand-icon svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      color: var(--accent-secondary);
+    }
+
+    .header-badge {
+      font-size: 0.75rem;
+      background: rgba(99, 102, 241, 0.15);
+      color: #818cf8;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 0.25rem 0.6rem;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    /* Main Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      background: var(--bg-surface);
+      padding: 0.35rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      gap: 0.25rem;
+    }
+
+    .nav-tab {
+      flex: 1;
+      padding: 0.6rem 1.2rem;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav-tab.active {
+      background: var(--accent-primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+
+    /* Main Grid Studio */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 868px) {
+      .studio-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Control Sub-Tabs (Text vs File) */
+    .sub-tabs {
+      display: flex;
+      background: var(--bg-base);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      border: 1px solid var(--border-color);
+    }
+
+    .sub-tab {
+      padding: 0.3rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .sub-tab.active {
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+    }
+
+    /* Textarea & Dropzones */
+    .input-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 260px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 100%;
+      min-height: 260px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color var(--transition-fast);
+    }
+
+    textarea:focus {
+      border-color: var(--border-focus);
+    }
+
+    textarea::placeholder {
+      color: var(--text-dim);
+    }
+
+    /* Dropzone Styling */
+    .dropzone {
+      width: 100%;
+      min-height: 260px;
+      border: 2px dashed var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent-primary);
+      background: rgba(99, 102, 241, 0.05);
+    }
+
+    .dropzone-icon {
+      width: 48px;
+      height: 48px;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .dropzone p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .dropzone span {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* File Info Card */
+    .file-card {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .file-details {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      overflow: hidden;
+    }
+
+    .file-icon {
+      width: 36px;
+      height: 36px;
+      background: rgba(99, 102, 241, 0.2);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-primary);
+      flex-shrink: 0;
+    }
+
+    .file-meta {
+      overflow: hidden;
+    }
+
+    .file-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-size {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Key Input Section */
+    .key-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 0.75rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .key-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .key-input-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .key-input-wrapper {
+      position: relative;
+      flex: 1;
+    }
+
+    .key-input-wrapper input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 2rem 0.5rem 0.75rem;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .key-input-wrapper input:focus {
+      border-color: var(--border-focus);
+    }
+
+    .toggle-key-btn {
+      position: absolute;
+      right: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .btn-group {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.6rem 1.2rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: all var(--transition-fast);
+    }
+
+    .btn-primary {
+      background: var(--accent-primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-success {
+      background: var(--accent-success);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      color: var(--accent-danger);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+    .btn-danger:hover {
+      background: rgba(244, 63, 94, 0.25);
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.6rem;
+      font-size: 0.75rem;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    /* Output Actions Bar */
+    .output-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 0.5rem;
+    }
+
+    .stat-badge {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+    }
+
+    /* Preview Container */
+    .preview-box {
+      margin-top: 0.5rem;
+      border-top: 1px solid var(--border-color);
+      padding-top: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .preview-box img, .preview-box video {
+      max-height: 180px;
+      object-fit: contain;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    /* Toast Container */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      z-index: 9999;
+    }
+
+    .toast {
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1.25rem;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      animation: slideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toast.success { border-left: 4px solid var(--accent-success); }
+    .toast.error { border-left: 4px solid var(--accent-danger); }
+    .toast.warning { border-left: 4px solid var(--accent-warning); }
+
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-base);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg-surface-elevated);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div>
+          <h1>CipherVault <span>Pro</span></h1>
+        </div>
+      </div>
+      <div class="header-badge">AES-256-GCM & Base64 Studio</div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <button class="nav-tab active" id="tab-base64" onclick="switchTool('base64')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+        Base64 Converter
+      </button>
+      <button class="nav-tab" id="tab-crypto" onclick="switchTool('crypto')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        AES Symmetric Encryption
+      </button>
+    </div>
+
+    <!-- MAIN STUDIO AREA -->
+    <div class="studio-grid">
+
+      <!-- INPUT CARD -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Input Source
+          </span>
+          <div class="sub-tabs">
+            <button class="sub-tab active" id="input-mode-text" onclick="switchInputMode('text')">Text</button>
+            <button class="sub-tab" id="input-mode-file" onclick="switchInputMode('file')">File</button>
+          </div>
+        </div>
+
+        <!-- Text Input Mode -->
+        <div id="wrapper-text-input" class="input-wrapper">
+          <textarea id="raw-text-input" placeholder="Enter plain text or Base64/Ciphertext string here..." oninput="handleInputChange()"></textarea>
+        </div>
+
+        <!-- File Input Mode -->
+        <div id="wrapper-file-input" class="input-wrapper hidden">
+          <div class="dropzone" id="dropzone" onclick="document.getElementById('file-dialog').click()">
+            <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <p>Drag & Drop any file here</p>
+            <span>or click to browse from device</span>
+            <input type="file" id="file-dialog" style="display:none;" onchange="handleFileSelect(event)">
+          </div>
+
+          <div id="file-info" class="file-card hidden">
+            <div class="file-details">
+              <div class="file-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+              </div>
+              <div class="file-meta">
+                <div class="file-name" id="file-name-label">filename.ext</div>
+                <div class="file-size" id="file-size-label">0 KB</div>
+              </div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="clearFile()">Remove</button>
+          </div>
+        </div>
+
+        <!-- Encryption Passphrase Section (Crypto Mode Only) -->
+        <div id="key-container" class="key-section hidden">
+          <div class="key-header">
+            <span>ENCRYPTION PASSPHRASE</span>
+            <span id="key-strength" style="color:var(--text-dim)">Key required</span>
+          </div>
+          <div class="key-input-group">
+            <div class="key-input-wrapper">
+              <input type="password" id="secret-key" placeholder="Enter secret encryption key..." oninput="updateKeyStrength()">
+              <button class="toggle-key-btn" onclick="toggleKeyVisibility()">
+                <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="generateRandomKey()" title="Generate Random Key">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Process Actions -->
+        <div class="btn-group">
+          <!-- Base64 Buttons -->
+          <button id="btn-b64-encode" class="btn btn-primary btn-full" onclick="processBase64('encode')">
+            Encode to Base64
+          </button>
+          <button id="btn-b64-decode" class="btn btn-secondary btn-full" onclick="processBase64('decode')">
+            Decode from Base64
+          </button>
+
+          <!-- Crypto Buttons -->
+          <button id="btn-crypto-encrypt" class="btn btn-primary btn-full hidden" onclick="processCrypto('encrypt')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Encrypt Payload
+          </button>
+          <button id="btn-crypto-decrypt" class="btn btn-secondary btn-full hidden" onclick="processCrypto('decrypt')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+            Decrypt Payload
+          </button>
+        </div>
+      </div>
+
+      <!-- OUTPUT CARD -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Output / Result
+          </span>
+          <button class="btn btn-secondary btn-sm" onclick="clearAll()">Clear All</button>
+        </div>
+
+        <div class="input-wrapper">
+          <textarea id="output-text" readonly placeholder="Output payload will appear here..."></textarea>
+        </div>
+
+        <div class="output-bar">
+          <span class="stat-badge" id="output-stat">0 bytes</span>
+          <div class="btn-group">
+            <button class="btn btn-secondary btn-sm" onclick="copyOutput()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy
+            </button>
+            <button class="btn btn-primary btn-sm" id="btn-download" onclick="downloadResult()" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Save File
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Preview Box -->
+        <div id="preview-container" class="preview-box hidden">
+          <div style="font-size: 0.75rem; color: var(--text-dim); font-weight:600;">MEDIA PREVIEW</div>
+          <div id="media-preview-body"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div id="toast-container"></div>
+
+  <script>
+    /* Global Application State */
+    const state = {
+      activeTool: 'base64', // 'base64' | 'crypto'
+      inputMode: 'text',   // 'text' | 'file'
+      selectedFile: null,
+      fileBuffer: null,    // ArrayBuffer of loaded file
+      outputBuffer: null,  // ArrayBuffer or Blob for output
+      outputMime: 'application/octet-stream'
+    };
+
+    /* File MIME Magic Bytes Detection */
+    const MIME_SIGNATURES = [
+      { mime: 'image/png', ext: 'png', bytes: [0x89, 0x50, 0x4E, 0x47] },
+      { mime: 'image/jpeg', ext: 'jpg', bytes: [0xFF, 0xD8, 0xFF] },
+      { mime: 'image/gif', ext: 'gif', bytes: [0x47, 0x49, 0x46] },
+      { mime: 'image/webp', ext: 'webp', bytes: [0x52, 0x49, 0x46, 0x46] },
+      { mime: 'application/pdf', ext: 'pdf', bytes: [0x25, 0x50, 0x44, 0x46] },
+      { mime: 'application/zip', ext: 'zip', bytes: [0x50, 0x4B, 0x03, 0x04] },
+      { mime: 'audio/mpeg', ext: 'mp3', bytes: [0x49, 0x44, 0x33] },
+      { mime: 'video/mp4', ext: 'mp4', bytes: [0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70] }
+    ];
+
+    /* Initialize Event Listeners for Drag & Drop */
+    document.addEventListener('DOMContentLoaded', () => {
+      const dropzone = document.getElementById('dropzone');
+
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('dragover');
+        }, false);
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('dragover');
+        }, false);
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files.length > 0) handleFile(files[0]);
+      });
+    });
+
+    /* UI State Switchers */
+    function switchTool(tool) {
+      state.activeTool = tool;
+      document.getElementById('tab-base64').classList.toggle('active', tool === 'base64');
+      document.getElementById('tab-crypto').classList.toggle('active', tool === 'crypto');
+
+      // Actions visibility
+      document.getElementById('btn-b64-encode').classList.toggle('hidden', tool !== 'base64');
+      document.getElementById('btn-b64-decode').classList.toggle('hidden', tool !== 'base64');
+      document.getElementById('btn-crypto-encrypt').classList.toggle('hidden', tool !== 'crypto');
+      document.getElementById('btn-crypto-decrypt').classList.toggle('hidden', tool !== 'crypto');
+      document.getElementById('key-container').classList.toggle('hidden', tool !== 'crypto');
+    }
+
+    function switchInputMode(mode) {
+      state.inputMode = mode;
+      document.getElementById('input-mode-text').classList.toggle('active', mode === 'text');
+      document.getElementById('input-mode-file').classList.toggle('active', mode === 'file');
+
+      document.getElementById('wrapper-text-input').classList.toggle('hidden', mode !== 'text');
+      document.getElementById('wrapper-file-input').classList.toggle('hidden', mode !== 'file');
+    }
+
+    /* File Input Handlers */
+    function handleFileSelect(e) {
+      if (e.target.files.length > 0) {
+        handleFile(e.target.files[0]);
+      }
+    }
+
+    function handleFile(file) {
+      state.selectedFile = file;
+      document.getElementById('file-name-label').textContent = file.name;
+      document.getElementById('file-size-label').textContent = formatBytes(file.size);
+
+      document.getElementById('dropzone').classList.add('hidden');
+      document.getElementById('file-info').classList.remove('hidden');
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.fileBuffer = e.target.result;
+        showToast('File loaded into buffer', 'success');
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function clearFile() {
+      state.selectedFile = null;
+      state.fileBuffer = null;
+      document.getElementById('file-dialog').value = '';
+      document.getElementById('dropzone').classList.remove('hidden');
+      document.getElementById('file-info').classList.add('hidden');
+    }
+
+    function handleInputChange() {
+      const text = document.getElementById('raw-text-input').value;
+      if (!text) {
+        document.getElementById('output-stat').textContent = '0 bytes';
+      }
+    }
+
+    /* Secret Key Utilities */
+    function toggleKeyVisibility() {
+      const input = document.getElementById('secret-key');
+      const isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+    }
+
+    function generateRandomKey() {
+      const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+      let key = "";
+      const values = new Uint8Array(16);
+      crypto.getRandomValues(values);
+      for (let i = 0; i < 16; i++) {
+        key += charset[values[i] % charset.length];
+      }
+      document.getElementById('secret-key').value = key;
+      document.getElementById('secret-key').type = 'text';
+      updateKeyStrength();
+      showToast('Random 16-character key generated', 'success');
+    }
+
+    function updateKeyStrength() {
+      const val = document.getElementById('secret-key').value;
+      const indicator = document.getElementById('key-strength');
+      if (val.length === 0) {
+        indicator.textContent = "Key required";
+        indicator.style.color = "var(--text-dim)";
+      } else if (val.length < 6) {
+        indicator.textContent = "Weak Key";
+        indicator.style.color = "var(--accent-danger)";
+      } else if (val.length < 10) {
+        indicator.textContent = "Medium Key";
+        indicator.style.color = "var(--accent-warning)";
+      } else {
+        indicator.textContent = "Strong Key";
+        indicator.style.color = "var(--accent-success)";
+      }
+    }
+
+    /* Core Base64 Encoding / Decoding Logic */
+    function processBase64(action) {
+      try {
+        if (action === 'encode') {
+          if (state.inputMode === 'text') {
+            const str = document.getElementById('raw-text-input').value;
+            if (!str) return showToast('Please enter text to encode', 'warning');
+            
+            const bytes = new TextEncoder().encode(str);
+            const encoded = bytesToBase64(bytes);
+            setOutput(encoded, 'text/plain');
+          } else {
+            if (!state.fileBuffer) return showToast('Please upload a file first', 'warning');
+            const bytes = new Uint8Array(state.fileBuffer);
+            const encoded = bytesToBase64(bytes);
+            
+            // Format auto data URL prefix
+            const dataUrl = `data:${state.selectedFile.type || 'application/octet-stream'};base64,${encoded}`;
+            setOutput(dataUrl, state.selectedFile.type);
+          }
+          showToast('Encoded to Base64 successfully', 'success');
+        } 
+        else if (action === 'decode') {
+          let inputStr = '';
+          if (state.inputMode === 'text') {
+            inputStr = document.getElementById('raw-text-input').value.trim();
+          } else {
+            return showToast('Switch to Text Input to paste Base64 data for decoding', 'warning');
+          }
+
+          if (!inputStr) return showToast('Please enter Base64 to decode', 'warning');
+
+          const bytes = base64ToBytes(inputStr);
+          state.outputBuffer = bytes.buffer;
+
+          // Detect MIME
+          const mime = detectMimeType(bytes) || 'text/plain';
+          state.outputMime = mime;
+
+          if (mime.startsWith('text/')) {
+            const decodedText = new TextDecoder().decode(bytes);
+            setOutput(decodedText, mime, false);
+          } else {
+            setOutput(`[Binary Data Decoded: ${formatBytes(bytes.length)} (${mime})]\nClick "Save File" below to download the binary result.`, mime, false);
+          }
+          renderPreview(bytes, mime);
+          showToast('Decoded Base64 string successfully', 'success');
+        }
+      } catch (err) {
+        showToast('Base64 Operation Failed: Invalid Data Format', 'error');
+        console.error(err);
+      }
+    }
+
+    /* Web Crypto API (AES-256-GCM + PBKDF2) */
+    async function deriveKey(passphrase, salt) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw", 
+        enc.encode(passphrase), 
+        "PBKDF2", 
+        false, 
+        ["deriveKey"]
+      );
+      
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: salt,
+          iterations: 100000,
+          hash: "SHA-256"
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function processCrypto(action) {
+      const passphrase = document.getElementById('secret-key').value;
+      if (!passphrase) {
+        return showToast('Encryption key/passphrase is required!', 'warning');
+      }
+
+      try {
+        if (action === 'encrypt') {
+          let rawBytes;
+          if (state.inputMode === 'text') {
+            const text = document.getElementById('raw-text-input').value;
+            if (!text) return showToast('Please enter text to encrypt', 'warning');
+            rawBytes = new TextEncoder().encode(text);
+          } else {
+            if (!state.fileBuffer) return showToast('Please select a file to encrypt', 'warning');
+            rawBytes = new Uint8Array(state.fileBuffer);
+          }
+
+          // Generate Salt (16 bytes) and IV (12 bytes)
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+
+          const key = await deriveKey(passphrase, salt);
+          const ciphertext = await crypto.subtle.encrypt(
+            { name: "AES-GCM", iv: iv },
+            key,
+            rawBytes
+          );
+
+          // Payload layout: [Salt 16B] + [IV 12B] + [Ciphertext]
+          const combined = new Uint8Array(salt.length + iv.length + ciphertext.byteLength);
+          combined.set(salt, 0);
+          combined.set(iv, salt.length);
+          combined.set(new Uint8Array(ciphertext), salt.length + iv.length);
+
+          const encryptedBase64 = bytesToBase64(combined);
+          setOutput(encryptedBase64, 'text/plain');
+          showToast('Payload Encrypted with AES-GCM-256', 'success');
+
+        } else if (action === 'decrypt') {
+          let encryptedInput = '';
+          if (state.inputMode === 'text') {
+            encryptedInput = document.getElementById('raw-text-input').value.trim();
+          } else {
+            return showToast('Switch to Text Mode and paste encrypted string', 'warning');
+          }
+
+          if (!encryptedInput) return showToast('Please enter encrypted text', 'warning');
+
+          const combined = base64ToBytes(encryptedInput);
+          if (combined.length < 28) {
+            throw new Error("Invalid cipher payload size");
+          }
+
+          // Extract Salt, IV, Ciphertext
+          const salt = combined.slice(0, 16);
+          const iv = combined.slice(16, 28);
+          const ciphertext = combined.slice(28);
+
+          const key = await deriveKey(passphrase, salt);
+          const decryptedBuffer = await crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: iv },
+            key,
+            ciphertext
+          );
+
+          const bytes = new Uint8Array(decryptedBuffer);
+          state.outputBuffer = decryptedBuffer;
+
+          const mime = detectMimeType(bytes) || 'text/plain';
+          state.outputMime = mime;
+
+          // Check if UTF-8 Text
+          if (isTextData(bytes)) {
+            const decodedText = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+            setOutput(decodedText, mime, false);
+          } else {
+            setOutput(`[Decrypted Binary Payload: ${formatBytes(bytes.length)} (${mime})]\nClick "Save File" below to download original file.`, mime, false);
+          }
+
+          renderPreview(bytes, mime);
+          showToast('Payload Decrypted Successfully!', 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Decryption Failed: Incorrect key or corrupted payload', 'error');
+      }
+    }
+
+    /* Output Helper Functions */
+    function setOutput(content, mime = 'text/plain', autoBuffer = true) {
+      const outTextarea = document.getElementById('output-text');
+      outTextarea.value = content;
+
+      if (autoBuffer) {
+        state.outputBuffer = new TextEncoder().encode(content).buffer;
+      }
+
+      state.outputMime = mime;
+
+      // Stats
+      const byteLength = new TextEncoder().encode(content).length;
+      document.getElementById('output-stat').textContent = `${formatBytes(byteLength)} | ${mime}`;
+
+      document.getElementById('btn-download').disabled = false;
+    }
+
+    function renderPreview(bytes, mime) {
+      const container = document.getElementById('preview-container');
+      const body = document.getElementById('media-preview-body');
+      body.innerHTML = '';
+
+      if (mime.startsWith('image/')) {
+        const blob = new Blob([bytes], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const img = document.createElement('img');
+        img.src = url;
+        body.appendChild(img);
+        container.classList.remove('hidden');
+      } else if (mime.startsWith('video/') || mime.startsWith('audio/')) {
+        const blob = new Blob([bytes], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const media = document.createElement(mime.startsWith('video/') ? 'video' : 'audio');
+        media.src = url;
+        media.controls = true;
+        body.appendChild(media);
+        container.classList.remove('hidden');
+      } else {
+        container.classList.add('hidden');
+      }
+    }
+
+    function downloadResult() {
+      if (!state.outputBuffer) return showToast('No data available to download', 'warning');
+
+      const blob = new Blob([state.outputBuffer], { type: state.outputMime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+
+      // Suggest extension
+      const ext = getExtensionFromMime(state.outputMime);
+      a.download = `decrypted-output.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File download started', 'success');
+    }
+
+    function copyOutput() {
+      const text = document.getElementById('output-text').value;
+      if (!text) return showToast('Nothing to copy', 'warning');
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Copied to clipboard!', 'success');
+      }).catch(() => {
+        showToast('Failed to copy', 'error');
+      });
+    }
+
+    function clearAll() {
+      document.getElementById('raw-text-input').value = '';
+      document.getElementById('output-text').value = '';
+      document.getElementById('secret-key').value = '';
+      document.getElementById('output-stat').textContent = '0 bytes';
+      document.getElementById('btn-download').disabled = true;
+      document.getElementById('preview-container').classList.add('hidden');
+      clearFile();
+      showToast('Cleared all fields', 'warning');
+    }
+
+    /* Binary & Encoding Helpers */
+    function bytesToBase64(bytes) {
+      let binary = '';
+      const len = bytes.byteLength;
+      const chunkSize = 0x8000; // Chunking to handle large files safely
+      for (let i = 0; i < len; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function base64ToBytes(base64Str) {
+      const cleanBase64 = base64Str.includes(',') ? base64Str.split(',')[1] : base64Str;
+      const binaryString = atob(cleanBase64.replace(/\s/g, ''));
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    function detectMimeType(uint8Array) {
+      for (const sig of MIME_SIGNATURES) {
+        if (uint8Array.length >= sig.bytes.length) {
+          let match = true;
+          for (let i = 0; i < sig.bytes.length; i++) {
+            if (uint8Array[i] !== sig.bytes[i]) {
+              match = false;
+              break;
+            }
+          }
+          if (match) return sig.mime;
+        }
+      }
+      return isTextData(uint8Array) ? 'text/plain' : 'application/octet-stream';
+    }
+
+    function isTextData(bytes) {
+      let printable = 0;
+      const sampleSize = Math.min(bytes.length, 512);
+      for (let i = 0; i < sampleSize; i++) {
+        const byte = bytes[i];
+        if ((byte >= 32 && byte <= 126) || byte === 9 || byte === 10 || byte === 13) {
+          printable++;
+        }
+      }
+      return (printable / sampleSize) > 0.85;
+    }
+
+    function getExtensionFromMime(mime) {
+      const found = MIME_SIGNATURES.find(s => s.mime === mime);
+      if (found) return found.ext;
+      if (mime === 'text/plain') return 'txt';
+      return 'bin';
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    /* Toast Notification System */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+
+      let icon = 'ℹ️';
+      if (type === 'success') icon = '✓';
+      if (type === 'error') icon = '✕';
+      if (type === 'warning') icon = '⚠️';
+
+      toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(100%)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 200);
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

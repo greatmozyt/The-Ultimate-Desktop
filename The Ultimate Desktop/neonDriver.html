@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>NEON DRIVER: OVERDRIVE</title>
+    <script src="https://js.puter.com/v2/"></script>
+    <style>
+        *{ -webkit-tap-highlight-color:transparent!important; -webkit-touch-callout:none!important; -webkit-user-select:none!important; user-select:none!important; box-sizing:border-box; touch-action:manipulation; }
+        html,body{ margin:0; padding:0; width:100vw; height:100vh; height:100dvh; background:#0a0a0c; color:#0ff; font-family:Futura,"Futura PT","Trebuchet MS",Arial,sans-serif; overflow:hidden; text-align:center; text-transform:uppercase; position:fixed; inset:0; display:flex; flex-direction:column; }
+       .flash{ background:#fff!important; }
+       .hud{ width:100%; max-width:500px; margin:0 auto; padding:10px 15px; background:linear-gradient(180deg,rgba(0,255,255,0.15) 0%,rgba(0,0,0,0) 100%); display:flex; justify-content:space-around; align-items:center; border-bottom:1px solid rgba(0,255,255,0.3); flex-shrink:0; z-index:2; }
+       .stat-box{ display:flex; flex-direction:column; align-items:center; }
+       .label{ font-size:10px; color:rgba(0,255,255,0.7); letter-spacing:1px; }
+       .value{ font-size:18px; font-weight:800; text-shadow:0 0 8px rgba(0,255,255,0.5); }
+        #openShop{ cursor:pointer; border:1px solid #ffd700; padding:6px 12px; color:#ffd700; font-weight:bold; font-size:12px; border-radius:6px; background:rgba(255,215,0,0.05); }
+       .canvas-container{ flex:1; display:flex; align-items:center; justify-content:center; width:100%; overflow:hidden; position:relative; }
+        canvas{ background:#1a1a1c; display:block; border-left:4px solid #333; border-right:4px solid #333; width:300px; height:500px; image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; }
+       .overlay{ position:fixed; inset:0; background:rgba(5,5,10,0.92); display:none; flex-direction:column; align-items:center; justify-content:center; z-index:100; padding:20px; }
+        @supports (backdrop-filter:blur(12px)){.overlay{ background:rgba(5,5,10,0.85); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); } }
+        #deathScreen{ border:2px solid #ff3366; }
+       .death-title{ color:#ff3366; font-size:42px; margin-bottom:10px; text-shadow:0 0 15px #ff3366; font-weight:900; }
+       .shop-card{ background:rgba(20,20,25,0.9); border:1px solid rgba(0,255,255,0.2); margin:10px; width:min(90%,360px); padding:14px; border-radius:12px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
+       .controls{ display:flex; justify-content:center; gap:40px; padding:15px 0 max(15px,env(safe-area-inset-bottom)); width:100%; flex-shrink:0; z-index:2; }
+       .btn{ width:130px; height:65px; background:rgba(0,255,255,0.05); border:2px solid #0ff; color:#0ff; font-weight:900; font-size:18px; border-radius:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+       .btn:active{ background:#0ff; color:#000; transform:scale(0.95); }
+       .reboot-btn{ margin-top:25px; padding:14px 40px; background:#ff3366; color:#fff; border:none; font-weight:900; font-size:16px; cursor:pointer; border-radius:8px; }
+        #weatherStat{ color:#ff00ff; text-shadow:0 0 8px #ff00ff; }
+        @media (min-width:768px){.btn{ width:160px; height:70px; }.controls{ gap:80px; } }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <div class="stat-box"><span class="label">Distance</span><span class="value" id="dist">0</span></div>
+        <div class="stat-box"><span class="label">Weather</span><span class="value" id="weatherStat">CLEAR</span></div>
+        <div class="stat-box"><span class="label">Credits</span><span class="value" id="coins">...</span></div>
+        <div id="openShop">MENU</div>
+    </div>
+    <div class="canvas-container" id="canvasWrap"><canvas id="road"></canvas></div>
+    <div id="deathScreen" class="overlay">
+        <div class="death-title">CRASHED</div>
+        <div style="font-size:20px; font-weight:bold; color:#fff;">TOTAL KM: <span id="finalDist" style="color:#0ff;">0</span></div>
+        <div style="margin-top:10px; color:#888; font-size:11px;">[SPACE / A / START TO REBOOT]</div>
+        <button class="reboot-btn" id="rebootBtn">REBOOT SYSTEM</button>
+    </div>
+    <div id="menu" class="overlay">
+        <h2 style="color:#0ff;">MARKETPLACE</h2>
+        <div class="shop-card" id="buyClear"><div style="text-align:left;"><b>EMP BLAST</b><br><small style="text-transform:none; color:#aaa;">30¢ - Clear Road</small></div><span style="color:#0ff;">BUY</span></div>
+        <div class="shop-card" id="buyDouble"><div style="text-align:left;"><b>OVERCLOCK</b><br><small style="text-transform:none; color:#aaa;">50¢ - 2x Coins (10s)</small></div><span style="color:#0ff;">BUY</span></div>
+        <h3 id="closeMenu" style="color:#ff3366; cursor:pointer; margin-top:30px;">EXIT MENU</h3>
+        <div style="margin-top:20px; color:#555; font-size:10px; text-transform:none;">PC: ARROWS / WASD | Controller: D-Pad / Left Stick | A to buy</div>
+    </div>
+    <div class="controls"><div class="btn" id="lBtn">◀ LEFT</div><div class="btn" id="rBtn">RIGHT ▶</div></div>
+<script>
+const canvas = document.getElementById("road");
+const ctx = canvas.getContext("2d");
+const wrap = document.getElementById("canvasWrap");
+const LOGICAL_W = 300, LOGICAL_H = 500;
+canvas.width = LOGICAL_W; canvas.height = LOGICAL_H;
+
+// NO STRETCH - FIT LOGIC
+function resizeCanvas(){
+    const availW = wrap.clientWidth - 20;
+    const availH = wrap.clientHeight - 10;
+    const scale = Math.min(availW / LOGICAL_W, availH / LOGICAL_H);
+    canvas.style.width = (LOGICAL_W * scale) + "px";
+    canvas.style.height = (LOGICAL_H * scale) + "px";
+}
+window.addEventListener('resize', resizeCanvas);
+new ResizeObserver(resizeCanvas).observe(wrap);
+resizeCanvas();
+
+const lanes = [20, 130, 240];
+let currentLane = 1, distance = 0, coinCount = 100, baseSpeed = 6, speed = 6, gameRunning = true, doubleCoins = false, doubleCoinsTimer = null, coinRotation = 0;
+let weather = "clear", weatherTimer = 0, rainDrops = [];
+for(let i=0; i<30; i++) rainDrops.push({x: Math.random()*300, y: Math.random()*500, s: Math.random()*10+10});
+let player = { x: lanes[1], targetX: lanes[1], y: 380, w: 40, h: 80 };
+let enemies = [], coins = [];
+
+async function loadCoins(){ try{ const s = await puter.kv.get('neon_coins'); if(s!==null) coinCount=parseInt(s); }catch(e){} document.getElementById("coins").innerText=coinCount; }
+async function saveCoins(){ try{ await puter.kv.set('neon_coins', coinCount); }catch(e){} document.getElementById("coins").innerText=coinCount; }
+loadCoins();
+
+let audioCtx=null, masterGain=null;
+function initAudio(){ if(!audioCtx){ const AC=window.AudioContext||window.webkitAudioContext; if(AC){ audioCtx=new AC(); masterGain=audioCtx.createGain(); masterGain.gain.value=0.3; masterGain.connect(audioCtx.destination); } } if(audioCtx && audioCtx.state==='suspended') audioCtx.resume(); }
+function playNeonBeep(f,d,t='square',v=0.2){ if(!audioCtx) return; try{ const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type=t; o.frequency.value=f; g.gain.setValueAtTime(v,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+d); o.connect(g); g.connect(masterGain); o.start(); o.stop(audioCtx.currentTime+d); }catch(e){} }
+function playCoinSound(){ initAudio(); if(!audioCtx) return; try{ const now=audioCtx.currentTime, notes=doubleCoins?[800,1200,1600]:[600,800,1000]; notes.forEach((f,i)=>{ const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.15,now+i*0.05); g.gain.exponentialRampToValueAtTime(0.001,now+i*0.05+0.1); o.connect(g); g.connect(masterGain); o.start(now+i*0.05); o.stop(now+i*0.05+0.1); }); }catch(e){} }
+function playCrashSound(){ initAudio(); if(!audioCtx) return; try{ const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(200,audioCtx.currentTime); o.frequency.exponentialRampToValueAtTime(50,audioCtx.currentTime+0.5); g.gain.setValueAtTime(0.4,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.6); o.connect(g); g.connect(masterGain); o.start(); o.stop(audioCtx.currentTime+0.6); }catch(e){} }
+function playClickSound(){ initAudio(); playNeonBeep(1200,0.08,'square',0.15); setTimeout(()=>playNeonBeep(900,0.05,'square',0.1),40); }
+function playBuySound(){ initAudio(); playNeonBeep(400,0.1,'sawtooth',0.2); setTimeout(()=>playNeonBeep(800,0.15,'square',0.15),80); }
+
+function gameOver(){ if(!gameRunning) return; gameRunning=false; playCrashSound(); document.getElementById("finalDist").innerText=distance; document.getElementById("deathScreen").style.display="flex"; saveCoins(); }
+function reboot(){ playClickSound(); distance=0; speed=baseSpeed; currentLane=1; player.x=lanes[1]; player.targetX=lanes[1]; enemies=[]; coins=[]; doubleCoins=false; if(doubleCoinsTimer) clearTimeout(doubleCoinsTimer); weather="clear"; weatherTimer=0; gameRunning=true; document.getElementById("deathScreen").style.display="none"; document.getElementById("weatherStat").innerText="CLEAR"; }
+
+function drawRoad(){ ctx.fillStyle="#1a1a1c"; ctx.fillRect(0,0,300,500); ctx.strokeStyle="#444"; ctx.setLineDash([40,40]); ctx.lineDashOffset=-distance*5; [100,200].forEach(lx=>{ ctx.beginPath(); ctx.moveTo(lx,0); ctx.lineTo(lx,500); ctx.stroke(); }); ctx.setLineDash([]); }
+function drawCar(x,y,color,isPlayer){ ctx.save(); ctx.shadowBlur=15; ctx.shadowColor=color; ctx.fillStyle="#222"; ctx.fillRect(x+5,y,40,80); ctx.fillStyle=color; ctx.fillRect(x+8,y+20,34,40); ctx.fillStyle=isPlayer?"#0ff":"#ff0055"; ctx.fillRect(x+5,y+78,10,4); ctx.fillRect(x+35,y+78,10,4); ctx.restore(); }
+function drawCoin(x,y){ ctx.save(); coinRotation+=0.05; let sX=Math.sin(coinRotation); ctx.translate(x+10,y+10); ctx.scale(sX,1); let pc=doubleCoins?"#0ff":"#ffd700", sc=doubleCoins?"#008888":"#b8860b"; ctx.beginPath(); ctx.arc(0,0,15,0,Math.PI*2); ctx.fillStyle=sc; ctx.fill(); ctx.strokeStyle=pc; ctx.lineWidth=2; ctx.stroke(); let g=ctx.createRadialGradient(0,0,2,0,0,12); g.addColorStop(0,"#fff"); g.addColorStop(0.4,pc); g.addColorStop(1,sc); ctx.beginPath(); ctx.arc(0,0,11,0,Math.PI*2); ctx.fillStyle=g; ctx.fill(); if(Math.abs(sX)>0.3){ ctx.fillStyle="rgba(0,0,0,0.6)"; ctx.font="bold 14px Arial"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("¢",0,0); } ctx.restore(); }
+function drawWeather(){ if(weather==="rain"||weather==="storm"){ ctx.strokeStyle="rgba(0,255,255,0.4)"; ctx.lineWidth=1; rainDrops.forEach(d=>{ ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x-1,d.y+15); ctx.stroke(); }); } if(weather==="storm"){ ctx.fillStyle="rgba(0,0,30,0.3)"; ctx.fillRect(0,0,300,500); if(Math.random()<0.01){ document.body.classList.add("flash"); setTimeout(()=>document.body.classList.remove("flash"),50); } } }
+
+function update(){
+    if(!gameRunning) return;
+    weatherTimer++; if(weatherTimer>800){ weatherTimer=0; let states=["clear","rain","storm"]; weather=states[Math.floor(Math.random()*states.length)]; document.getElementById("weatherStat").innerText=weather; }
+    if(weather!=="clear"){ rainDrops.forEach(d=>{ d.y+=d.s; if(d.y>500){ d.y=-20; d.x=Math.random()*300; } }); }
+    speed=baseSpeed+(Math.floor(distance/500)*0.5); distance+=1;
+    document.getElementById("dist").innerText=distance;
+    player.x+=(player.targetX-player.x)*0.4; if(Math.abs(player.x-player.targetX)<1) player.x=player.targetX;
+    for(let i=enemies.length-1;i>=0;i--){ let car=enemies[i]; car.y+=speed; if(player.x<car.x+35&&player.x+35>car.x&&player.y<car.y+70&&player.y+70>car.y){ gameOver(); } if(car.y>500) enemies.splice(i,1); }
+    for(let i=coins.length-1;i>=0;i--){ let c=coins[i]; c.y+=speed-1; if(player.x<c.x+20&&player.x+40>c.x&&player.y<c.y+30&&player.y+70>c.y){ coinCount+=doubleCoins?2:1; playCoinSound(); saveCoins(); coins.splice(i,1); } if(c.y>500) coins.splice(i,1); }
+    if(Math.random()<0.02&&enemies.length<3){ let blocked=enemies.filter(e=>e.y<160).map(e=>lanes.indexOf(e.x)); if(blocked.length<2){ let avail=[0,1,2].filter(l=>!blocked.includes(l)); if(avail.length>0){ let ch=avail[Math.floor(Math.random()*avail.length)]; enemies.push({x:lanes[ch],y:-100}); } } }
+    if(Math.random()<0.015) coins.push({x:lanes[Math.floor(Math.random()*3)]+15,y:-50});
+    handleGamepad();
+}
+function draw(){ drawRoad(); coins.forEach(c=>drawCoin(c.x,c.y)); enemies.forEach(car=>drawCar(car.x,car.y,"#ff3366",false)); drawCar(player.x,player.y,"#00ffff",true); drawWeather(); update(); requestAnimationFrame(draw); }
+
+// CONTROLS - NO COOLDOWN + STRAFING + PC + CONTROLLER
+let holdTimer=null, keysHeld={};
+function changeLane(dir){ if(!gameRunning) return; if(dir==="left" && currentLane>0) currentLane--; if(dir==="right" && currentLane<2) currentLane++; player.targetX=lanes[currentLane]; }
+function changeLaneWithSound(dir){ playClickSound(); changeLane(dir); }
+function startHold(dir){ changeLaneWithSound(dir); clearInterval(holdTimer); holdTimer=setInterval(()=>changeLane(dir),140); }
+function stopHold(){ clearInterval(holdTimer); holdTimer=null; }
+
+async function handleBuy(type){ if(type==='clear'){ if(coinCount>=30){ coinCount-=30; enemies=[]; playBuySound(); await saveCoins(); } } else { if(coinCount>=50){ coinCount-=50; if(doubleCoinsTimer) clearTimeout(doubleCoinsTimer); doubleCoins=true; playBuySound(); await saveCoins(); doubleCoinsTimer=setTimeout(()=>{ doubleCoins=false; },10000); } } document.getElementById("menu").style.display="none"; gameRunning=true; }
+
+// Touch / Pointer
+const lBtn=document.getElementById("lBtn"), rBtn=document.getElementById("rBtn");
+lBtn.addEventListener('pointerdown', e=>{ e.preventDefault(); startHold("left"); });
+rBtn.addEventListener('pointerdown', e=>{ e.preventDefault(); startHold("right"); });
+['pointerup','pointerleave','pointercancel','touchend','mouseup'].forEach(ev=>{ lBtn.addEventListener(ev, stopHold); rBtn.addEventListener(ev, stopHold); });
+document.addEventListener('pointerup', stopHold);
+
+// PC Keyboard
+window.addEventListener('keydown', e=>{
+    if(keysHeld[e.code]) return;
+    keysHeld[e.code]=true;
+    if(e.code==="ArrowLeft"||e.code==="KeyA"){ e.preventDefault(); startHold("left"); }
+    if(e.code==="ArrowRight"||e.code==="KeyD"){ e.preventDefault(); startHold("right"); }
+    if(e.code==="Space"||e.code==="Enter"){ if(!gameRunning){ e.preventDefault(); reboot(); } }
+    if(e.code==="Escape"){ const m=document.getElementById("menu"); if(m.style.display==="flex"){ m.style.display="none"; gameRunning=true; } else { m.style.display="flex"; gameRunning=false; } }
+});
+window.addEventListener('keyup', e=>{ keysHeld[e.code]=false; if(e.code==="ArrowLeft"||e.code==="KeyA"||e.code==="ArrowRight"||e.code==="KeyD") stopHold(); });
+
+// Controller / Gamepad
+let lastGamepadInput=0, gpLeftHeld=false, gpRightHeld=false;
+function handleGamepad(){
+    const gps=navigator.getGamepads(); if(!gps) return;
+    const gp=gps[0]; if(!gp) return;
+    const now=Date.now(); if(now-lastGamepadInput<140) return;
+    const deadzone=0.5;
+    const left = gp.buttons[14]?.pressed || gp.axes[0] < -deadzone || gp.buttons[2]?.pressed;
+    const right = gp.buttons[15]?.pressed || gp.axes[0] > deadzone || gp.buttons[1]?.pressed;
+    const rebootBtn = gp.buttons[0]?.pressed || gp.buttons[9]?.pressed;
+    if(rebootBtn &&!gameRunning){ lastGamepadInput=now; reboot(); return; }
+    if(left &&!gpLeftHeld){ gpLeftHeld=true; lastGamepadInput=now; changeLaneWithSound("left"); }
+    if(!left) gpLeftHeld=false;
+    if(right &&!gpRightHeld){ gpRightHeld=true; lastGamepadInput=now; changeLaneWithSound("right"); }
+    if(!right) gpRightHeld=false;
+    if(left && gpLeftHeld && now-lastGamepadInput>300){ lastGamepadInput=now; changeLane("left"); }
+    if(right && gpRightHeld && now-lastGamepadInput>300){ lastGamepadInput=now; changeLane("right"); }
+}
+window.addEventListener("gamepadconnected", ()=>{ console.log("Controller connected"); });
+
+// Shop
+document.getElementById("buyClear").addEventListener('pointerdown', e=>{ e.preventDefault(); handleBuy('clear'); });
+document.getElementById("buyDouble").addEventListener('pointerdown', e=>{ e.preventDefault(); handleBuy('double'); });
+document.getElementById("openShop").addEventListener('pointerdown', e=>{ e.preventDefault(); playClickSound(); document.getElementById("menu").style.display="flex"; gameRunning=false; });
+document.getElementById("closeMenu").addEventListener('pointerdown', e=>{ e.preventDefault(); playClickSound(); document.getElementById("menu").style.display="none"; gameRunning=true; });
+document.getElementById("rebootBtn").addEventListener('pointerdown', e=>{ e.preventDefault(); reboot(); });
+['pointerdown','touchstart','keydown','gamepadconnected'].forEach(evt=> document.body.addEventListener(evt, initAudio, {once:true}));
+requestAnimationFrame(draw);
+setTimeout(resizeCanvas,100);
+</script>
+</body>
+</html>

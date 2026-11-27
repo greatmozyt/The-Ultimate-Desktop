@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Stabfish.io - Ocean Arena</title>
+    <!-- PeerJS for P2P Party Multiplayer -->
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #051329;
+            color: #fff;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(5, 19, 41, 0.88);
+            backdrop-filter: blur(8px);
+            z-index: 30;
+            transition: opacity 0.3s ease;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            border-radius: 20px;
+            padding: 25px 35px;
+            width: 90%;
+            max-width: 460px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(45deg, #00d2ff, #3a7bd5, #00f2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2px;
+            text-shadow: 0 10px 20px rgba(0,210,255,0.3);
+        }
+
+        p.subtitle {
+            font-size: 0.85rem;
+            color: #8ab4f8;
+            margin-bottom: 18px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.75rem;
+            color: #a0aec0;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px 14px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 2px solid #2d3748;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #00d2ff;
+            box-shadow: 0 0 10px rgba(0, 210, 255, 0.3);
+        }
+
+        /* Party Mode Selector */
+        .mode-selector {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 8px 5px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid #2d3748;
+            border-radius: 8px;
+            color: #a0aec0;
+            font-size: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active {
+            border-color: #00d2ff;
+            color: #ffffff;
+            background: rgba(0, 210, 255, 0.2);
+        }
+
+        .party-panel {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px dashed rgba(0, 210, 255, 0.4);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .party-panel.visible {
+            display: block;
+        }
+
+        .party-code-box {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 3px;
+            color: #00f2fe;
+            background: rgba(0,0,0,0.4);
+            padding: 6px;
+            border-radius: 6px;
+            margin-top: 5px;
+            word-break: break-all;
+        }
+
+        .skin-selector {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            gap: 8px;
+        }
+
+        .skin-opt {
+            flex: 1;
+            padding: 8px 4px;
+            background: rgba(0,0,0,0.3);
+            border: 2px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .skin-opt.selected {
+            border-color: #00d2ff;
+            background: rgba(0, 210, 255, 0.15);
+        }
+
+        .skin-preview {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            margin-bottom: 4px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(45deg, #00c6ff, #0072ff);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0, 114, 255, 0.4);
+            transition: transform 0.1s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 114, 255, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .stats-box {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-val {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #00f2fe;
+        }
+
+        .stat-lbl {
+            font-size: 0.7rem;
+            color: #a0aec0;
+            text-transform: uppercase;
+        }
+
+        /* HUD elements */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .leaderboard {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(5, 19, 41, 0.65);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 15px;
+            border-radius: 12px;
+            width: 190px;
+        }
+
+        .leaderboard h3 {
+            font-size: 0.8rem;
+            color: #00d2ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 4px;
+        }
+
+        .lb-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            margin-bottom: 4px;
+            color: #d1d5db;
+        }
+
+        .lb-item.me {
+            color: #00f2fe;
+            font-weight: bold;
+        }
+
+        .stats-hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .hud-card {
+            background: rgba(5, 19, 41, 0.65);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Party Info HUD */
+        #party-status-hud {
+            position: absolute;
+            top: 110px;
+            left: 20px;
+            background: rgba(0, 210, 255, 0.15);
+            border: 1px solid #00d2ff;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #00f2fe;
+            display: none;
+        }
+
+        /* Stamina Bar UI Positioned Above Boost Button */
+        .stamina-bar-wrapper {
+            position: absolute;
+            bottom: 120px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        .stamina-label {
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #ffaa00;
+            text-shadow: 0 0 6px rgba(255, 170, 0, 0.6);
+            display: flex;
+            justify-content: space-between;
+            width: 130px;
+            padding: 0 2px;
+        }
+
+        .energy-bar-container {
+            width: 130px;
+            height: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .energy-bar-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff4500, #ffaa00, #00e5ff);
+            transition: width 0.08s linear, filter 0.2s ease;
+            box-shadow: 0 0 8px rgba(255, 170, 0, 0.8);
+        }
+
+        .energy-bar-fill.exhausted {
+            background: linear-gradient(90deg, #ff0033, #ff4500);
+            animation: stamina-flash 0.4s infinite alternate;
+        }
+
+        @keyframes stamina-flash {
+            0% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        #minimap {
+            position: absolute;
+            top: 175px;
+            right: 20px;
+            width: 100px;
+            height: 100px;
+            background: rgba(5, 19, 41, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            overflow: hidden;
+        }
+
+        /* Controls Hint */
+        .controls-hint {
+            position: absolute;
+            bottom: 10px;
+            left: 20px;
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+            background: rgba(0,0,0,0.3);
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        /* Touch / Virtual Controls */
+        #touch-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            height: 120px;
+            pointer-events: none;
+            z-index: 20;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+        }
+
+        #joystick-base {
+            width: 110px;
+            height: 110px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 50%;
+            position: relative;
+            pointer-events: auto;
+            touch-action: none;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        #joystick-knob {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #00d2ff, #0072ff);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 12px rgba(0, 210, 255, 0.6);
+            pointer-events: none;
+        }
+
+        #boost-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff9900, #ff5500);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            font-weight: bold;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            pointer-events: auto;
+            touch-action: none;
+            box-shadow: 0 0 20px rgba(255, 85, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s, opacity 0.2s;
+        }
+
+        #boost-btn:active, #boost-btn.active {
+            transform: scale(0.92);
+            box-shadow: 0 0 30px rgba(255, 85, 0, 0.8);
+        }
+
+        #boost-btn.disabled {
+            opacity: 0.4;
+            filter: grayscale(0.8);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- HUD Layer -->
+        <div id="hud">
+            <div class="controls-hint">Joystick / Mouse to steer • Boost Button / Space / Left Click to Boost</div>
+            
+            <div class="leaderboard">
+                <h3>Top Fish</h3>
+                <div id="lb-list"></div>
+            </div>
+
+            <canvas id="minimap" width="120" height="120"></canvas>
+
+            <div class="stats-hud">
+                <div class="hud-card">Score: <span id="score-val" style="color:#00d2ff">0</span></div>
+                <div class="hud-card">Kills: <span id="kill-val" style="color:#ff4757">0</span></div>
+            </div>
+
+            <div id="party-status-hud">PARTY: <span id="party-hud-code">---</span></div>
+
+            <!-- Stamina Bar UI Moved Above Boost Button -->
+            <div class="stamina-bar-wrapper">
+                <div class="stamina-label">
+                    <span>STAMINA</span>
+                    <span id="stamina-val">100%</span>
+                </div>
+                <div class="energy-bar-container">
+                    <div id="energy-fill" class="energy-bar-fill"></div>
+                </div>
+            </div>
+
+            <!-- On-Screen Joystick & Boost Controls -->
+            <div id="touch-controls">
+                <div id="joystick-base">
+                    <div id="joystick-knob"></div>
+                </div>
+                <button id="boost-btn">BOOST</button>
+            </div>
+        </div>
+
+        <!-- Main Menu Overlay -->
+        <div id="menu-overlay" class="overlay">
+            <div class="card">
+                <h1>STABFISH.IO</h1>
+                <p class="subtitle">Spear rivals & dominate the ocean!</p>
+
+                <div class="input-group">
+                    <label for="username">Player Name</label>
+                    <input type="text" id="username" maxlength="12" placeholder="Enter your name">
+                </div>
+
+                <!-- Game Mode Selection -->
+                <div class="input-group">
+                    <label>Game Mode</label>
+                    <div class="mode-selector">
+                        <button class="mode-btn active" id="btn-mode-solo">SOLO BOTS</button>
+                        <button class="mode-btn" id="btn-mode-create">CREATE PARTY</button>
+                        <button class="mode-btn" id="btn-mode-join">JOIN PARTY</button>
+                    </div>
+                </div>
+
+                <!-- Party Options Panel -->
+                <div id="party-panel" class="party-panel">
+                    <div id="party-create-view" style="display: none;">
+                        <span style="font-size: 0.75rem; color: #a0aec0;">Share this Party Code with friends:</span>
+                        <div id="party-code-display" class="party-code-box">GENERATING...</div>
+                    </div>
+                    <div id="party-join-view" style="display: none;">
+                        <label style="display:block; font-size:0.7rem; color:#a0aec0; margin-bottom:4px;">ENTER PARTY CODE</label>
+                        <input type="text" id="party-code-input" maxlength="6" style="text-transform:uppercase; text-align:center; font-weight:bold; letter-spacing:2px;" placeholder="E.G. X7Y9A">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Select Skin</label>
+                    <div class="skin-selector">
+                        <div class="skin-opt selected" data-skin="0">
+                            <div class="skin-preview" style="background: linear-gradient(135deg, #00c6ff, #0072ff);"></div>
+                            <span style="font-size:0.65rem">Swordfish</span>
+                        </div>
+                        <div class="skin-opt" data-skin="1">
+                            <div class="skin-preview" style="background: linear-gradient(135deg, #a8ff78, #78ffd6);"></div>
+                            <span style="font-size:0.65rem">Neon Bay</span>
+                        </div>
+                        <div class="skin-opt" data-skin="2">
+                            <div class="skin-preview" style="background: linear-gradient(135deg, #ff416c, #ff4b2b);"></div>
+                            <span style="font-size:0.65rem">Crimson</span>
+                        </div>
+                        <div class="skin-opt" data-skin="3">
+                            <div class="skin-preview" style="background: linear-gradient(135deg, #f7971e, #ffd200);"></div>
+                            <span style="font-size:0.65rem">Apex Gold</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="play-btn" class="btn">SWIM & STAB</button>
+
+                <div class="stats-box">
+                    <div class="stat-item">
+                        <div id="stat-high-score" class="stat-val">0</div>
+                        <div class="stat-lbl">Best Score</div>
+                    </div>
+                    <div class="stat-item">
+                        <div id="stat-total-kills" class="stat-val">0</div>
+                        <div class="stat-lbl">Total Kills</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="death-overlay" class="overlay hidden">
+            <div class="card">
+                <h1 style="background: linear-gradient(45deg, #ff416c, #ff4b2b); -webkit-background-clip: text;">YOU DIED!</h1>
+                <p class="subtitle" id="death-reason">You were impaled!</p>
+
+                <div class="stats-box" style="margin-bottom: 20px; border-top: none;">
+                    <div class="stat-item">
+                        <div id="final-score" class="stat-val">0</div>
+                        <div class="stat-lbl">Final Score</div>
+                    </div>
+                    <div class="stat-item">
+                        <div id="final-kills" class="stat-val">0</div>
+                        <div class="stat-lbl">Kills</div>
+                    </div>
+                </div>
+
+                <button id="respawn-btn" class="btn">PLAY AGAIN</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME ENGINE & CONSTANTS ---
+        const WORLD_SIZE = 4000;
+        const FOOD_COUNT = 500;
+        const BOT_COUNT = 15;
+
+        const SKINS = [
+            { name: "Swordfish", body: "#00c6ff", secondary: "#0072ff", accent: "#ffffff" },
+            { name: "Neon Bay", body: "#a8ff78", secondary: "#78ffd6", accent: "#111111" },
+            { name: "Crimson", body: "#ff416c", secondary: "#ff4b2b", accent: "#ffeaa7" },
+            { name: "Apex Gold", body: "#ffd200", secondary: "#f7971e", accent: "#ffffff" }
+        ];
+
+        const BOT_NAMES = [
+            "Poseidon", "Kraken", "Slayer", "Shadow", "Aquaman", 
+            "Sharky", "FinReaper", "DeepDiver", "Tsunami", "Abyssal",
+            "Hydro", "SubZero", "Vortex", "Neptune", "Leviathan"
+        ];
+
+        // --- AUDIO SYNTHESIZER ---
+        class SoundFX {
+            constructor() { this.ctx = null; }
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+            playKill() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(40, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            }
+            playEat() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, this.ctx.currentTime + 0.08);
+                gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.08);
+            }
+        }
+        const sfx = new SoundFX();
+
+        // --- LOCAL STORAGE DATA ---
+        let userData = {
+            username: localStorage.getItem('stabfish_name') || 'OceanKing',
+            highScore: parseInt(localStorage.getItem('stabfish_highscore')) || 0,
+            totalKills: parseInt(localStorage.getItem('stabfish_kills')) || 0,
+            skin: parseInt(localStorage.getItem('stabfish_skin')) || 0
+        };
+
+        function saveUserData() {
+            localStorage.setItem('stabfish_name', userData.username);
+            localStorage.setItem('stabfish_highscore', userData.highScore);
+            localStorage.setItem('stabfish_kills', userData.totalKills);
+            localStorage.setItem('stabfish_skin', userData.skin);
+        }
+
+        // --- NETWORKING / PARTY SYSTEM (PEERJS) ---
+        let gameMode = 'SOLO'; // SOLO, HOST, JOIN
+        let peer = null;
+        let partyCode = null;
+        let peerConnections = [];
+        let hostConnection = null;
+        let remotePlayers = new Map();
+
+        function initPartyHost() {
+            partyCode = Math.random().toString(36).substring(2, 7).toUpperCase();
+            document.getElementById('party-code-display').innerText = partyCode;
+            
+            try {
+                if (peer) peer.destroy();
+                peer = new Peer('stabfish-party-' + partyCode);
+                
+                peer.on('connection', (conn) => {
+                    peerConnections.push(conn);
+                    conn.on('data', (data) => handleHostReceiveData(conn, data));
+                    conn.on('close', () => {
+                        peerConnections = peerConnections.filter(c => c !== conn);
+                    });
+                });
+            } catch(e) { console.error("PeerJS Host error", e); }
+        }
+
+        function handleHostReceiveData(conn, data) {
+            if (data.type === 'JOIN') {
+                conn.peerPlayerId = data.id;
+            } else if (data.type === 'PLAYER_STATE') {
+                let p = fishList.find(f => f.id === data.id);
+                if (!p) {
+                    p = new Fish(data.id, data.name, data.x, data.y, false, data.skin);
+                    fishList.push(p);
+                }
+                p.x = data.x;
+                p.y = data.y;
+                p.angle = data.angle;
+                p.targetAngle = data.targetAngle;
+                p.boosting = data.boosting;
+                p.score = data.score;
+                p.kills = data.kills;
+                p.tuskLength = data.tuskLength;
+                p.stamina = data.stamina;
+            }
+        }
+
+        function joinPartyHost(code) {
+            partyCode = code.trim().toUpperCase();
+            if (!partyCode) return alert("Please enter a valid Party Code!");
+
+            try {
+                if (peer) peer.destroy();
+                peer = new Peer();
+                
+                peer.on('open', () => {
+                    hostConnection = peer.connect('stabfish-party-' + partyCode);
+                    hostConnection.on('open', () => {
+                        hostConnection.send({ type: 'JOIN', id: player.id, name: player.name, skin: player.skinIndex });
+                    });
+                    hostConnection.on('data', (data) => handleClientReceiveData(data));
+                    hostConnection.on('error', () => alert("Could not connect to party host!"));
+                });
+            } catch(e) { console.error("PeerJS Join error", e); }
+        }
+
+        function handleClientReceiveData(data) {
+            if (data.type === 'WORLD_STATE') {
+                // Synchronize fish positions from host
+                data.fishes.forEach(rf => {
+                    if (rf.id === player.id) return; // don't override self
+                    let f = fishList.find(item => item.id === rf.id);
+                    if (!f) {
+                        f = new Fish(rf.id, rf.name, rf.x, rf.y, rf.isBot, rf.skinIdx);
+                        fishList.push(f);
+                    }
+                    f.x = rf.x;
+                    f.y = rf.y;
+                    f.angle = rf.angle;
+                    f.tuskLength = rf.tuskLength;
+                    f.score = rf.score;
+                    f.kills = rf.kills;
+                    f.isDead = rf.isDead;
+                });
+            }
+        }
+
+        // Broadcast host simulation state to connected party members
+        function broadcastWorldState() {
+            if (gameMode !== 'HOST' || peerConnections.length === 0) return;
+            let snapshot = fishList.map(f => ({
+                id: f.id,
+                name: f.name,
+                x: f.x,
+                y: f.y,
+                angle: f.angle,
+                tuskLength: f.tuskLength,
+                score: f.score,
+                kills: f.kills,
+                isDead: f.isDead,
+                isBot: f.isBot,
+                skinIdx: SKINS.indexOf(f.skin)
+            }));
+
+            peerConnections.forEach(conn => {
+                if (conn.open) {
+                    conn.send({ type: 'WORLD_STATE', fishes: snapshot });
+                }
+            });
+        }
+
+        // Send local player state to host
+        function sendClientState() {
+            if (gameMode === 'JOIN' && hostConnection && hostConnection.open && player) {
+                hostConnection.send({
+                    type: 'PLAYER_STATE',
+                    id: player.id,
+                    name: player.name,
+                    x: player.x,
+                    y: player.y,
+                    angle: player.angle,
+                    targetAngle: player.targetAngle,
+                    boosting: player.boosting,
+                    score: player.score,
+                    kills: player.kills,
+                    tuskLength: player.tuskLength,
+                    stamina: player.stamina,
+                    skin: userData.skin
+                });
+            }
+        }
+
+        // --- GAME VARIABLES ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimapCanvas = document.getElementById('minimap');
+        const mctx = minimapCanvas.getContext('2d');
+
+        let width, height;
+        let gameState = 'MENU';
+        let camera = { x: 0, y: 0 };
+        let mousePos = { x: 0, y: 0 };
+        let isBoosting = false;
+
+        let joystickActive = false;
+        let joystickAngle = 0;
+        let joystickTouchId = null;
+
+        let player = null;
+        let fishList = [];
+        let foodList = [];
+        let particles = [];
+        let bubbles = [];
+
+        // UI Elements
+        const menuOverlay = document.getElementById('menu-overlay');
+        const deathOverlay = document.getElementById('death-overlay');
+        const usernameInput = document.getElementById('username');
+        const playBtn = document.getElementById('play-btn');
+        const respawnBtn = document.getElementById('respawn-btn');
+        const scoreVal = document.getElementById('score-val');
+        const killVal = document.getElementById('kill-val');
+        const staminaVal = document.getElementById('stamina-val');
+        const energyFill = document.getElementById('energy-fill');
+        const lbList = document.getElementById('lb-list');
+
+        const partyPanel = document.getElementById('party-panel');
+        const partyCreateView = document.getElementById('party-create-view');
+        const partyJoinView = document.getElementById('party-join-view');
+        const partyCodeInput = document.getElementById('party-code-input');
+        const partyStatusHud = document.getElementById('party-status-hud');
+        const partyHudCode = document.getElementById('party-hud-code');
+
+        const joystickBase = document.getElementById('joystick-base');
+        const joystickKnob = document.getElementById('joystick-knob');
+        const boostBtn = document.getElementById('boost-btn');
+
+        // --- ENTITY CLASSES ---
+
+        class Food {
+            constructor() { this.respawn(); }
+            respawn() {
+                this.x = Math.random() * WORLD_SIZE;
+                this.y = Math.random() * WORLD_SIZE;
+                this.radius = Math.random() * 3 + 3;
+                this.color = `hsl(${Math.random() * 360}, 80%, 60%)`;
+                this.value = Math.floor(this.radius * 10);
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x - camera.x, this.y - camera.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color, speed = 4) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const spd = Math.random() * speed + 1;
+                this.vx = Math.cos(angle) * spd;
+                this.vy = Math.sin(angle) * spd;
+                this.life = 1.0;
+                this.decay = Math.random() * 0.03 + 0.02;
+                this.size = Math.random() * 4 + 2;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= this.decay;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.beginPath();
+                ctx.arc(this.x - camera.x, this.y - camera.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Fish {
+            constructor(id, name, x, y, isBot = true, skinIndex = 0) {
+                this.id = id;
+                this.name = name;
+                this.x = x;
+                this.y = y;
+                this.angle = Math.random() * Math.PI * 2;
+                this.targetAngle = this.angle;
+                this.isBot = isBot;
+                this.skinIndex = skinIndex;
+                this.skin = SKINS[skinIndex] || SKINS[0];
+                
+                this.radius = 22;
+                this.baseSpeed = 3.5;
+                this.boostSpeed = 7.0;
+                this.currentSpeed = this.baseSpeed;
+                
+                this.score = 0;
+                this.kills = 0;
+                this.stamina = 100;
+                this.maxStamina = 100;
+                this.isExhausted = false;
+                this.exhaustionThreshold = 25;
+                
+                this.tuskLength = 40;
+                this.skeweredCorpses = [];
+                this.tailWag = 0;
+                this.isDead = false;
+
+                this.aiTarget = null;
+                this.aiTimer = 0;
+            }
+
+            update() {
+                if (this.isDead) return;
+
+                // Stamina & Exhaustion logic
+                if (this.stamina <= 0) {
+                    this.stamina = 0;
+                    this.isExhausted = true;
+                } else if (this.isExhausted && this.stamina >= this.exhaustionThreshold) {
+                    this.isExhausted = false;
+                }
+
+                if (this.boosting && !this.isExhausted && this.stamina > 0) {
+                    this.currentSpeed = this.boostSpeed;
+                    this.stamina -= 1.0;
+                    if (Math.random() < 0.4) {
+                        particles.push(new Particle(this.x, this.y, '#00f2fe', 2));
+                    }
+                } else {
+                    this.currentSpeed = this.baseSpeed;
+                    if (this.stamina < this.maxStamina) {
+                        this.stamina += 0.45;
+                        if (this.stamina > this.maxStamina) this.stamina = this.maxStamina;
+                    }
+                }
+
+                if (this.isBot) {
+                    this.updateAI();
+                }
+
+                let diff = this.targetAngle - this.angle;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                this.angle += diff * 0.1;
+
+                this.x += Math.cos(this.angle) * this.currentSpeed;
+                this.y += Math.sin(this.angle) * this.currentSpeed;
+
+                this.x = Math.max(50, Math.min(WORLD_SIZE - 50, this.x));
+                this.y = Math.max(50, Math.min(WORLD_SIZE - 50, this.y));
+
+                this.tailWag += this.currentSpeed * 0.08;
+
+                // Head position and tip tip location
+                this.headX = this.x + Math.cos(this.angle) * this.radius;
+                this.headY = this.y + Math.sin(this.angle) * this.radius;
+                this.tuskTipX = this.headX + Math.cos(this.angle) * (this.tuskLength + 10);
+                this.tuskTipY = this.headY + Math.sin(this.angle) * (this.tuskLength + 10);
+            }
+
+            updateAI() {
+                this.aiTimer--;
+                if (this.aiTimer <= 0) {
+                    this.aiTimer = Math.floor(Math.random() * 60) + 30;
+                    
+                    let closestDist = 400;
+                    let target = null;
+
+                    if (Math.random() < 0.4) {
+                        for (let other of fishList) {
+                            if (other !== this && !other.isDead) {
+                                let d = Math.hypot(other.x - this.x, other.y - this.y);
+                                if (d < closestDist) {
+                                    closestDist = d;
+                                    target = { x: other.x, y: other.y };
+                                }
+                            }
+                        }
+                    }
+
+                    if (!target) {
+                        for (let food of foodList) {
+                            let d = Math.hypot(food.x - this.x, food.y - this.y);
+                            if (d < closestDist) {
+                                closestDist = d;
+                                target = food;
+                            }
+                        }
+                    }
+
+                    if (target) {
+                        this.aiTarget = target;
+                    } else {
+                        this.aiTarget = {
+                            x: this.x + (Math.random() - 0.5) * 600,
+                            y: this.y + (Math.random() - 0.5) * 600
+                        };
+                    }
+
+                    this.boosting = Math.random() < 0.25 && this.stamina > 40;
+                }
+
+                if (this.aiTarget) {
+                    this.targetAngle = Math.atan2(this.aiTarget.y - this.y, this.aiTarget.x - this.x);
+                }
+            }
+
+            draw() {
+                if (this.isDead) return;
+
+                ctx.save();
+                ctx.translate(this.x - camera.x, this.y - camera.y);
+                ctx.rotate(this.angle);
+
+                // --- DRAW TUSK SHAFT ---
+                let tuskShaftEnd = this.radius + this.tuskLength - 10;
+                ctx.beginPath();
+                ctx.moveTo(this.radius - 5, 0);
+                ctx.lineTo(tuskShaftEnd, 0);
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineCap = 'butt';
+                ctx.stroke();
+
+                // --- ISOSCELES TRIANGLE SPEAR TIP ---
+                let tipApex = this.radius + this.tuskLength + 10;
+                let tipBase = tuskShaftEnd;
+                let tipHalfWidth = 7;
+
+                ctx.beginPath();
+                ctx.moveTo(tipApex, 0);               // Pointing Apex (Forward)
+                ctx.lineTo(tipBase, -tipHalfWidth);   // Top base corner
+                ctx.lineTo(tipBase, tipHalfWidth);    // Bottom base corner
+                ctx.closePath();
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#00d2ff';
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#00f2fe';
+                ctx.fill();
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                // Draw Skewered Trophies
+                this.skeweredCorpses.forEach((trophy, index) => {
+                    let offset = this.radius + 15 + index * 14;
+                    if (offset < this.radius + this.tuskLength - 12) {
+                        ctx.save();
+                        ctx.translate(offset, 0);
+                        ctx.rotate(Math.PI / 2);
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, 6, 12, 0, 0, Math.PI * 2);
+                        ctx.fillStyle = trophy.color;
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                });
+
+                // Tail
+                let tailOffset = Math.sin(this.tailWag) * 6;
+                ctx.beginPath();
+                ctx.moveTo(-this.radius + 2, 0);
+                ctx.lineTo(-this.radius - 16, tailOffset - 10);
+                ctx.lineTo(-this.radius - 12, tailOffset);
+                ctx.lineTo(-this.radius - 16, tailOffset + 10);
+                ctx.closePath();
+                ctx.fillStyle = this.skin.secondary;
+                ctx.fill();
+
+                // Main Body
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.radius + 4, this.radius - 4, 0, 0, Math.PI * 2);
+                ctx.fillStyle = this.skin.body;
+                ctx.fill();
+
+                // Body Accent Stripe
+                ctx.beginPath();
+                ctx.ellipse(-2, 0, (this.radius / 2), (this.radius / 2) - 3, 0, 0, Math.PI * 2);
+                ctx.fillStyle = this.skin.secondary;
+                ctx.fill();
+
+                // Eyes
+                ctx.beginPath();
+                ctx.arc(this.radius / 2, -6, 4, 0, Math.PI * 2);
+                ctx.arc(this.radius / 2, 6, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(this.radius / 2 + 1, -6, 2, 0, Math.PI * 2);
+                ctx.arc(this.radius / 2 + 1, 6, 2, 0, Math.PI * 2);
+                ctx.fillStyle = '#000000';
+                ctx.fill();
+
+                ctx.restore();
+
+                // Name & Overhead Stamina
+                ctx.save();
+                ctx.translate(this.x - camera.x, this.y - camera.y - this.radius - 18);
+                
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowBlur = 4;
+                ctx.shadowColor = '#000000';
+                ctx.fillText(this.name, 0, 0);
+
+                if (this.stamina < this.maxStamina || this.boosting) {
+                    const barW = 34;
+                    const barH = 3;
+                    const barX = -barW / 2;
+                    const barY = -12;
+                    const pct = Math.max(0, this.stamina / this.maxStamina);
+
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                    ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
+
+                    ctx.fillStyle = this.isExhausted ? '#ff0033' : (pct < 0.3 ? '#ffaa00' : '#00e5ff');
+                    ctx.fillRect(barX, barY, barW * pct, barH);
+                }
+
+                ctx.restore();
+            }
+
+            die(killerName = "An enemy") {
+                if (this.isDead) return;
+                this.isDead = true;
+
+                for (let i = 0; i < 25; i++) {
+                    particles.push(new Particle(this.x, this.y, this.skin.body, 6));
+                    particles.push(new Particle(this.x, this.y, '#ff0055', 8));
+                }
+
+                for (let i = 0; i < 12; i++) {
+                    let f = new Food();
+                    f.x = this.x + (Math.random() - 0.5) * 80;
+                    f.y = this.y + (Math.random() - 0.5) * 80;
+                    foodList.push(f);
+                }
+
+                if (this === player) {
+                    gameOver(killerName);
+                }
+            }
+        }
+
+        // --- JOYSTICK LOGIC ---
+        function handleJoystickStart(e) {
+            e.preventDefault();
+            const touch = e.touches ? e.touches[0] : e;
+            joystickActive = true;
+            joystickTouchId = touch.identifier !== undefined ? touch.identifier : 'mouse';
+            updateJoystick(touch);
+        }
+
+        function handleJoystickMove(e) {
+            if (!joystickActive) return;
+            let touch = null;
+            if (e.touches) {
+                for (let i = 0; i < e.touches.length; i++) {
+                    if (e.touches[i].identifier === joystickTouchId) {
+                        touch = e.touches[i];
+                        break;
+                    }
+                }
+            } else {
+                touch = e;
+            }
+            if (touch) updateJoystick(touch);
+        }
+
+        function handleJoystickEnd(e) {
+            if (!joystickActive) return;
+            if (e.touches) {
+                let stillActive = false;
+                for (let i = 0; i < e.touches.length; i++) {
+                    if (e.touches[i].identifier === joystickTouchId) {
+                        stillActive = true;
+                        break;
+                    }
+                }
+                if (stillActive) return;
+            }
+            joystickActive = false;
+            joystickTouchId = null;
+            joystickKnob.style.transform = `translate(-50%, -50%)`;
+        }
+
+        function updateJoystick(touch) {
+            const rect = joystickBase.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            let dx = touch.clientX - centerX;
+            let dy = touch.clientY - centerY;
+            
+            const maxRadius = rect.width / 2;
+            const dist = Math.hypot(dx, dy);
+            
+            joystickAngle = Math.atan2(dy, dx);
+            
+            const limitDist = Math.min(dist, maxRadius);
+            const knobX = Math.cos(joystickAngle) * limitDist;
+            const knobY = Math.sin(joystickAngle) * limitDist;
+            
+            joystickKnob.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
+        }
+
+        // --- INIT & SETUP ---
+
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+
+            // Controls
+            window.addEventListener('mousemove', (e) => {
+                mousePos.x = e.clientX;
+                mousePos.y = e.clientY;
+            });
+
+            window.addEventListener('mousedown', (e) => {
+                if (e.button === 0 && e.target === canvas) isBoosting = true;
+            });
+            window.addEventListener('mouseup', (e) => {
+                if (e.button === 0) isBoosting = false;
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space') isBoosting = true;
+            });
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') isBoosting = false;
+            });
+
+            // Virtual Joystick
+            joystickBase.addEventListener('touchstart', handleJoystickStart, { passive: false });
+            window.addEventListener('touchmove', handleJoystickMove, { passive: false });
+            window.addEventListener('touchend', handleJoystickEnd);
+            window.addEventListener('touchcancel', handleJoystickEnd);
+
+            joystickBase.addEventListener('mousedown', handleJoystickStart);
+            window.addEventListener('mousemove', (e) => {
+                if (joystickActive && joystickTouchId === 'mouse') handleJoystickMove(e);
+            });
+            window.addEventListener('mouseup', () => {
+                if (joystickActive && joystickTouchId === 'mouse') handleJoystickEnd({});
+            });
+
+            // Boost Button
+            boostBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                isBoosting = true;
+                boostBtn.classList.add('active');
+            }, { passive: false });
+            boostBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                isBoosting = false;
+                boostBtn.classList.remove('active');
+            });
+            boostBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                isBoosting = true;
+                boostBtn.classList.add('active');
+            });
+            boostBtn.addEventListener('mouseup', () => {
+                isBoosting = false;
+                boostBtn.classList.remove('active');
+            });
+
+            // Menu interactions
+            usernameInput.value = userData.username;
+            document.getElementById('stat-high-score').innerText = userData.highScore;
+            document.getElementById('stat-total-kills').innerText = userData.totalKills;
+
+            // Mode Selector Logic
+            const btnSolo = document.getElementById('btn-mode-solo');
+            const btnCreate = document.getElementById('btn-mode-create');
+            const btnJoin = document.getElementById('btn-mode-join');
+
+            function setMode(mode) {
+                gameMode = mode;
+                btnSolo.classList.toggle('active', mode === 'SOLO');
+                btnCreate.classList.toggle('active', mode === 'HOST');
+                btnJoin.classList.toggle('active', mode === 'JOIN');
+
+                partyPanel.classList.toggle('visible', mode !== 'SOLO');
+                partyCreateView.style.display = (mode === 'HOST') ? 'block' : 'none';
+                partyJoinView.style.display = (mode === 'JOIN') ? 'block' : 'none';
+
+                if (mode === 'HOST') initPartyHost();
+            }
+
+            btnSolo.addEventListener('click', () => setMode('SOLO'));
+            btnCreate.addEventListener('click', () => setMode('HOST'));
+            btnJoin.addEventListener('click', () => setMode('JOIN'));
+
+            // Skin selector
+            const skinOpts = document.querySelectorAll('.skin-opt');
+            skinOpts.forEach(opt => {
+                if (parseInt(opt.dataset.skin) === userData.skin) {
+                    opt.classList.add('selected');
+                } else {
+                    opt.classList.remove('selected');
+                }
+                opt.addEventListener('click', () => {
+                    skinOpts.forEach(o => o.classList.remove('selected'));
+                    opt.classList.add('selected');
+                    userData.skin = parseInt(opt.dataset.skin);
+                    saveUserData();
+                });
+            });
+
+            playBtn.addEventListener('click', startGame);
+            respawnBtn.addEventListener('click', startGame);
+
+            // Generate initial world
+            for (let i = 0; i < FOOD_COUNT; i++) {
+                foodList.push(new Food());
+            }
+
+            for (let i = 0; i < 40; i++) {
+                bubbles.push({
+                    x: Math.random() * WORLD_SIZE,
+                    y: Math.random() * WORLD_SIZE,
+                    size: Math.random() * 4 + 1,
+                    speed: Math.random() * 1 + 0.5
+                });
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        function startGame() {
+            sfx.init();
+            userData.username = usernameInput.value.trim() || 'OceanKing';
+            saveUserData();
+
+            let myId = 'p_' + Math.random().toString(36).substring(2, 7);
+            player = new Fish(myId, userData.username, WORLD_SIZE / 2, WORLD_SIZE / 2, false, userData.skin);
+            fishList = [player];
+
+            if (gameMode === 'JOIN') {
+                let code = partyCodeInput.value.trim();
+                joinPartyHost(code);
+                partyHudCode.innerText = code.toUpperCase();
+                partyStatusHud.style.display = 'block';
+            } else if (gameMode === 'HOST') {
+                partyHudCode.innerText = partyCode;
+                partyStatusHud.style.display = 'block';
+            } else {
+                partyStatusHud.style.display = 'none';
+            }
+
+            // Spawn bots if host or solo
+            if (gameMode !== 'JOIN') {
+                for (let i = 0; i < BOT_COUNT; i++) {
+                    spawnBot();
+                }
+            }
+
+            menuOverlay.classList.add('hidden');
+            deathOverlay.classList.add('hidden');
+            gameState = 'PLAYING';
+        }
+
+        function spawnBot() {
+            let name = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+            let skinIdx = Math.floor(Math.random() * SKINS.length);
+            let rx = Math.random() * (WORLD_SIZE - 200) + 100;
+            let ry = Math.random() * (WORLD_SIZE - 200) + 100;
+            let bot = new Fish('bot_' + Math.random(), name, rx, ry, true, skinIdx);
+            fishList.push(bot);
+        }
+
+        function gameOver(killerName) {
+            gameState = 'GAMEOVER';
+            sfx.playKill();
+
+            document.getElementById('death-reason').innerText = `Skewered by ${killerName}!`;
+            document.getElementById('final-score').innerText = player.score;
+            document.getElementById('final-kills').innerText = player.kills;
+
+            if (player.score > userData.highScore) userData.highScore = player.score;
+            userData.totalKills += player.kills;
+            saveUserData();
+
+            document.getElementById('stat-high-score').innerText = userData.highScore;
+            document.getElementById('stat-total-kills').innerText = userData.totalKills;
+
+            setTimeout(() => deathOverlay.classList.remove('hidden'), 1000);
+        }
+
+        function checkIntersection(p1, p2, circle) {
+            let dx = p2.x - p1.x;
+            let dy = p2.y - p1.y;
+            let len = Math.hypot(dx, dy);
+            let u = (((circle.x - p1.x) * dx) + ((circle.y - p1.y) * dy)) / (len * len);
+            u = Math.max(0, Math.min(1, u));
+            let nearestX = p1.x + u * dx;
+            let nearestY = p1.y + u * dy;
+            let dist = Math.hypot(circle.x - nearestX, circle.y - nearestY);
+            return dist < circle.radius;
+        }
+
+        // --- MAIN GAME LOOP ---
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, width, height);
+
+            if (gameState === 'PLAYING' && player && !player.isDead) {
+                // Determine Steering Angle
+                if (joystickActive) {
+                    player.targetAngle = joystickAngle;
+                } else {
+                    let screenCenterX = width / 2;
+                    let screenCenterY = height / 2;
+                    player.targetAngle = Math.atan2(mousePos.y - screenCenterY, mousePos.x - screenCenterX);
+                }
+                player.boosting = isBoosting;
+
+                // Sync Network state
+                if (gameMode === 'JOIN') {
+                    sendClientState();
+                } else if (gameMode === 'HOST') {
+                    broadcastWorldState();
+                }
+
+                // Camera tracking
+                camera.x += (player.x - width / 2 - camera.x) * 0.1;
+                camera.y += (player.y - height / 2 - camera.y) * 0.1;
+
+                // UI Updates
+                scoreVal.innerText = player.score;
+                killVal.innerText = player.kills;
+
+                let staminaPct = Math.max(0, Math.round((player.stamina / player.maxStamina) * 100));
+                staminaVal.innerText = player.isExhausted ? 'EXHAUSTED' : `${staminaPct}%`;
+                energyFill.style.width = `${staminaPct}%`;
+                
+                if (player.isExhausted) {
+                    energyFill.classList.add('exhausted');
+                    boostBtn.classList.add('disabled');
+                } else {
+                    energyFill.classList.remove('exhausted');
+                    boostBtn.classList.remove('disabled');
+                }
+            }
+
+            // --- DRAW OCEAN BACKGROUND ---
+            drawOceanBackground();
+
+            // --- BUBBLES ---
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+            bubbles.forEach(b => {
+                b.y -= b.speed;
+                if (b.y < 0) b.y = WORLD_SIZE;
+                ctx.beginPath();
+                ctx.arc(b.x - camera.x, b.y - camera.y, b.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // --- FOOD ---
+            foodList.forEach(food => {
+                food.draw();
+
+                if (gameState === 'PLAYING' && player && !player.isDead) {
+                    if (Math.hypot(player.x - food.x, player.y - food.y) < player.radius + food.radius) {
+                        player.score += food.value;
+                        player.tuskLength = Math.min(120, player.tuskLength + 0.1);
+                        player.stamina = Math.min(player.maxStamina, player.stamina + 5);
+                        sfx.playEat();
+                        food.respawn();
+                    }
+                }
+
+                fishList.forEach(fish => {
+                    if (fish.isBot && !fish.isDead) {
+                        if (Math.hypot(fish.x - food.x, fish.y - food.y) < fish.radius + food.radius) {
+                            fish.score += food.value;
+                            fish.tuskLength = Math.min(120, fish.tuskLength + 0.1);
+                            fish.stamina = Math.min(fish.maxStamina, fish.stamina + 5);
+                            food.respawn();
+                        }
+                    }
+                });
+            });
+
+            // --- BOT SPAWNING & COMBAT ---
+            if (gameMode !== 'JOIN') {
+                while (fishList.filter(f => f.isBot && !f.isDead).length < BOT_COUNT) {
+                    spawnBot();
+                }
+            }
+
+            fishList.forEach(fish => {
+                fish.update();
+                fish.draw();
+
+                if (!fish.isDead) {
+                    fishList.forEach(target => {
+                        if (fish !== target && !target.isDead) {
+                            let p1 = { x: fish.headX, y: fish.headY };
+                            let p2 = { x: fish.tuskTipX, y: fish.tuskTipY };
+                            let circle = { x: target.x, y: target.y, radius: target.radius };
+
+                            if (checkIntersection(p1, p2, circle)) {
+                                target.die(fish.name);
+                                fish.kills++;
+                                fish.score += 500 + target.score;
+                                fish.tuskLength = Math.min(150, fish.tuskLength + 8);
+                                fish.stamina = fish.maxStamina;
+                                fish.skeweredCorpses.push({ color: target.skin.body });
+                                sfx.playKill();
+                            }
+                        }
+                    });
+                }
+            });
+
+            // --- PARTICLES ---
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].life <= 0) particles.splice(i, 1);
+            }
+
+            // --- HUD & MINIMAP ---
+            updateLeaderboard();
+            drawMinimap();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- BACKGROUND GRID ---
+        function drawOceanBackground() {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0, 210, 255, 0.05)';
+            ctx.lineWidth = 2;
+
+            let gridSize = 100;
+            let startX = Math.floor(camera.x / gridSize) * gridSize;
+            let startY = Math.floor(camera.y / gridSize) * gridSize;
+
+            for (let x = startX - gridSize; x < startX + width + gridSize; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x - camera.x, 0);
+                ctx.lineTo(x - camera.x, height);
+                ctx.stroke();
+            }
+            for (let y = startY - gridSize; y < startY + height + gridSize; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y - camera.y);
+                ctx.lineTo(width, y - camera.y);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#ff0055';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(-camera.x, -camera.y, WORLD_SIZE, WORLD_SIZE);
+            ctx.restore();
+        }
+
+        // --- LEADERBOARD ---
+        function updateLeaderboard() {
+            let sorted = [...fishList.filter(f => !f.isDead)];
+            sorted.sort((a, b) => b.score - a.score);
+
+            lbList.innerHTML = '';
+            sorted.slice(0, 5).forEach((f, index) => {
+                let div = document.createElement('div');
+                div.className = 'lb-item' + (f === player ? ' me' : '');
+                div.innerHTML = `<span>${index + 1}. ${escapeHTML(f.name)}</span><span>${f.score}</span>`;
+                lbList.appendChild(div);
+            });
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        // --- MINIMAP ---
+        function drawMinimap() {
+            mctx.clearRect(0, 0, 120, 120);
+            let scale = 120 / WORLD_SIZE;
+
+            fishList.forEach(f => {
+                if (f.isDead) return;
+                mctx.beginPath();
+                mctx.arc(f.x * scale, f.y * scale, f === player ? 3 : 2, 0, Math.PI * 2);
+                mctx.fillStyle = (f === player) ? '#00f2fe' : '#ff4757';
+                mctx.fill();
+            });
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

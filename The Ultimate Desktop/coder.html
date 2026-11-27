@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI Code Studio Pro • Liquid Glass + Archive</title>
+<script src="https://js.puter.com/v2/"></script>
+<style>
+  /*... keep all your liquid glass CSS... */
+  :root{--bg-base:#0a0c10;--bg-glass:rgba(22,27,34,0.65);--bg-glass-card:rgba(30,36,46,0.55);--bg-glass-input:rgba(13,17,23,0.7);--border-glass:rgba(255,255,255,0.12);--border-glass-light:rgba(255,255,255,0.06);--text-primary:#f0f6fc;--text-secondary:#8b949e;--text-muted:#6e7681;--accent-blue:#2f81f7;--accent-purple:#a371f7;--accent-green:#238636;--accent-amber:#d29922;--accent-red:#f85149;--code-color:#7ee787;--shadow-soft:0 8px 32px 0 rgba(0,0,0,0.37);--blur-val:blur(20px)}
+  [data-theme="light"]{--bg-base:#eef2f6;--bg-glass:rgba(255,255,255,0.75);--bg-glass-card:rgba(255,255,255,0.65);--bg-glass-input:rgba(240,244,248,0.85);--border-glass:rgba(0,0,0,0.08);--border-glass-light:rgba(0,0,0,0.04);--text-primary:#1e293b;--text-secondary:#64748b;--text-muted:#94a3b8;--accent-blue:#0284c7;--accent-purple:#7c3aed;--accent-green:#16a34a;--accent-amber:#ca8a04;--accent-red:#dc2626;--code-color:#0f766e;--shadow-soft:0 8px 32px 0 rgba(31,38,135,0.07)}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg-base);color:var(--text-primary);min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;position:relative;transition:background 0.3s,color 0.3s}
+ .orb{position:fixed;border-radius:50%;filter:blur(90px);z-index:0;pointer-events:none;opacity:0.4;animation:float 14s infinite alternate ease-in-out}.orb-1{width:340px;height:340px;background:#3b82f6;top:-50px;left:-50px}.orb-2{width:380px;height:380px;background:#8b5cf6;bottom:-80px;right:-80px;animation-delay:-5s}.orb-3{width:280px;height:280px;background:#06b6d4;top:40%;left:30%;animation-delay:-9s}
+  @keyframes float{0%{transform:translateY(0) rotate(0) scale(1)}100%{transform:translateY(40px) rotate(15deg) scale(1.08)}}
+  header{position:sticky;top:0;z-index:50;backdrop-filter:var(--blur-val);-webkit-backdrop-filter:var(--blur-val);background:var(--bg-glass);border-bottom:1px solid var(--border-glass);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+ .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}.brand-badge{background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:0.6px}
+ .key-mgr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+  input,select,textarea{font-size:16px!important;background:var(--bg-glass-input);border:1px solid var(--border-glass);color:var(--text-primary);border-radius:12px;padding:8px 12px;outline:none;transition:all 0.2s;backdrop-filter:blur(10px)}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent-blue);box-shadow:0 0 0 3px rgba(47,129,247,0.25)}
+  button{background:var(--bg-glass-card);color:var(--text-primary);padding:8px 14px;font-weight:600;font-size:13px;border-radius:12px;cursor:pointer;border:1px solid var(--border-glass);display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;backdrop-filter:blur(8px);user-select:none}
+  button:hover{transform:translateY(-1px);background:rgba(255,255,255,0.12)}button.primary{background:var(--accent-blue);color:#fff;border-color:transparent}button.ai{background:linear-gradient(135deg,var(--accent-purple),#7928ca);color:#fff;border-color:transparent}button.fix{background:var(--accent-amber);color:#fff;border-color:transparent}button.resurrect{background:linear-gradient(135deg,#06b6d4,var(--accent-blue));color:#fff;border-color:transparent}button.danger{background:var(--accent-red);color:#fff;border-color:transparent}
+ .workspace{position:relative;z-index:10;display:flex;flex:1;gap:16px;padding:16px;overflow-y:auto}.pane{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0;background:var(--bg-glass-card);border:1px solid var(--border-glass);border-radius:20px;padding:16px;box-shadow:var(--shadow-soft);backdrop-filter:var(--blur-val)}
+ .panel-header{display:flex;justify-content:space-between;align-items:center;gap:8px}.panel-title{font-size:13px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.8px}
+  textarea{width:100%;color:var(--text-primary);font-family:"SF Mono",Monaco,Menlo,Consolas,monospace;resize:none;line-height:1.55;border-radius:14px}#prompt{height:78px;min-height:78px}#code{flex:1;min-height:240px;color:var(--code-color)}
+  iframe{flex:1;min-height:480px;background:#fff;border:1px solid var(--border-glass);border-radius:16px;width:100%}
+ .toolbar{display:flex;gap:8px;flex-wrap:wrap}.mode-options{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--text-secondary);background:var(--bg-glass-input);padding:8px 12px;border-radius:12px;border:1px solid var(--border-glass-light);flex-wrap:wrap}.mode-options label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-primary);font-weight:500}.mode-options.opt-title{font-weight:700;color:var(--accent-blue)}
+  #error{background:rgba(220,38,38,0.15);border:1px solid var(--accent-red);color:var(--accent-red);padding:10px 14px;border-radius:12px;display:none;white-space:pre-wrap;font-size:12.5px;max-height:120px;overflow-y:auto;font-family:"SF Mono",monospace}
+ .badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;background:var(--bg-glass-input);color:var(--text-secondary);border:1px solid var(--border-glass)}
+ .console-panel{background:var(--bg-glass-input);border:1px solid var(--border-glass);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}.console-header{background:rgba(0,0,0,0.1);padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:var(--text-secondary);cursor:pointer}.console-logs{height:120px;overflow-y:auto;padding:8px 12px;font-family:"SF Mono",Menlo,monospace;font-size:11.5px;line-height:1.6;display:flex;flex-direction:column;gap:4px;background:rgba(0,0,0,0.2)}.console-logs.collapsed{display:none}.log-row{word-break:break-all;white-space:pre-wrap;border-left:2px solid transparent;padding-left:6px}.log-log{color:var(--text-primary);border-color:var(--text-secondary)}.log-error{color:#f87171;border-color:#dc2626}
+  #status-bar{position:relative;z-index:50;font-size:12px;color:var(--text-secondary);padding:8px 18px;backdrop-filter:var(--blur-val);background:var(--bg-glass);border-top:1px solid var(--border-glass);display:flex;justify-content:space-between;align-items:center}
+  /* Archive Modal */
+ .archive-overlay{position:fixed;inset:0;background:rgba(10,12,16,0.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}.archive-overlay.active{display:flex}
+ .archive-modal{width:100%;max-width:900px;max-height:85vh;background:var(--bg-glass);border:1px solid var(--border-glass);border-radius:20px;box-shadow:var(--shadow-soft);display:flex;flex-direction:column;overflow:hidden}
+ .archive-head{padding:16px 20px;border-bottom:1px solid var(--border-glass);display:flex;justify-content:space-between;align-items:center}.archive-list{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+ .archive-item{background:var(--bg-glass-card);border:1px solid var(--border-glass);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+ .archive-item-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.archive-prompt{font-size:13px;color:var(--text-primary);white-space:pre-wrap;max-height:70px;overflow:hidden;background:var(--bg-glass-input);padding:8px 10px;border-radius:10px}.archive-code{font-family:"SF Mono",monospace;font-size:11px;max-height:100px;overflow:hidden;background:#0d1117;color:#7ee787;padding:8px;border-radius:10px;white-space:pre-wrap}
+  @media(max-width:900px){.workspace{flex-direction:column;overflow-y:visible;padding:12px}iframe{min-height:420px}header{justify-content:flex-start}.key-mgr{width:100%;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+<header>
+  <div class="brand"><span>💎 AI Studio Pro</span><span class="brand-badge">Liquid v3.0 + Archive</span></div>
+  <div class="key-mgr">
+    <input list="modelList" id="modelInput" placeholder="Model..." value="gemini-3.7-flash" onchange="saveSelectedModel()"><datalist id="modelList"><option value="gemini-3.7-flash"><option value="gemini-3.6-flash"><option value="gemini-3.5-flash-lite"><option value="gemini-3.1-flash-lite"></datalist>
+    <input id="apiKey" type="password" placeholder="Gemini API Key" style="width:180px;">
+    <button onclick="saveKey()">💾</button>
+    <select id="keySelect" style="max-width:120px;" onchange="loadSelectedKey()"><option value="">Saved Keys</option></select>
+    <button class="danger" onclick="deleteKey()">🗑️</button>
+    <button onclick="openArchive()">📚 Archive <span class="badge" id="archive-count">0</span></button>
+    <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+  </div>
+</header>
+<div class="workspace">
+  <div class="pane">
+    <div class="panel-header"><span class="panel-title">Prompt & Directives</span><span class="badge" id="sync-status">● Saved Locally</span></div>
+    <textarea id="prompt" placeholder="Describe components, full app UI, fixes..."></textarea>
+    <div class="toolbar"><button class="ai" onclick="generateCode()">✨ Generate</button><button class="resurrect" onclick="resurrectCode()">🩹 Complete Cut-off</button><button class="fix" onclick="fixCode()">🛠️ Fix</button><button class="primary" onclick="runCode()">▶️ Run</button></div>
+    <div class="mode-options"><span class="opt-title">Streaming:</span><label><input type="radio" name="streamMode" value="think"> 🧠 Think</label><label><input type="radio" name="streamMode" value="fast" checked> ⚡ Fast</label></div>
+    <div class="mode-options"><span class="opt-title">Resurrect:</span><label><input type="radio" name="resMode" value="stitch" checked> Stitch</label><label><input type="radio" name="resMode" value="full"> Rewrite Full</label></div>
+    <div id="error"></div>
+    <div class="panel-header"><span class="panel-title">Code Editor</span><div style="display:flex;gap:6px"><span class="badge" id="autoSaveIndicator">Auto-saved</span><span class="badge" id="lineCount">0 lines</span><button onclick="copyCode()" style="padding:4px 8px;font-size:11px;">📋</button><button onclick="clearCode()" style="padding:4px 8px;font-size:11px;">🗑️</button></div></div>
+    <textarea id="code" placeholder="Paste or generate code..."></textarea>
+    <div class="console-panel"><div class="console-header" onclick="toggleConsole()"><span>📟 Console <span class="badge" id="consoleCount">0 logs</span></span><div style="display:flex;gap:6px" onclick="event.stopPropagation()"><button onclick="clearConsole()" style="padding:2px 6px;font-size:10px;">Clear</button><span id="consoleToggleIcon">▼</span></div></div><div class="console-logs" id="consoleLogs"></div></div>
+  </div>
+  <div class="pane"><div class="panel-header"><span class="panel-title">Live Preview</span><div style="display:flex;gap:6px"><button onclick="runCode()" style="padding:4px 8px;font-size:11px;">🔄 Refresh</button><button onclick="openInNewTab()" style="padding:4px 8px;font-size:11px;">↗️ Tab</button></div></div><iframe id="preview" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe></div>
+</div>
+<div id="status-bar"><span id="status">✨ Ready</span><span id="info">Active Model: gemini-3.7-flash</span></div>
+
+<!-- ARCHIVE MODAL -->
+<div class="archive-overlay" id="archive-overlay" onclick="if(event.target===this)closeArchive()">
+  <div class="archive-modal">
+    <div class="archive-head"><h3>📚 Past Code Requests Archive</h3><div style="display:flex;gap:8px"><button onclick="exportArchive()">⬇️ Export</button><button onclick="clearArchive()" class="danger">Clear All</button><button onclick="closeArchive()">Close</button></div></div>
+    <div class="archive-list" id="archive-list"><div class="badge">No history yet</div></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY="gemini_keys_v2", CODE_AUTOSAVE_KEY="gemini_autosave_code", THEME_KEY="gemini_studio_theme";
+let totalLogs=0;
+
+// === ARCHIVE PERSISTENCE: IndexedDB + Puter KV (parent origin) ===
+const ARCHIVE_SAVE_KEY='code-studio-archive-v1';
+const ARCHIVE_IDB_DB='CodeStudioArchiveDB';
+const ARCHIVE_IDB_STORE='requests';
+function getPuterInstance(){try{if(window.parent&&window.parent!==window&&window.parent.puter?.kv)return window.parent.puter}catch(e){}return window.puter}
+function archiveIdbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(ARCHIVE_IDB_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(ARCHIVE_IDB_STORE))r.result.createObjectStore(ARCHIVE_IDB_STORE,{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function saveArchiveToIDB(list){
+  try{const db=await archiveIdbOpen();const tx=db.transaction(ARCHIVE_IDB_STORE,'readwrite');tx.objectStore(ARCHIVE_IDB_STORE).clear();for(const item of list){tx.objectStore(ARCHIVE_IDB_STORE).put(item)} }catch(e){}
+}
+async function loadArchiveFromIDB(){
+  try{const db=await archiveIdbOpen();return await new Promise(r=>{const q=db.transaction(ARCHIVE_IDB_STORE).objectStore(ARCHIVE_IDB_STORE).getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})}catch(e){return []}
+}
+async function saveArchiveToPuterKV(list){
+  try{if(location.protocol==='file:')return;const p=getPuterInstance();if(!p?.kv)return;await p.kv.set(ARCHIVE_SAVE_KEY, JSON.stringify(list.slice(-200)));document.getElementById('sync-status').textContent='● Synced to Puter Cloud'}catch(e){}
+}
+async function loadArchiveFromPuterKV(){
+  try{if(location.protocol==='file:')return null;const p=getPuterInstance();if(!p?.kv)return null;const v=await p.kv.get(ARCHIVE_SAVE_KEY);return v?JSON.parse(v):null}catch(e){return null}
+}
+let archiveHistory=[];
+async function loadArchive(){
+  const idb = await loadArchiveFromIDB();
+  const cloud = await loadArchiveFromPuterKV();
+  let merged = idb;
+  if(cloud && cloud.length > 0){
+    if(!idb.length) merged = cloud;
+    else {
+      const map = new Map(); [...idb,...cloud].forEach(i=>map.set(i.id,i));
+      merged = Array.from(map.values()).sort((a,b)=>a.ts-b.ts);
+    }
+  }
+  archiveHistory = merged;
+  renderArchive();
+}
+function saveArchive(){ saveArchiveToIDB(archiveHistory); saveArchiveToPuterKV(archiveHistory); document.getElementById('sync-status').textContent='● Saved to Device'; renderArchiveCount(); }
+async function addToArchive({prompt, code, model, type}){
+  const entry={id:Date.now()+''+Math.random().toString(36).slice(2,6), ts:Date.now(), prompt:prompt.slice(0,2000), code:code.slice(0,50000), model, type, preview:prompt.slice(0,80)};
+  archiveHistory.push(entry);
+  if(archiveHistory.length>200) archiveHistory = archiveHistory.slice(-200);
+  saveArchive();
+}
+function renderArchiveCount(){document.getElementById('archive-count').textContent=archiveHistory.length}
+function renderArchive(){
+  const list=document.getElementById('archive-list'); renderArchiveCount();
+  if(!archiveHistory.length){list.innerHTML='<div class="badge">No past requests yet - generate something!</div>';return}
+  const sorted=[...archiveHistory].reverse();
+  list.innerHTML='';
+  sorted.forEach(item=>{
+    const div=document.createElement('div'); div.className='archive-item';
+    const date=new Date(item.ts).toLocaleString();
+    div.innerHTML=`<div class="archive-item-top"><span class="badge">${item.type} • ${item.model}</span><span style="font-size:11px;color:var(--text-muted)">${date}</span></div><div class="archive-prompt">${escapeHtml(item.prompt)}</div><div class="archive-code">${escapeHtml(item.code.slice(0,800))}${item.code.length>800?'...':''}</div><div style="display:flex;gap:6px"><button onclick="restoreArchive('${item.id}')" class="primary" style="flex:1">↩️ Restore</button><button onclick="copyArchive('${item.id}')">📋 Copy Code</button><button onclick="deleteArchive('${item.id}')" class="danger">Delete</button></div>`;
+    list.appendChild(div);
+  });
+}
+function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function openArchive(){document.getElementById('archive-overlay').classList.add('active');renderArchive()}
+function closeArchive(){document.getElementById('archive-overlay').classList.remove('active')}
+function restoreArchive(id){const item=archiveHistory.find(i=>i.id===id);if(!item)return;document.getElementById('prompt').value=item.prompt;document.getElementById('code').value=item.code;updateLineCount();runCode();closeArchive();setStatus('↩️ Restored from archive')}
+function copyArchive(id){const item=archiveHistory.find(i=>i.id===id);if(!item)return;navigator.clipboard.writeText(item.code).then(()=>setStatus('📋 Archive code copied'))}
+function deleteArchive(id){archiveHistory=archiveHistory.filter(i=>i.id!==id);saveArchive()}
+function clearArchive(){if(confirm('Delete all archived requests?')){archiveHistory=[];saveArchive();renderArchive()}}
+function exportArchive(){const blob=new Blob([JSON.stringify(archiveHistory,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='code-studio-archive.json';a.click()}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  const savedTheme=localStorage.getItem(THEME_KEY)||'dark';document.documentElement.setAttribute('data-theme',savedTheme);
+  loadKeysDropdown();
+  const lastKey=localStorage.getItem("gemini_last_key");if(lastKey)document.getElementById('apiKey').value=lastKey;
+  const savedModel=localStorage.getItem("gemini_last_model")||"gemini-3.7-flash";document.getElementById('modelInput').value=savedModel;
+  const savedCode=localStorage.getItem(CODE_AUTOSAVE_KEY);if(savedCode)document.getElementById('code').value=savedCode;
+  updateLineCount();updateStatusInfo();loadArchive();
+  if(document.getElementById('code').value.trim())runCode();
+  setInterval(()=>{localStorage.setItem(CODE_AUTOSAVE_KEY,document.getElementById('code').value);document.getElementById('autoSaveIndicator').innerText="Auto-saved"},2000);
+});
+window.addEventListener('message',(e)=>{if(e.data&&e.data.type==='STUDIO_CONSOLE')appendConsoleLog(e.data.level,e.data.args)});
+function toggleTheme(){const cur=document.documentElement.getAttribute('data-theme');const next=cur==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',next);localStorage.setItem(THEME_KEY,next)}
+document.getElementById('code').addEventListener('input',()=>{updateLineCount();document.getElementById('autoSaveIndicator').innerText="Editing..."});
+document.getElementById('modelInput').addEventListener('input',updateStatusInfo);
+function updateLineCount(){const c=document.getElementById('code').value;document.getElementById('lineCount').innerText=`${c?c.split('\n').length:0} lines`}
+function updateStatusInfo(){document.getElementById('info').innerText=`Active Model: ${getSelectedModel()}`}
+function getKeys(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]")}catch{return[]}}
+function saveKey(){const k=document.getElementById('apiKey').value.trim();if(!k){showError("Enter valid API Key");return}showError(null);let keys=getKeys();if(!keys.includes(k))keys.push(k);localStorage.setItem(STORAGE_KEY,JSON.stringify(keys));localStorage.setItem("gemini_last_key",k);loadKeysDropdown();setStatus("Key saved")}
+function loadKeysDropdown(){const s=document.getElementById('keySelect'),keys=getKeys();s.innerHTML='<option value="">Saved Keys</option>';keys.forEach((k,i)=>{const o=document.createElement('option');o.value=k;o.text=`Key ${i+1} (…${k.slice(-4)})`;s.appendChild(o)})}
+function loadSelectedKey(){const k=document.getElementById('keySelect').value;if(k){document.getElementById('apiKey').value=k;localStorage.setItem("gemini_last_key",k);showError(null)}}
+function deleteKey(){const k=document.getElementById('apiKey').value.trim()||document.getElementById('keySelect').value;if(!k){showError("Select key to delete");return}let keys=getKeys().filter(x=>x!==k);localStorage.setItem(STORAGE_KEY,JSON.stringify(keys));loadKeysDropdown();document.getElementById('apiKey').value="";setStatus("Key removed")}
+function saveSelectedModel(){localStorage.setItem("gemini_last_model",getSelectedModel());updateStatusInfo()}
+function setStatus(m){document.getElementById('status').innerText=m}
+function showError(m){const e=document.getElementById('error');if(m){e.style.display='block';e.innerText=`⚠️ ${m}`}else{e.style.display='none';e.innerText=''}}
+function getSelectedModel(){return document.getElementById('modelInput').value.trim()||"gemini-3.7-flash"}
+function cleanMarkdown(t){if(!t)return"";return t.replace(/^```html\s*/i,'').replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/i,'').trimStart()}
+function typeTextIntoEditor(target,append=false){const el=document.getElementById('code'),base=append?el.value+"\n":"";return new Promise(r=>{let i=0;const chunk=Math.max(3,Math.floor(target.length/120));const iv=setInterval(()=>{if(i<target.length){i+=chunk;if(i>target.length)i=target.length;el.value=base+target.substring(0,i);el.scrollTop=el.scrollHeight;updateLineCount()}else{clearInterval(iv);r()}},6)})}
+async function callGeminiApi(p){
+  const key=document.getElementById('apiKey').value.trim();if(!key){showError("Missing API Key");throw new Error("Missing API Key")}showError(null);const model=getSelectedModel();saveSelectedModel();
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+  const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:p}]}],generationConfig:{maxOutputTokens:200000,temperature:0.2}})});
+  const data=await res.json();if(data.error)throw new Error(data.error.message||"API Failed");const raw=data?.candidates?.[0]?.content?.parts?.[0]?.text;if(!raw)throw new Error("No content returned");return raw;
+}
+async function streamGeminiApi(p,onChunk){
+  const key=document.getElementById('apiKey').value.trim();if(!key){showError("Missing API Key");throw new Error("Missing API Key")}showError(null);const model=getSelectedModel();saveSelectedModel();
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${key}`;
+  const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:p}]}],generationConfig:{maxOutputTokens:200000,temperature:0.2}})});
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e?.error?.message||`Stream failed ${res.status}`)}
+  const reader=res.body.getReader(),dec=new TextDecoder("utf-8");let acc="",buf="";
+  while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split("\n");buf=lines.pop()||"";for(const line of lines){if(line.startsWith("data: ")){const j=line.replace(/^data:\s*/,"").trim();if(j==="[DONE]")continue;try{const parsed=JSON.parse(j);const t=parsed?.candidates?.[0]?.content?.parts?.[0]?.text;if(t){acc+=t;onChunk(acc)}}catch{}}}}
+  return acc;
+}
+async function executeAiTask(promptText,appendMode=false){
+  const streamMode=document.querySelector('input[name="streamMode"]:checked').value;
+  const codeEl=document.getElementById('code');const initial=appendMode?codeEl.value+"\n":"";
+  try{
+    if(streamMode==="fast"){
+      if(!appendMode)codeEl.value="";setStatus("⚡ Streaming...");
+      await streamGeminiApi(promptText,(acc)=>{const cl=cleanMarkdown(acc);codeEl.value=initial+cl;codeEl.scrollTop=codeEl.scrollHeight;updateLineCount()});
+      setStatus("✅ Stream done!");runCode();
+      const type = promptText.includes("Continue directly")?"resurrect":promptText.includes("Fix all")?"fix":"generate";
+      addToArchive({prompt:document.getElementById('prompt').value, code:codeEl.value, model:getSelectedModel(), type});
+    }else{
+      setStatus("🧠 Thinking...");const raw=await callGeminiApi(promptText);const cleaned=cleanMarkdown(raw);
+      setStatus("✍️ Typing...");await typeTextIntoEditor(cleaned,appendMode);setStatus("✅ Done!");runCode();
+      const type = promptText.includes("Continue directly")?"resurrect":promptText.includes("Fix all")?"fix":"generate";
+      addToArchive({prompt:document.getElementById('prompt').value, code:codeEl.value, model:getSelectedModel(), type});
+    }
+  }catch(e){setStatus("⚠️ Failed");showError(e.message)}
+}
+async function generateCode(){
+  const prompt=document.getElementById('prompt').value.trim();if(!prompt){showError("Describe what to generate");return}
+  setStatus(`Generating [${getSelectedModel()}]...`);
+  const sys=`You are elite frontend engineer. Build complete modern responsive self-contained HTML in ONE file with embedded <style> and <script>. No explanations, no markdown wrappers. Output ONLY raw HTML. Request: ${prompt}`;
+  await executeAiTask(sys,false)
+}
+async function fixCode(){
+  const cur=document.getElementById('code').value;if(!cur.trim()){showError("No code to fix");return}
+  const up=document.getElementById('prompt').value.trim();
+  setStatus(`Fixing [${getSelectedModel()}]...`);
+  const sys=`You are expert debugger. Fix all bugs, syntax, layout. ${up?'Request: '+up:''} Output ONLY full corrected HTML. No \`\`\`html. Code: ${cur}`;
+  await executeAiTask(sys,false)
+}
+async function resurrectCode(){
+  const old=document.getElementById('code').value;if(!old.trim()){showError("Paste cut-off code first");return}
+  const extra=document.getElementById('prompt').value.trim();const resMode=document.querySelector('input[name="resMode"]:checked').value;const append=resMode==="stitch";
+  setStatus(`Resurrecting [${getSelectedModel()}]...`);
+  let pt="";if(append){pt=`You are expert completer. Continue directly from EXACT cut-off point. Do NOT repeat existing code. Finish unclosed tags. ${extra?'Instructions: '+extra:''} Output ONLY continuation. UNFINISHED: ${old} CONTINUE:`}else{pt=`You are expert completer. Rewrite COMPLETE full file from <!DOCTYPE html> to </html>. ${extra?'Instructions: '+extra:''} Output ONLY raw code. UNFINISHED: ${old}`;}
+  await executeAiTask(pt,append)
+}
+function runCode(){
+  const code=document.getElementById('code').value;showError(null);
+  const interceptor=`<script>(function(){try{function ser(i){if(i===null)return"null";if(i===undefined)return"undefined";if(typeof i==='object'){try{return JSON.stringify(i)}catch{return Object.prototype.toString.call(i)}}return String(i)}function send(l,a){try{var s=Array.prototype.slice.call(a).map(ser).join(' ');if(window.parent)window.parent.postMessage({type:'STUDIO_CONSOLE',level:l,args:s},'*')}catch{}}var _l=console.log,_w=console.warn,_e=console.error,_i=console.info;console.log=function(){send('log',arguments);if(_l)_l.apply(console,arguments)};console.warn=function(){send('warn',arguments);if(_w)_w.apply(console,arguments)};console.error=function(){send('error',arguments);if(_e)_e.apply(console,arguments)};console.info=function(){send('info',arguments);if(_i)_i.apply(console,arguments)};window.onerror=function(m,u,l,c,e){send('error',[m+(l?' ('+l+':'+c+')':'')]);return false};window.addEventListener('unhandledrejection',function(ev){var r=ev.reason;send('error',['Unhandled Rejection: '+(r&&r.message?r.message:r)])})}catch{}})<\/script>`;
+  let final=code;const lower=code.toLowerCase();if(/<\/body>/i.test(code)){const idx=lower.lastIndexOf('</body>');final=code.substring(0,idx)+interceptor+code.substring(idx)}else if(/<\/html>/i.test(code)){const idx=lower.lastIndexOf('</html>');final=code.substring(0,idx)+interceptor+code.substring(idx)}else if(/<head[^>]*>/i.test(code)){const m=code.match(/<head[^>]*>/i);const idx=m.index+m[0].length;final=code.substring(0,idx)+interceptor+code.substring(idx)}else{final=`<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${code}${interceptor}</body></html>`}
+  document.getElementById('preview').srcdoc=final;setStatus("▶️ Rendered")
+}
+function appendConsoleLog(l,t){const c=document.getElementById('consoleLogs');const r=document.createElement('div');r.className=`log-row log-${l}`;const time=new Date().toLocaleTimeString().split(' ')[0];r.innerText=`[${time}] [${l.toUpperCase()}] ${t}`;c.appendChild(r);while(c.childNodes.length>500)c.removeChild(c.firstChild);document.getElementById('consoleCount').innerText=`${c.childNodes.length} logs`;c.scrollTop=c.scrollHeight}
+function clearConsole(){document.getElementById('consoleLogs').innerHTML='';document.getElementById('consoleCount').innerText='0 logs'}
+function toggleConsole(){const c=document.getElementById('consoleLogs'),ic=document.getElementById('consoleToggleIcon');if(c.classList.contains('collapsed')){c.classList.remove('collapsed');ic.innerText='▼'}else{c.classList.add('collapsed');ic.innerText='▲'}}
+function clearCode(){if(confirm("Clear editor?")){document.getElementById('code').value="";localStorage.removeItem(CODE_AUTOSAVE_KEY);updateLineCount();runCode();clearConsole();setStatus("Cleared")}}
+function copyCode(){const code=document.getElementById('code').value;if(!code)return;navigator.clipboard.writeText(code).then(()=>{setStatus("📋 Copied");setTimeout(()=>setStatus("✨ Ready"),2000)})}
+function openInNewTab(){const code=document.getElementById('code').value;if(!code.trim()){showError("Editor empty");return}const blob=new Blob([code],{type:'text/html'});const url=URL.createObjectURL(blob);window.open(url,'_blank')}
+</script>
+</body>
+</html>

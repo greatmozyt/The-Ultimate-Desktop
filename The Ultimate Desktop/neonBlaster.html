@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>NEON BLASTER: OVERDRIVE</title>
+    <style>
+        html,body{ margin:0; padding:0; width:100%; height:100%; background:#070709; overflow:hidden; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+        body{ position:fixed; top:0; left:0; right:0; bottom:0; color:#0ff; font-family:Futura,"Trebuchet MS",Arial,sans-serif; text-align:center; text-transform:uppercase; display:flex; flex-direction:column; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+     .hud{ padding:12px 15px; padding-top:max(12px,env(safe-area-inset-top)); background:linear-gradient(180deg,rgba(0,255,255,0.1) 0%,rgba(0,0,0,0) 100%); display:flex; justify-content:space-around; align-items:center; border-bottom:1px solid #0ff; flex-shrink:0; z-index:10; }
+     .stat-box{ display:flex; flex-direction:column; align-items:center; }
+     .label{ font-size:10px; color:rgba(0,255,255,0.6); letter-spacing:1px; }
+     .value{ font-size:18px; font-weight:800; display:flex; align-items:center; gap:6px; }
+     .value svg{ width:18px; height:18px; flex-shrink:0; }
+        #game-container{ flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; width:100%; background:#070709; }
+        canvas{ background:#0d0d11; display:block; border-left:6px solid #222; border-right:6px solid #222; image-rendering:auto; }
+     .overlay{ position:absolute; left:0; top:0; right:0; bottom:0; background:rgba(5,5,10,0.92); display:none; flex-direction:column; align-items:center; justify-content:center; z-index:100; padding:20px; }
+        #deathScreen{ border:2px solid #ff3366; }
+    .death-title{ color:#ff3366; font-size:36px; margin-bottom:10px; font-weight:900; }
+    .shop-card{ background:#111; border:1px solid #333; margin:6px; width:min(90%,360px); padding:12px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; }
+    .color-picker-box{ background:#16161c; border:1px solid #0ff; margin:12px 0; width:min(90%,360px); padding:15px; border-radius:8px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+    .slider-input{ -webkit-appearance:none; width:90%; height:8px; background:linear-gradient(to right,#ff0000 0%,#ffff00 17%,#00ff00 33%,#00ffff 50%,#0000ff 67%,#ff00ff 83%,#ff0000 100%); border-radius:5px; outline:none; }
+    .slider-input::-webkit-slider-thumb{ -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:#fff; border:2px solid #000; }
+    .controls{ display:flex; justify-content:center; gap:40px; padding:15px 0; padding-bottom:max(15px,env(safe-area-inset-bottom)); width:100%; flex-shrink:0; background:#070709; z-index:10; }
+    .btn{ width:90px; height:60px; background:rgba(0,255,255,0.05); border:2px solid #0ff; color:#0ff; font-weight:bold; border-radius:14px; display:flex; align-items:center; justify-content:center; }
+    .btn svg{ width:26px; height:26px; stroke:currentColor; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 6px currentColor); }
+    .btn:active{ background:#0ff; color:#000; transform:scale(0.95); }
+    .reboot-btn{ margin-top:20px; padding:14px 36px; background:#ff3366; color:#fff; border:none; font-weight:900; cursor:pointer; border-radius:5px; display:flex; align-items:center; gap:8px; }
+        #sectorStat{ color:#f0f; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <div class="stat-box"><span class="label">Distance</span><span class="value" id="dist">0</span></div>
+        <div class="stat-box"><span class="label">Sector</span><span class="value" id="sectorStat">ALPHA</span></div>
+        <div class="stat-box"><span class="label">Credits</span><span class="value" id="coinsWrap"><svg viewBox="0 0 24 24" fill="none"><defs><radialGradient id="cg" cx="0.5" cy="0.4" r="0.7"><stop offset="0%" stop-color="#FFF9C4"/><stop offset="30%" stop-color="#FFD700"/><stop offset="100%" stop-color="#B8860B"/></radialGradient></defs><circle cx="12" cy="12" r="10" fill="url(#cg)" stroke="#FFD700" stroke-width="1.2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#FFF8" stroke-width="0.8"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#5a3d00" font-family="Arial">¢</text></svg><span id="coins">100</span></span></div>
+        <div id="openShop" style="cursor:pointer; border:1px solid #ffd700; padding:5px 10px; color:#ffd700; font-weight:bold; display:flex; align-items:center; gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffd700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg> MENU</div>
+    </div>
+    <div id="game-container"><canvas id="spaceField"></canvas>
+        <div id="deathScreen" class="overlay">
+            <div class="death-title">OBLITERATED</div>
+            <div style="font-size:20px; font-weight:bold;">DISTANCE LY: <span id="finalDist">0</span></div>
+            <button class="reboot-btn" id="rebootBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="white" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.6L21 8V3h-5l2.2 2.2"/></svg> REBOOT SHIP</button>
+        </div>
+        <div id="menu" class="overlay">
+            <h2 style="color:#0ff; display:flex; align-items:center; gap:8px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0ff" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg> MARKETPLACE</h2>
+            <div class="shop-card" id="buyClear"><div style="text-align:left;"><b>SHIELD BURST</b><br><small style="text-transform:none;">30¢ - Vaporize Obstacles</small></div><span style="color:#0ff; font-weight:bold; display:flex; align-items:center; gap:6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0ff" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> BUY</span></div>
+            <div class="shop-card" id="buyDouble"><div style="text-align:left;"><b>OVERCHARGE</b><br><small style="text-transform:none;">50¢ - Hyper-Drive</small></div><span style="color:#0ff; font-weight:bold; display:flex; align-items:center; gap:6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0ff" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> BUY</span></div>
+            <h2 style="color:#ffd700; margin-top:15px; display:flex; align-items:center; gap:8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffd700" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> HANGAR BAY</h2>
+            <div class="color-picker-box"><div><b style="color:#fff; font-size:13px;">SHIP MATRIX HUE (FREE)</b></div><input type="range" min="0" max="360" value="180" class="slider-input" id="hueSlider"></div>
+            <h3 id="closeMenu" style="color:#ff3366; cursor:pointer; margin-top:15px; display:flex; align-items:center; gap:6px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff3366" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> EXIT</h3>
+        </div>
+    </div>
+    <div class="controls"><div class="btn" id="lBtn"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><div class="btn" id="rBtn"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div></div>
+<script>
+var canvas=document.getElementById("spaceField");var ctx=canvas.getContext("2d");
+ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+ctx.lineCap='round'; ctx.lineJoin='round';
+var wrap=document.getElementById("game-container");
+var LOG_W=300,LOG_H=500;canvas.width=LOG_W;canvas.height=LOG_H;
+function resizeCanvas(){var aw=wrap.clientWidth;var ah=wrap.clientHeight;if(!aw||ah<50){aw=window.innerWidth;ah=window.innerHeight*0.65;}var scale=Math.min((aw-20)/LOG_W,(ah-20)/LOG_H);if(scale>1.8)scale=1.8;canvas.style.width=Math.floor(LOG_W*scale)+"px";canvas.style.height=Math.floor(LOG_H*scale)+"px";}
+window.addEventListener('resize',resizeCanvas);window.addEventListener('orientationchange',function(){setTimeout(resizeCanvas,200);});setTimeout(resizeCanvas,50);setTimeout(resizeCanvas,400);
+var lanes=[50,150,250];var currentLane=1,distance=0,coinCount=100,baseSpeed=5,speed=5,gameRunning=true,overchargeMode=false,overchargeTimer=null,coinRotation=0;
+var sector="ALPHA",sectorTimer=0,starfield=[],grip=0.25;var shipHue=180,currentCustomColor="hsl(180,100%,50%)";
+for(var i=0;i<40;i++)starfield.push({x:Math.random()*300,y:Math.random()*500,s:Math.random()*3+2,alpha:Math.random()});
+var player={x:lanes[1],targetX:lanes[1],y:400,radius:18};var rocks=[],lasers=[],coins=[],laserCooldown=0;
+var audioCtx,masterGain;
+function saveStats(){try{localStorage.setItem("neonBlaster_credits",coinCount);localStorage.setItem("neonBlaster_hue",shipHue);}catch(e){}}
+function loadStats(){try{var sc=localStorage.getItem("neonBlaster_credits");var sh=localStorage.getItem("neonBlaster_hue");if(sc!==null){coinCount=parseInt(sc,10);document.getElementById("coins").innerHTML=coinCount;}if(sh!==null){shipHue=parseInt(sh,10);currentCustomColor="hsl("+shipHue+",100%,50%)";document.getElementById("hueSlider").value=shipHue;}}catch(e){}}
+function initAudio(){try{if(!audioCtx){var AC=window.AudioContext||window.webkitAudioContext;if(AC){audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=0.25;masterGain.connect(audioCtx.destination);}}if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();}catch(e){}}
+function playSound(freq,duration,type,vol){if(!audioCtx)return;try{var osc=audioCtx.createOscillator();var gain=audioCtx.createGain();osc.type=type||'square';osc.frequency.value=freq;gain.gain.setValueAtTime(vol,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(masterGain);osc.start();osc.stop(audioCtx.currentTime+duration);}catch(e){}}
+function playLaserSound(){initAudio();if(!audioCtx)return;try{var now=audioCtx.currentTime;var osc=audioCtx.createOscillator();var gain=audioCtx.createGain();osc.type='sawtooth';osc.frequency.setValueAtTime(800,now);osc.frequency.exponentialRampToValueAtTime(300,now+0.12);gain.gain.setValueAtTime(0.15,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.12);osc.connect(gain);gain.connect(masterGain);osc.start();osc.stop(now+0.12);}catch(e){}}
+function playExplosionSound(isLarge){initAudio();if(!audioCtx)return;try{var now=audioCtx.currentTime;var osc=audioCtx.createOscillator();var gain=audioCtx.createGain();osc.type='triangle';osc.frequency.setValueAtTime(isLarge?120:250,now);osc.frequency.exponentialRampToValueAtTime(40,now+(isLarge?0.5:0.25));gain.gain.setValueAtTime(0.3,now);gain.gain.exponentialRampToValueAtTime(0.001,now+(isLarge?0.5:0.25));osc.connect(gain);gain.connect(masterGain);osc.start();osc.stop(now+(isLarge?0.5:0.25));}catch(e){}}
+function playCoinSound(){initAudio();if(!audioCtx)return;try{var now=audioCtx.currentTime;var notes=[523.25,659.25,783.99];for(var i=0;i<notes.length;i++){var osc=audioCtx.createOscillator();var gain=audioCtx.createGain();osc.type='sine';osc.frequency.value=notes[i];gain.gain.setValueAtTime(0.12,now+i*0.04);gain.gain.exponentialRampToValueAtTime(0.001,now+i*0.04+0.12);osc.connect(gain);gain.connect(masterGain);osc.start(now+i*0.04);osc.stop(now+i*0.04+0.12);}}catch(e){}}
+function gameOver(){if(!gameRunning)return;gameRunning=false;playExplosionSound(true);document.getElementById("finalDist").innerHTML=distance;document.getElementById("deathScreen").style.display="flex";}
+function reboot(){playSound(800,0.1,'sine',0.2);distance=0;speed=baseSpeed;currentLane=1;player.x=lanes[1];player.targetX=lanes[1];rocks=[];lasers=[];coins=[];overchargeMode=false;clearTimeout(overchargeTimer);sector="ALPHA";sectorTimer=0;gameRunning=true;document.getElementById("deathScreen").style.display="none";document.getElementById("sectorStat").innerHTML="ALPHA";}
+
+function drawBackground(){
+    ctx.fillStyle="#070709"; ctx.fillRect(0,0,LOG_W,LOG_H);
+    for(var i=0;i<starfield.length;i++){var s=starfield[i]; ctx.fillStyle="rgba(0,255,255,"+s.alpha+")"; ctx.beginPath(); ctx.arc(s.x,s.y,s.s/2,0,Math.PI*2); ctx.fill(); }
+    ctx.strokeStyle="rgba(0,255,255,0.05)"; ctx.lineWidth=2; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(100,0); ctx.lineTo(100,LOG_H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(200,0); ctx.lineTo(200,LOG_H); ctx.stroke();
+}
+function drawSpaceship(x,y,color){
+    ctx.save(); ctx.imageSmoothingEnabled=true; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.shadowBlur=18; ctx.shadowColor=color;
+    // body anti-aliased path
+    ctx.fillStyle="#1e1e24";
+    ctx.beginPath(); ctx.moveTo(x,y-20);
+    ctx.bezierCurveTo(x-4,y-8,x-18,y+8,x-18,y+15);
+    ctx.lineTo(x-8,y+10); ctx.lineTo(x+8,y+10); ctx.lineTo(x+18,y+15);
+    ctx.bezierCurveTo(x+18,y+8,x+4,y-8,x,y-20);
+    ctx.closePath(); ctx.fill();
+    // cockpit
+    ctx.shadowBlur=0;
+    var grad=ctx.createLinearGradient(x-5,y-10,x+5,y+5);
+    grad.addColorStop(0,color); grad.addColorStop(1,"#ffffff");
+    ctx.fillStyle=grad;
+    ctx.beginPath(); ctx.moveTo(x,y-10); ctx.lineTo(x-5,y+5); ctx.lineTo(x+5,y+5); ctx.closePath(); ctx.fill();
+    // thruster
+    ctx.fillStyle=overchargeMode?"#ff00ff":color;
+    ctx.shadowBlur=10; ctx.shadowColor=overchargeMode?"#ff00ff":color;
+    ctx.beginPath(); ctx.ellipse(x,y+14,4,6+Math.random()*6,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+}
+function drawAsteroid(x,y,r){
+    ctx.save(); ctx.imageSmoothingEnabled=true; ctx.lineCap='round'; ctx.lineJoin='round';
+    var isLarge=r>=20; var strokeColor=isLarge?"#ff3366":"#ffaa00";
+    ctx.shadowBlur=isLarge?14:7; ctx.shadowColor=strokeColor; ctx.strokeStyle=strokeColor; ctx.fillStyle="#161115"; ctx.lineWidth=isLarge?2.5:1.5;
+    ctx.beginPath(); for(var i=0;i<8;i++){var angle=(i/8)*Math.PI*2; var rr=r*(0.85+Math.random()*0.15); var px=x+Math.cos(angle)*rr; var py=y+Math.sin(angle)*rr; if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py);} ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+// SVG-STYLE COIN WITH ANTI-ALIASING
+function drawCoin(x,y){
+    ctx.save(); ctx.imageSmoothingEnabled=true; coinRotation+=0.05; var scaleX=Math.sin(coinRotation); var absScale=Math.abs(scaleX);
+    ctx.translate(x,y); ctx.scale(scaleX,1);
+    var primaryColor=overchargeMode?"#ff00ff":"#FFD700"; var secondaryColor=overchargeMode?"#aa00aa":"#B8860B";
+    // outer glow
+    ctx.shadowBlur=12*absScale; ctx.shadowColor=primaryColor;
+    // base
+    var g=ctx.createRadialGradient(-2,-3,1,0,0,13);
+    g.addColorStop(0,"#FFFDE7"); g.addColorStop(0.2,primaryColor); g.addColorStop(1,secondaryColor);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,11,0,Math.PI*2); ctx.fill();
+    // border
+    ctx.shadowBlur=0; ctx.strokeStyle=primaryColor; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(0,0,11,0,Math.PI*2); ctx.stroke();
+    // inner highlight ring - anti-aliased
+    ctx.strokeStyle="rgba(255,255,255,0.5)"; ctx.lineWidth=0.8; ctx.beginPath(); ctx.arc(0,0,7,0,Math.PI*2); ctx.stroke();
+    // ¢ symbol with anti-alias
+    if(absScale>0.25){
+        ctx.fillStyle="rgba(60,30,0,0.9)"; ctx.font="900 11px Arial"; ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText("¢",0,0.5);
+    }
+    ctx.restore();
+}
+function drawLasers(){
+    ctx.save(); ctx.imageSmoothingEnabled=true; ctx.lineCap='round';
+    for(var i=0;i<lasers.length;i++){var l=lasers[i];var laserColor=overchargeMode?"#ff00ff":currentCustomColor;ctx.shadowBlur=10;ctx.shadowColor=laserColor;ctx.fillStyle=laserColor;ctx.beginPath();ctx.roundRect(l.x-2,l.y,4,15,2);ctx.fill();}
+    ctx.restore();
+}
+// polyfill roundRect for Safari old
+if(!CanvasRenderingContext2D.prototype.roundRect){
+    CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.beginPath();this.moveTo(x+r,y);this.lineTo(x+w-r,y);this.quadraticCurveTo(x+w,y,x+w,y+r);this.lineTo(x+w,y+h-r);this.quadraticCurveTo(x+w,y+h,x+w-r,y+h);this.lineTo(x+r,y+h);this.quadraticCurveTo(x,y+h,x,y+h-r);this.lineTo(x,y+r);this.quadraticCurveTo(x,y,x+r,y);this.closePath();};
+}
+
+function update(){
+if(!gameRunning)return;
+sectorTimer++;if(sectorTimer>800){sectorTimer=0;var sectors=["ALPHA","NEBULA","VOID"];sector=sectors[Math.floor(Math.random()*sectors.length)];document.getElementById("sectorStat").innerHTML=sector;}
+for(var i=0;i<starfield.length;i++){var st=starfield[i];st.y+=st.s;if(st.y>LOG_H){st.y=-10;st.x=Math.random()*LOG_W;}}
+speed=baseSpeed+(Math.floor(distance/600)*0.5);distance+=1;document.getElementById("dist").innerHTML=distance;document.getElementById("coins").innerHTML=coinCount;
+player.x+=(player.targetX-player.x)*grip;
+if(laserCooldown>0)laserCooldown--;if(laserCooldown===0){lasers.push({x:player.x,y:player.y-20});playLaserSound();laserCooldown=overchargeMode?8:16;}
+for(var li=lasers.length-1;li>=0;li--){lasers[li].y-=10;if(lasers[li].y<0){lasers.splice(li,1);continue;}for(var ri=rocks.length-1;ri>=0;ri--){var dx=lasers[li].x-rocks[ri].x;var dy=lasers[li].y-rocks[ri].y;var dist=Math.sqrt(dx*dx+dy*dy);if(dist<rocks[ri].radius+4){playExplosionSound(false);if(rocks[ri].radius>=20)coins.push({x:rocks[ri].x,y:rocks[ri].y});else if(Math.random()<0.3)coins.push({x:rocks[ri].x,y:rocks[ri].y});rocks.splice(ri,1);lasers.splice(li,1);break;}}}
+for(var r=rocks.length-1;r>=0;r--){var rock=rocks[r];var fall=rock.radius<20?speed*0.95:speed*0.75;rock.y+=fall;var dx2=player.x-rock.x;var dy2=player.y-rock.y;var d2=Math.sqrt(dx2*dx2+dy2*dy2);if(d2<player.radius+rock.radius-2)gameOver();if(rock.y>LOG_H+30)rocks.splice(r,1);}
+for(var c=coins.length-1;c>=0;c--){var coin=coins[c];coin.y+=speed*0.9;var dx3=player.x-coin.x;var dy3=player.y-coin.y;var d3=Math.sqrt(dx3*dx3+dy3*dy3);if(d3<player.radius+10){coinCount+=overchargeMode?2:1;playCoinSound();coins.splice(c,1);saveStats();}if(coin.y>LOG_H)coins.splice(c,1);}
+if(Math.random()<0.028&&rocks.length<4){var chosen=lanes[Math.floor(Math.random()*3)];var blocked=false;for(var b=0;b<rocks.length;b++){if(rocks[b].y<140&&rocks[b].x===chosen)blocked=true;}if(!blocked){var large=Math.random()<0.75;var rad=large?(Math.random()*5+21):(Math.random()*4+12);rocks.push({x:chosen,y:-40,radius:rad});}}
+handleGamepad();
+}
+function draw(){drawBackground();drawLasers();for(var i=0;i<coins.length;i++)drawCoin(coins[i].x,coins[i].y);for(var j=0;j<rocks.length;j++)drawAsteroid(rocks[j].x,rocks[j].y,rocks[j].radius);drawSpaceship(player.x,player.y,overchargeMode?"#ff00ff":currentCustomColor);requestAnimationFrame(function(){update();draw();});}
+var holdTimer=null,keysHeld={};
+function changeLane(dir){if(!gameRunning)return;playSound(600,0.05,'triangle',0.1);if(dir==="left"&&currentLane>0)currentLane--;if(dir==="right"&&currentLane<2)currentLane++;player.targetX=lanes[currentLane];}
+function startHold(dir){changeLane(dir);clearInterval(holdTimer);holdTimer=setInterval(function(){changeLane(dir);},140);}
+function stopHold(){clearInterval(holdTimer);holdTimer=null;}
+function bindHold(id,dir){var el=document.getElementById(id);el.addEventListener('touchstart',function(e){e.preventDefault();initAudio();startHold(dir);},false);el.addEventListener('mousedown',function(e){e.preventDefault();initAudio();startHold(dir);},false);}
+bindHold('lBtn','left');bindHold('rBtn','right');
+document.addEventListener('touchend',stopHold,false);document.addEventListener('mouseup',stopHold,false);document.addEventListener('touchcancel',stopHold,false);
+document.addEventListener('keydown',function(e){var code=e.code||e.key;if(keysHeld[code])return;keysHeld[code]=true;initAudio();if(code==='ArrowLeft'||code==='KeyA'||e.keyCode===37||e.keyCode===65){e.preventDefault();startHold('left');}if(code==='ArrowRight'||code==='KeyD'||e.keyCode===39||e.keyCode===68){e.preventDefault();startHold('right');}if((e.keyCode===32||e.keyCode===13)&&!gameRunning){reboot();}if(code==='Escape'){var m=document.getElementById("menu");if(m.style.display==="flex"){m.style.display="none";gameRunning=true;}else{m.style.display="flex";gameRunning=false;}}},false);
+document.addEventListener('keyup',function(e){var code=e.code||e.key;keysHeld[code]=false;if(code==='ArrowLeft'||code==='KeyA'||e.keyCode===37||e.keyCode===65||code==='ArrowRight'||code==='KeyD'||e.keyCode===39||e.keyCode===68)stopHold();},false);
+var lastGP=0,gpLeft=false,gpRight=false;
+function handleGamepad(){var gps=navigator.getGamepads?navigator.getGamepads():null;if(!gps)return;var gp=gps[0];if(!gp)return;var now=Date.now();if(now-lastGP<140)return;var left=false,right=false;if(gp.buttons[14]&&gp.buttons[14].pressed)left=true;if(gp.buttons[15]&&gp.buttons[15].pressed)right=true;if(gp.axes[0]<-0.5)left=true;if(gp.axes[0]>0.5)right=true;if(left&&!gpLeft){gpLeft=true;lastGP=now;changeLane('left');}if(!left)gpLeft=false;if(right&&!gpRight){gpRight=true;lastGP=now;changeLane('right');}if(!right)gpRight=false;if(gp.buttons[9]&&gp.buttons[9].pressed&&!gameRunning){lastGP=now;reboot();}}
+document.getElementById("hueSlider").addEventListener('input',function(e){shipHue=e.target.value;currentCustomColor="hsl("+shipHue+",100%,50%)";saveStats();},false);
+document.getElementById("buyClear").addEventListener('touchstart',function(e){e.preventDefault();if(coinCount>=30){coinCount-=30;rocks=[];playSound(300,0.3,'sawtooth',0.2);document.getElementById("menu").style.display="none";gameRunning=true;saveStats();}},false);
+document.getElementById("buyClear").addEventListener('click',function(e){e.preventDefault();if(coinCount>=30){coinCount-=30;rocks=[];playSound(300,0.3,'sawtooth',0.2);document.getElementById("menu").style.display="none";gameRunning=true;saveStats();}},false);
+document.getElementById("buyDouble").addEventListener('touchstart',function(e){e.preventDefault();if(coinCount>=50){coinCount-=50;clearTimeout(overchargeTimer);overchargeMode=true;playSound(500,0.2,'sine',0.2);overchargeTimer=setTimeout(function(){overchargeMode=false;},10000);document.getElementById("menu").style.display="none";gameRunning=true;saveStats();}},false);
+document.getElementById("buyDouble").addEventListener('click',function(e){e.preventDefault();if(coinCount>=50){coinCount-=50;clearTimeout(overchargeTimer);overchargeMode=true;playSound(500,0.2,'sine',0.2);overchargeTimer=setTimeout(function(){overchargeMode=false;},10000);document.getElementById("menu").style.display="none";gameRunning=true;saveStats();}},false);
+document.getElementById("rebootBtn").addEventListener('touchstart',function(e){e.preventDefault();reboot();},false);
+document.getElementById("rebootBtn").addEventListener('click',function(e){e.preventDefault();reboot();},false);
+document.getElementById("openShop").addEventListener('touchstart',function(e){e.preventDefault();playSound(700,0.05,'sine',0.15);document.getElementById("menu").style.display="flex";gameRunning=false;},false);
+document.getElementById("openShop").addEventListener('click',function(e){e.preventDefault();playSound(700,0.05,'sine',0.15);document.getElementById("menu").style.display="flex";gameRunning=false;},false);
+document.getElementById("closeMenu").addEventListener('touchstart',function(e){e.preventDefault();playSound(500,0.05,'sine',0.15);document.getElementById("menu").style.display="none";gameRunning=true;},false);
+document.getElementById("closeMenu").addEventListener('click',function(e){e.preventDefault();playSound(500,0.05,'sine',0.15);document.getElementById("menu").style.display="none";gameRunning=true;},false);
+document.addEventListener('touchmove',function(e){e.preventDefault();},false);
+loadStats();draw();
+</script>
+</body>
+</html>

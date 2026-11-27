@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>NUMBLE - Number Wordle</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #121213;
+            --text-color: #ffffff;
+            --border-color: #3a3a3c;
+            --border-active: #565758;
+            --key-bg: #818384;
+            --key-text: #ffffff;
+            --correct: #538d4e;
+            --present: #b59f3b;
+            --absent: #3a3a3c;
+            --modal-bg: #181819;
+            --header-height: 50px;
+            --max-width: 500px;
+        }
+        *{box-sizing:border-box;margin:0;padding:0;font-family:'Clear Sans','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+        html,body{width:100%;height:100%;background:var(--bg-color);overflow:hidden;}
+        body{
+            position:fixed; left:0; top:0; right:0; bottom:0;
+            color:var(--text-color); display:flex; flex-direction:column; align-items:center;
+            justify-content:space-between; touch-action:manipulation;
+        }
+        /* allow text select in inputs */
+        input,.id-box,.chat-msg{user-select:text!important;-webkit-user-select:text!important;}
+       .no-select{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+
+        header{
+            display:flex; justify-content:space-between; align-items:center;
+            width:100%; max-width:var(--max-width); height:var(--header-height);
+            min-height:var(--header-height); padding:0 16px; padding-top:max(0px,env(safe-area-inset-top));
+            border-bottom:1px solid var(--border-color); flex-shrink:0; z-index:10; background:var(--bg-color);
+        }
+        h1.title{font-weight:700;font-size:1.8rem;letter-spacing:0.15rem;text-align:center;position:absolute;left:50%;transform:translateX(-50%);margin:0;}
+       .icon-btn{background:none;border:none;cursor:pointer;color:var(--text-color);padding:6px;display:flex;align-items:center;justify-content:center;border-radius:6px;position:relative;touch-action:manipulation;}
+       .icon-btn:active{transform:scale(0.92); background:rgba(255,255,255,0.12);}
+       .icon-btn svg{width:24px;height:24px;fill:currentColor;}
+       .header-icons{display:flex;gap:8px;z-index:1;}
+
+       .game-container{
+            width:100%; max-width:var(--max-width); flex:1; display:flex; flex-direction:column;
+            justify-content:space-between; align-items:center; padding:8px 0; padding-bottom:max(8px,env(safe-area-inset-bottom));
+            overflow:hidden; min-height:0;
+        }
+        #board-container{display:flex;justify-content:center;align-items:center;flex:1;width:100%;overflow:hidden;padding:10px;min-height:0;}
+        #board{
+            display:grid; grid-template-rows:repeat(6,1fr); grid-gap:5px; padding:10px;
+            width:min(350px,92vw); height:min(420px,52vh); aspect-ratio:350/420;
+            max-width:100%; max-height:100%;
+        }
+       .row{display:grid;grid-template-columns:repeat(5,1fr);grid-gap:5px;}
+       .tile{
+            width:100%; height:100%; border:2px solid var(--border-color);
+            display:flex; justify-content:center; align-items:center;
+            font-size:2rem; line-height:1; font-weight:bold;
+            color:var(--text-color); transition:transform 0.15s ease, border-color 0.15s;
+            -webkit-backface-visibility:hidden; backface-visibility:hidden;
+        }
+       .tile[data-state="active"]{border-color:var(--border-active);animation:pop 0.1s ease-in-out;}
+       .tile[data-state="correct"]{background-color:var(--correct);border-color:var(--correct);color:#fff;}
+       .tile[data-state="present"]{background-color:var(--present);border-color:var(--present);color:#fff;}
+       .tile[data-state="absent"]{background-color:var(--absent);border-color:var(--absent);color:#fff;}
+
+        #keyboard{width:100%; max-width:var(--max-width); padding:0 8px 4px 8px; display:flex; flex-direction:column; gap:6px; flex-shrink:0;}
+       .keyboard-row{display:flex;width:100%;margin:0 auto;gap:6px;touch-action:manipulation;}
+       .key{
+            font-weight:bold; border:0; padding:0; margin:0; height:56px; border-radius:6px;
+            cursor:pointer; background-color:var(--key-bg); color:var(--key-text); flex:1;
+            display:flex; justify-content:center; align-items:center; text-transform:uppercase;
+            -webkit-tap-highlight-color:transparent; font-size:1.25rem; transition:0.1s; touch-action:manipulation;
+        }
+       .key.large{flex:1.5;font-size:0.85rem;}
+       .key:active{transform:scale(0.94);opacity:0.8;}
+       .key[data-state="correct"]{background-color:var(--correct);}
+       .key[data-state="present"]{background-color:var(--present);}
+       .key[data-state="absent"]{background-color:var(--absent);opacity:0.5;}
+
+        @keyframes pop{0%{transform:scale(0.8);}50%{transform:scale(1.08);}100%{transform:scale(1);}}
+        @keyframes flip{0%{transform:rotateX(0);}50%{transform:rotateX(90deg);}100%{transform:rotateX(0);}}
+        @keyframes shake{10%,90%{transform:translateX(-1px);}20%,80%{transform:translateX(2px);}30%,50%,70%{transform:translateX(-4px);}40%,60%{transform:translateX(4px);}}
+        @keyframes bounce{0%,20%,50%,80%,100%{transform:translateY(0);}40%{transform:translateY(-28px);}60%{transform:translateY(-12px);}}
+       .tile.flip{animation:flip 0.5s ease forwards;}
+       .row.shake{animation:shake 0.6s ease;}
+       .tile.bounce{animation:bounce 1s ease;}
+
+        #toast-container{position:fixed;top:calc(10% + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:3000;pointer-events:none;}
+       .toast{background-color:#fff;color:#000;padding:12px 20px;border-radius:6px;font-weight:bold;font-size:0.9rem;box-shadow:0 4px 23px rgba(0,0,0,0.3);opacity:0;transition:opacity 0.3s ease;}
+       .toast.show{opacity:1;}
+
+       .modal{display:none;position:fixed;z-index:2000;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.82);align-items:center;justify-content:center;padding:20px;}
+       .modal.open{display:flex;}
+       .modal-content{background:var(--modal-bg);border:1px solid var(--border-color);border-radius:10px;max-width:500px;width:100%;max-height:88vh;overflow-y:auto;padding:24px;position:relative;-webkit-overflow-scrolling:touch;}
+       .close-btn{position:absolute;top:12px;right:12px;background:none;border:none;color:var(--text-color);cursor:pointer;padding:6px;}
+       .modal h2{text-align:center;margin-bottom:16px;font-size:1.1rem;letter-spacing:1px;}
+       .instructions{font-size:0.9rem;line-height:1.5;}
+       .instructions p{margin-bottom:12px;}
+       .example-grid{display:flex;gap:4px;margin:12px 0;}
+       .example-grid.tile{width:40px;height:40px;font-size:1.2rem;}
+       .stats-container{display:flex;justify-content:space-around;margin:16px 0;}
+       .stat-box{display:flex;flex-direction:column;align-items:center;}
+       .stat-value{font-size:1.6rem;font-weight:bold;}
+       .stat-label{font-size:0.7rem;text-align:center;color:#818384;}
+       .dist-chart{display:flex;flex-direction:column;gap:6px;margin:16px 0;}
+       .dist-row{display:flex;align-items:center;gap:8px;font-size:0.85rem;font-weight:bold;}
+       .dist-bar-bg{width:100%;background:#272729;border-radius:2px;}
+       .dist-bar{background:var(--absent);color:#fff;text-align:right;padding:2px 6px;border-radius:2px;min-width:20px;}
+       .dist-bar.highlight{background:var(--correct);}
+       .modal-actions{display:flex;justify-content:center;gap:12px;margin-top:18px;}
+       .btn-primary{background:var(--correct);color:#fff;border:none;padding:12px 22px;font-size:0.95rem;font-weight:bold;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:8px;touch-action:manipulation;}
+       .btn-primary:active{transform:scale(0.96);}
+
+       .mp-section{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border-color);}
+       .id-display{display:flex;gap:8px;align-items:center;margin-top:8px;}
+       .id-box{background:#272729;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:0.8rem;flex-grow:1;word-break:break-all;}
+       .input-group{display:flex;gap:8px;margin-top:8px;}
+       .input-field{background:#272729;border:1px solid var(--border-color);color:#fff;padding:9px 12px;border-radius:6px;flex-grow:1;font-size:0.9rem;outline:none;}
+       .input-field:focus{border-color:#565758;}
+       .btn-sm{background:var(--correct);color:#fff;border:none;padding:9px 12px;border-radius:6px;cursor:pointer;font-weight:bold;white-space:nowrap;touch-action:manipulation;}
+       .btn-sm:active{transform:scale(0.95);}
+       .chat-messages{height:130px;background:#272729;border:1px solid var(--border-color);border-radius:6px;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:0.85rem;margin-top:8px;-webkit-overflow-scrolling:touch;}
+       .chat-msg{padding:5px 9px;border-radius:6px;max-width:85%;word-wrap:break-word;}
+       .chat-msg.me{background:var(--correct);align-self:flex-end;}
+       .chat-msg.them{background:#3a3a3c;align-self:flex-start;}
+       .chat-msg.system{background:transparent;color:#818384;align-self:center;font-style:italic;font-size:0.75rem;}
+       .opponent-board-preview{display:flex;flex-direction:column;gap:3px;margin-top:8px;align-items:center;}
+       .opp-row{display:flex;gap:3px;}
+       .opp-tile{width:20px;height:20px;border:1px solid var(--border-color);background:var(--absent);border-radius:2px;}
+       .opp-tile[data-state="correct"]{background:var(--correct);border-color:var(--correct);}
+       .opp-tile[data-state="present"]{background:var(--present);border-color:var(--present);}
+       .opp-tile[data-state="absent"]{background:var(--absent);}
+
+        @media(max-width:380px){
+            #board{width:88vw;height:calc(88vw * 1.2);}
+           .tile{font-size:1.5rem;}
+           .key{height:50px;font-size:1rem;}
+        }
+    </style>
+</head>
+<body class="no-select">
+
+    <header>
+        <div class="header-icons">
+            <button id="help-btn" class="icon-btn" aria-label="Help"><svg viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2.9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg></button>
+            <button id="mp-btn" class="icon-btn" aria-label="Multiplayer"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></button>
+        </div>
+        <h1 class="title">NUMBLE</h1>
+        <div class="header-icons">
+            <button id="restart-btn" class="icon-btn" aria-label="New Game"><svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+            <button id="stats-btn" class="icon-btn" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></svg></button>
+        </div>
+    </header>
+
+    <div class="game-container">
+        <div id="board-container"><div id="board"></div></div>
+        <div id="keyboard">
+            <div class="keyboard-row">
+                <button class="key no-select" data-key="1">1</button><button class="key no-select" data-key="2">2</button><button class="key no-select" data-key="3">3</button><button class="key no-select" data-key="4">4</button><button class="key no-select" data-key="5">5</button>
+            </div>
+            <div class="keyboard-row">
+                <button class="key no-select" data-key="6">6</button><button class="key no-select" data-key="7">7</button><button class="key no-select" data-key="8">8</button><button class="key no-select" data-key="9">9</button><button class="key no-select" data-key="0">0</button>
+            </div>
+            <div class="keyboard-row">
+                <button class="key large no-select" data-key="Enter">ENTER</button>
+                <button class="key large no-select" data-key="Backspace"><svg style="width:22px;height:22px" viewBox="0 0 24 24"><path fill="currentColor" d="M22,3H7C6.31,3 5.77,3.35 5.41,3.88L0,12L5.41,20.11C5.77,20.64 6.31,21 7,21H22A2,2 0 0,0 24,19V5A2,2 0 0,0 22,3M19,15.59L17.59,17L14,13.41L10.41,17L9,15.59L12.59,12L9,8.41L10.41,7L14,10.59L17.59,7L19,8.41L15.41,12L19,15.59Z"/></svg></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <div id="help-modal" class="modal"><div class="modal-content">
+        <button class="close-btn" id="close-help"><svg style="width:24px;height:24px" viewBox="0 0 24 24"><path fill="currentColor" d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></svg></button>
+        <h2>HOW TO PLAY</h2>
+        <div class="instructions">
+            <p>Guess the <strong>NUMBLE</strong> in 6 tries.</p>
+            <p>Each guess must be a valid 5-digit number. Digits can repeat!</p>
+            <p>After each guess, tile colors show closeness.</p>
+            <hr style="border-color:var(--border-color);margin:14px 0;">
+            <div class="example-grid"><div class="tile" data-state="correct">4</div><div class="tile">0</div><div class="tile">8</div><div class="tile">1</div><div class="tile">9</div></div><p><strong>4</strong> is correct spot.</p>
+            <div class="example-grid"><div class="tile">7</div><div class="tile">3</div><div class="tile" data-state="present">2</div><div class="tile">5</div><div class="tile">0</div></div><p><strong>2</strong> is wrong spot.</p>
+            <div class="example-grid"><div class="tile">6</div><div class="tile">1</div><div class="tile">9</div><div class="tile" data-state="absent">8</div><div class="tile">4</div></div><p><strong>8</strong> not in number.</p>
+        </div>
+    </div></div>
+
+    <div id="stats-modal" class="modal"><div class="modal-content">
+        <button class="close-btn" id="close-stats"><svg style="width:24px;height:24px" viewBox="0 0 24 24"><path fill="currentColor" d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></svg></button>
+        <h2>STATISTICS</h2>
+        <div class="stats-container">
+            <div class="stat-box"><div class="stat-value" id="stat-played">0</div><div class="stat-label">Played</div></div>
+            <div class="stat-box"><div class="stat-value" id="stat-win-pct">0</div><div class="stat-label">Win %</div></div>
+            <div class="stat-box"><div class="stat-value" id="stat-streak">0</div><div class="stat-label">Streak</div></div>
+            <div class="stat-box"><div class="stat-value" id="stat-max-streak">0</div><div class="stat-label">Max</div></div>
+        </div>
+        <h2>GUESS DISTRIBUTION</h2><div class="dist-chart" id="dist-chart"></div>
+        <div class="modal-actions"><button class="btn-primary" id="share-btn">SHARE</button></div>
+    </div></div>
+
+    <div id="mp-modal" class="modal"><div class="modal-content">
+        <button class="close-btn" id="close-mp"><svg style="width:24px;height:24px" viewBox="0 0 24 24"><path fill="currentColor" d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/></svg></button>
+        <h2>MULTIPLAYER RACE</h2>
+        <div class="mp-section">
+            <div style="font-size:0.8rem;color:#818384;">Your Peer ID:</div>
+            <div class="id-display"><div id="my-peer-id" class="id-box">Connecting...</div><button class="btn-sm" id="copy-id-btn">Copy</button></div>
+        </div>
+        <div class="mp-section">
+            <div style="font-size:0.8rem;color:#818384;">Connect to Opponent:</div>
+            <div class="input-group"><input type="text" id="target-peer-id" class="input-field" placeholder="Paste Opponent ID..."><button class="btn-sm" id="connect-peer-btn">Connect</button></div>
+            <div id="mp-status" style="font-size:0.8rem;color:var(--present);margin-top:6px;">Status: Disconnected</div>
+        </div>
+        <div id="mp-game-controls" class="mp-section" style="display:none;text-align:center;"><button class="btn-primary" id="start-mp-btn" style="width:100%;justify-content:center;">Start Race Match</button></div>
+        <div id="opp-container" class="mp-section" style="display:none;"><div style="font-size:0.8rem;color:#818384;text-align:center;margin-bottom:4px;">Opponent Live Grid</div><div id="opp-board" class="opponent-board-preview"></div></div>
+        <div class="mp-section" style="border:none;margin:0;"><div style="font-size:0.8rem;color:#818384;">Text Chat</div><div id="chat-messages" class="chat-messages"></div><div class="input-group"><input type="text" id="chat-input" class="input-field" placeholder="Type a message..."><button class="btn-sm" id="send-chat-btn">Send</button></div></div>
+    </div></div>
+
+<script>
+var WORD_LENGTH=5,MAX_ATTEMPTS=6;
+var targetNumber="",currentRow=0,currentTile=0,isGameOver=false,isAnimating=false;
+var boardState=Array(MAX_ATTEMPTS).fill("").map(function(){return Array(WORD_LENGTH).fill("");});
+var evalState=Array(MAX_ATTEMPTS).fill(null);
+var stats={played:0,won:0,currentStreak:0,maxStreak:0,distribution:[0,0,0,0,0,0]};
+var peer=null,conn=null,myPeerId="",isMultiplayer=false,isHost=false;
+
+var boardEl=document.getElementById("board");
+var toastContainer=document.getElementById("toast-container");
+var helpModal=document.getElementById("help-modal");
+var statsModal=document.getElementById("stats-modal");
+var mpModal=document.getElementById("mp-modal");
+
+function generateRandomNumber(){var r="";for(var i=0;i<WORD_LENGTH;i++)r+=Math.floor(Math.random()*10).toString();return r;}
+
+function createBoard(){
+  boardEl.innerHTML="";
+  for(var r=0;r<MAX_ATTEMPTS;r++){
+    var rowEl=document.createElement("div");rowEl.className="row";rowEl.id="row-"+r;
+    for(var c=0;c<WORD_LENGTH;c++){var tile=document.createElement("div");tile.className="tile";tile.id="tile-"+r+"-"+c;rowEl.appendChild(tile);}
+    boardEl.appendChild(rowEl);
+  }
+}
+function createOpponentBoard(){
+  var oppBoard=document.getElementById("opp-board");oppBoard.innerHTML="";
+  for(var r=0;r<MAX_ATTEMPTS;r++){
+    var rowEl=document.createElement("div");rowEl.className="opp-row";rowEl.id="opp-row-"+r;
+    for(var c=0;c<WORD_LENGTH;c++){var tile=document.createElement("div");tile.className="opp-tile";tile.id="opp-tile-"+r+"-"+c;rowEl.appendChild(tile);}
+    oppBoard.appendChild(rowEl);
+  }
+}
+function resetOpponentBoard(){for(var r=0;r<MAX_ATTEMPTS;r++)for(var c=0;c<WORD_LENGTH;c++){var t=document.getElementById("opp-tile-"+r+"-"+c);if(t)t.removeAttribute("data-state");}}
+function updateOpponentProgress(row,evaluation){for(var c=0;c<WORD_LENGTH;c++){var t=document.getElementById("opp-tile-"+row+"-"+c);if(t)t.setAttribute("data-state",evaluation[c]);}}
+
+function startNewGame(sharedTarget){
+  targetNumber=sharedTarget?sharedTarget:generateRandomNumber();
+  currentRow=0;currentTile=0;isGameOver=false;isAnimating=false;
+  boardState=Array(MAX_ATTEMPTS).fill("").map(function(){return Array(WORD_LENGTH).fill("");});
+  evalState=Array(MAX_ATTEMPTS).fill(null);
+  for(var r=0;r<MAX_ATTEMPTS;r++){
+    var rowEl=document.getElementById("row-"+r);rowEl.className="row";
+    for(var c=0;c<WORD_LENGTH;c++){var tile=document.getElementById("tile-"+r+"-"+c);tile.textContent="";tile.removeAttribute("data-state");tile.className="tile";}
+  }
+  var keys=document.querySelectorAll(".key");for(var i=0;i<keys.length;i++)keys[i].removeAttribute("data-state");
+  resetOpponentBoard();
+}
+
+function bindClick(id,fn){
+  var el=document.getElementById(id); if(!el) return;
+  el.addEventListener('touchstart',function(e){e.preventDefault();fn(e);},false);
+  el.addEventListener('click',function(e){e.preventDefault();fn(e);},false);
+}
+
+function setupEventListeners(){
+  document.addEventListener("keydown",handleKeyDown);
+  // virtual keyboard - Safari safe pointerdown
+  document.getElementById("keyboard").addEventListener("touchstart",function(e){
+    var target=e.target.closest(".key"); if(!target) return; e.preventDefault();
+    handleInput(target.getAttribute("data-key"));
+  },false);
+  document.getElementById("keyboard").addEventListener("mousedown",function(e){
+    var target=e.target.closest(".key"); if(!target) return; e.preventDefault();
+    handleInput(target.getAttribute("data-key"));
+  },false);
+
+  bindClick("help-btn",function(){openModal(helpModal);});
+  bindClick("stats-btn",function(){renderStats();openModal(statsModal);});
+  bindClick("mp-btn",function(){openModal(mpModal);});
+  bindClick("restart-btn",function(){
+    if(isMultiplayer && conn && conn.open){
+      if(isHost){var nt=generateRandomNumber();conn.send({type:'START_GAME',targetNumber:nt});startNewGame(nt);showToast("New multiplayer race started!");}
+      else showToast("Only Host can restart");
+    }else{startNewGame();showToast("New game started!");}
+  });
+  bindClick("close-help",function(){closeModal(helpModal);});
+  bindClick("close-stats",function(){closeModal(statsModal);});
+  bindClick("close-mp",function(){closeModal(mpModal);});
+  bindClick("share-btn",shareResults);
+  bindClick("copy-id-btn",copyPeerId);
+  bindClick("connect-peer-btn",connectToPeerFromInput);
+  bindClick("send-chat-btn",sendChatMessage);
+  bindClick("start-mp-btn",hostStartMatch);
+  document.getElementById("chat-input").addEventListener("keydown",function(e){if(e.key==="Enter")sendChatMessage();});
+  window.addEventListener("click",function(e){if(e.target===helpModal)closeModal(helpModal);if(e.target===statsModal)closeModal(statsModal);if(e.target===mpModal)closeModal(mpModal);});
+  // prevent double-tap zoom
+  document.addEventListener('touchmove',function(e){ if(e.touches.length>1) e.preventDefault(); },{passive:false});
+  document.addEventListener('gesturestart',function(e){e.preventDefault();},false);
+  // hold backspace to strafe delete
+  var bsBtn=document.querySelector('[data-key="Backspace"]');
+  var holdTimer=null;
+  function startHold(){clearInterval(holdTimer);holdTimer=setInterval(function(){deleteDigit();},120);}
+  function stopHold(){clearInterval(holdTimer);}
+  bsBtn.addEventListener('touchstart',function(e){e.preventDefault();deleteDigit();startHold();},false);
+  bsBtn.addEventListener('touchend',stopHold,false); bsBtn.addEventListener('touchcancel',stopHold,false);
+  bsBtn.addEventListener('mousedown',function(e){e.preventDefault();deleteDigit();startHold();},false);
+  window.addEventListener('mouseup',stopHold,false);
+}
+
+function initPeer(){
+  try{ peer=new Peer(); peer.on('open',function(id){myPeerId=id;document.getElementById('my-peer-id').textContent=id;});
+    peer.on('connection',function(connection){if(conn){connection.close();return;}conn=connection;isHost=true;setupConnection();});
+    peer.on('error',function(err){showToast("Peer: "+err.type);});
+  }catch(e){}
+}
+function connectToPeerFromInput(){
+  var input=document.getElementById("target-peer-id").value.trim();
+  if(!input){showToast("Enter Opponent ID");return;}
+  if(input===myPeerId){showToast("Can't connect to yourself");return;}
+  if(peer){conn=peer.connect(input);isHost=false;setupConnection();}
+}
+function setupConnection(){
+  conn.on('open',function(){
+    isMultiplayer=true;
+    document.getElementById("mp-status").textContent="Status: Connected!"; document.getElementById("mp-status").style.color="var(--correct)";
+    showToast("Connected!"); addChatMessage("System","Connected!","system");
+    document.getElementById("opp-container").style.display="block";
+    document.getElementById("mp-game-controls").style.display=isHost?"block":"none";
+  });
+  conn.on('data',function(data){handlePeerData(data);});
+  conn.on('close',function(){
+    isMultiplayer=false; document.getElementById("mp-status").textContent="Status: Disconnected"; document.getElementById("mp-status").style.color="var(--present)";
+    showToast("Opponent disconnected."); addChatMessage("System","Opponent disconnected.","system");
+    document.getElementById("opp-container").style.display="none"; document.getElementById("mp-game-controls").style.display="none"; conn=null;
+  });
+}
+function handlePeerData(data){
+  if(!data||!data.type) return;
+  if(data.type==='START_GAME'){targetNumber=data.targetNumber;startNewGame(targetNumber);showToast("Race Started!");addChatMessage("System","Race started!","system");}
+  else if(data.type==='PROGRESS'){updateOpponentProgress(data.row,data.evaluation);}
+  else if(data.type==='WIN'){isGameOver=true;showToast("Opponent won in "+(data.row+1)+" tries!",5000);addChatMessage("System","Opponent won!","system");recordLoss();}
+  else if(data.type==='CHAT'){addChatMessage("Opponent",data.message,"them"); if(!mpModal.classList.contains("open")) showToast("New message");}
+}
+function hostStartMatch(){if(!conn||!conn.open) return; var shared=generateRandomNumber(); conn.send({type:'START_GAME',targetNumber:shared}); startNewGame(shared); showToast("Race Started!"); addChatMessage("System","Race started!","system");}
+function sendChatMessage(){
+  var input=document.getElementById("chat-input"); var msg=input.value.trim(); if(!msg) return;
+  if(conn&&conn.open){conn.send({type:'CHAT',message:msg}); addChatMessage("You",msg,"me"); input.value="";}
+  else showToast("Not connected");
+}
+function addChatMessage(sender,message,type){
+  var chat=document.getElementById("chat-messages"); var el=document.createElement("div"); el.className="chat-msg "+type;
+  el.textContent=type==="system"?message:sender+": "+message; chat.appendChild(el); chat.scrollTop=chat.scrollHeight;
+}
+function copyPeerId(){if(!myPeerId) return; try{navigator.clipboard.writeText(myPeerId).then(function(){showToast("Copied ID!");});}catch(e){showToast(myPeerId);} }
+
+function handleKeyDown(e){
+  if(document.activeElement && (document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA')) return;
+  if(e.altKey||e.ctrlKey||e.metaKey) return;
+  if(e.key==="Enter") handleInput("Enter");
+  else if(e.key==="Backspace") handleInput("Backspace");
+  else if(/^[0-9]$/.test(e.key)) handleInput(e.key);
+}
+function handleInput(key){ if(isGameOver||isAnimating) return; if(key==="Backspace") deleteDigit(); else if(key==="Enter") submitGuess(); else if(/^[0-9]$/.test(key)) addDigit(key); }
+function addDigit(d){ if(currentTile<WORD_LENGTH){ boardState[currentRow][currentTile]=d; var tile=document.getElementById("tile-"+currentRow+"-"+currentTile); tile.textContent=d; tile.setAttribute("data-state","active"); currentTile++; } }
+function deleteDigit(){ if(currentTile>0){ currentTile--; boardState[currentRow][currentTile]=""; var tile=document.getElementById("tile-"+currentRow+"-"+currentTile); tile.textContent=""; tile.removeAttribute("data-state"); } }
+function submitGuess(){
+  if(currentTile<WORD_LENGTH){ shakeRow(currentRow); showToast("Not enough digits"); return; }
+  var guess=boardState[currentRow].join(""); var evaluation=evaluateGuess(guess,targetNumber); evalState[currentRow]=evaluation; isAnimating=true;
+  animateRowFlip(currentRow,evaluation,function(){ updateKeyboardColors(guess,evaluation); if(isMultiplayer&&conn&&conn.open) conn.send({type:'PROGRESS',row:currentRow,evaluation:evaluation}); checkGameEnd(guess); isAnimating=false; });
+}
+function evaluateGuess(guess,target){
+  var res=Array(WORD_LENGTH).fill("absent"); var targetArr=target.split(""); var guessArr=guess.split(""); var targetUsed=Array(WORD_LENGTH).fill(false);
+  for(var i=0;i<WORD_LENGTH;i++){ if(guessArr[i]===targetArr[i]){ res[i]="correct"; targetUsed[i]=true; } }
+  for(var i=0;i<WORD_LENGTH;i++){ if(res[i]!=="correct"){ for(var j=0;j<WORD_LENGTH;j++){ if(!targetUsed[j]&&guessArr[i]===targetArr[j]){ res[i]="present"; targetUsed[j]=true; break; } } } }
+  return res;
+}
+function animateRowFlip(row,evaluation,callback){
+  var rowEl=document.getElementById("row-"+row); var tiles=rowEl.children;
+  for(var i=0;i<WORD_LENGTH;i++){ (function(idx){ var tile=tiles[idx]; setTimeout(function(){ tile.classList.add("flip"); setTimeout(function(){ tile.setAttribute("data-state",evaluation[idx]); },250); },idx*300); })(i); }
+  setTimeout(function(){ callback(); },WORD_LENGTH*300+200);
+}
+function shakeRow(row){ var rowEl=document.getElementById("row-"+row); rowEl.classList.add("shake"); setTimeout(function(){ rowEl.classList.remove("shake"); },600); }
+function bounceRow(row){ var rowEl=document.getElementById("row-"+row); var tiles=rowEl.children; for(var i=0;i<WORD_LENGTH;i++){ (function(idx){ setTimeout(function(){ tiles[idx].classList.add("bounce"); },idx*100); })(i); } }
+function updateKeyboardColors(guess,evaluation){
+  for(var i=0;i<WORD_LENGTH;i++){ var digit=guess[i]; var state=evaluation[i]; var key=document.querySelector('.key[data-key="'+digit+'"]'); if(key){ var cur=key.getAttribute("data-state"); if(cur==="correct") continue; if(cur==="present"&&state==="absent") continue; key.setAttribute("data-state",state); } }
+}
+function checkGameEnd(guess){
+  if(guess===targetNumber){
+    isGameOver=true; bounceRow(currentRow);
+    if(isMultiplayer&&conn&&conn.open){ conn.send({type:'WIN',row:currentRow}); addChatMessage("System","You won!","system"); setTimeout(function(){ showToast("YOU WON THE RACE! 🏆",4000); recordWin(currentRow); renderStats(); openModal(statsModal); },1500); }
+    else{ var msgs=["Genius","Magnificent","Impressive","Splendid","Great","Phew"]; var msg=msgs[Math.min(currentRow,msgs.length-1)]; setTimeout(function(){ showToast(msg); recordWin(currentRow); renderStats(); openModal(statsModal); },1200); }
+  }else if(currentRow===MAX_ATTEMPTS-1){ isGameOver=true; setTimeout(function(){ showToast("Answer: "+targetNumber,5000); recordLoss(); renderStats(); openModal(statsModal); },1200); }
+  else{ currentRow++; currentTile=0; }
+}
+function loadStats(){ try{var s=localStorage.getItem("numble_stats"); if(s) stats=JSON.parse(s);}catch(e){} }
+function saveStats(){ try{localStorage.setItem("numble_stats",JSON.stringify(stats));}catch(e){} }
+function recordWin(row){ stats.played++; stats.won++; stats.currentStreak++; if(stats.currentStreak>stats.maxStreak) stats.maxStreak=stats.currentStreak; stats.distribution[row]++; saveStats(); }
+function recordLoss(){ stats.played++; stats.currentStreak=0; saveStats(); }
+function renderStats(){
+  document.getElementById("stat-played").textContent=stats.played;
+  var pct=stats.played>0?Math.round((stats.won/stats.played)*100):0; document.getElementById("stat-win-pct").textContent=pct;
+  document.getElementById("stat-streak").textContent=stats.currentStreak; document.getElementById("stat-max-streak").textContent=stats.maxStreak;
+  var chart=document.getElementById("dist-chart"); chart.innerHTML=""; var maxVal=Math.max.apply(null,stats.distribution.concat([1]));
+  for(var i=0;i<MAX_ATTEMPTS;i++){ var count=stats.distribution[i]; var p=Math.max(8,Math.round((count/maxVal)*100));
+    var rowEl=document.createElement("div"); rowEl.className="dist-row";
+    var label=document.createElement("div"); label.textContent=i+1;
+    var bg=document.createElement("div"); bg.className="dist-bar-bg";
+    var bar=document.createElement("div"); bar.className="dist-bar"; if(isGameOver&&boardState[currentRow]&&boardState[currentRow].join("")===targetNumber&&currentRow===i) bar.classList.add("highlight"); bar.style.width=p+"%"; bar.textContent=count;
+    bg.appendChild(bar); rowEl.appendChild(label); rowEl.appendChild(bg); chart.appendChild(rowEl);
+  }
+}
+function shareResults(){
+  if(!isGameOver){ showToast("Finish game to share!"); return; }
+  var text="Numble "+(boardState[currentRow].join("")===targetNumber?currentRow+1:"X")+"/"+MAX_ATTEMPTS+"\n\n";
+  for(var r=0;r<=currentRow;r++){ if(!evalState[r]) continue; for(var c=0;c<WORD_LENGTH;c++){ var st=evalState[r][c]; if(st==="correct") text+="🟩"; else if(st==="present") text+="🟨"; else text+="⬛"; } text+="\n"; }
+  try{ navigator.clipboard.writeText(text).then(function(){ showToast("Copied results!"); }); }catch(e){ showToast("Sharing not supported"); }
+}
+function openModal(m){ m.classList.add("open"); }
+function closeModal(m){ m.classList.remove("open"); }
+function showToast(msg,dur){ dur=dur||2000; var toast=document.createElement("div"); toast.className="toast"; toast.textContent=msg; toastContainer.appendChild(toast); setTimeout(function(){ toast.classList.add("show"); },10); setTimeout(function(){ toast.classList.remove("show"); setTimeout(function(){ if(toast.parentNode) toast.parentNode.removeChild(toast); },300); },dur); }
+
+createBoard(); createOpponentBoard(); loadStats(); setupEventListeners(); startNewGame(); initPeer();
+</script>
+</body>
+</html>
